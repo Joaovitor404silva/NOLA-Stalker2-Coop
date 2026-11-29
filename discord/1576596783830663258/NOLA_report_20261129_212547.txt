@@ -1,0 +1,1267 @@
+NOLA report
+when: 2026-11-29 21:25:47 (local time of this PC)
+build: Nov 27 2026 13:04:04 (release)
+role: client
+made by: the report key (Ctrl+F10)
+Masked in this file: IP addresses, Steam and lobby ids, the Windows user folder, PC and player names.
+---- session log (start of this session file, then its last 4 MB) ----
+NOLA session log. Masked before writing: IP addresses, Steam and lobby ids, the Windows user folder, PC and player names. The last 5 session files are kept in this folder.
+[21:23:31.971] [NOLA:host] NOLA x0 ready: role=host bridge=C:\nola_bridge\
+[21:23:34.002] [NOLA:host] NOLA x0 flags: default emgrace is set twice in the Lua source (line 92 = 15, line 423 = 10); the last one wins = 10
+[21:23:34.002] [NOLA:host] NOLA x0 flags: defaults s2core=746 main=46 main_extra=3 x0=471 role host=279 total=1085
+[21:23:34.002] [NOLA:host] NOLA x0 flags: release build, 22 dev flags locked to their defaults
+[21:23:34.002] [NOLA:host] AVATAR flags: net steam -> ip
+[21:23:34.002] [NOLA:host] AVATAR flags: netpeer set in flags.txt (value not logged: it can hold an address, a folder or a name)
+[21:23:34.002] [NOLA:host] AVATAR flags: clientalife=0 playergod=0 godtoggle=0 godtest=0 godlayers=none autocontinue=0 autobridge=1 autowalk=0 beacon=1 anim=0 ctrlrot=0 disablemove=1 velwrite=0 compvel=0 readopt=0 diag=0 revalidate=1 maxdist=7000 rotate=1 hz=10 avatar=1 god=1 nodamage=0 avatarmode=npcpuppet avdebug=0 avground=1
+[21:23:34.006] NOLA b176 natfind: UE4SS FindObject detour on
+[21:23:34.040] NOLA b196 natbullet: on
+[21:23:34.043] NOLA b206 natdmg: damage entry FUN_140650bee on
+[21:23:34.073] NOLA natnavw: posicionador NavWalking assincrono 0x2167e2a on, copia com posicao do host usa o reset de teleporte do jogo (CMC+0x12c8) e nao e movida pelo navmesh
+[21:23:34.073] NOLA natloco: atualizador de locomocao 0x2397454 + tags 0x53671c/0x53677a on
+[21:23:34.073] NOLA nattraj: construtor de trajetoria PoseSearch 0x237106c on
+[21:23:34.073] NOLA natgaitcp: seletor de marcha 0x239895c on
+[21:23:34.073] NOLA natwpnlocal: ChangeMainHandWeapon wrapper 0xc60660 + impl 0xc60752 on
+[21:23:34.073] NOLA b191 montnull: Montage_Play guard on, MakeAttack detour on, natstance on, b195 invnull GetItemsCountInInventory guard on, b191g natgen pick detour on, a1 look request on, ma1 invisibilidade FUN_14043f3c2 on, i16d1 natcloak aplicar material 0xe939e2 on
+[21:23:34.081] NOLA b191w: threat-cache writer detour on, holster tick detour on, cover pose gate exe+0x2372df5 on
+[21:23:34.081] [NOLA:host] NOLA natnpc: 46 classes de nat_classes.tsv (37 mutantes, 32 com velocidades, 3 com invisibilidade)
+[21:23:34.083] [NOLA:host] NOLA x0 module nat registered (port=1)
+[21:23:34.083] [NOLA:host] NOLA x0 module ui registered (port=1)
+[21:23:34.086] [NOLA:host] NOLA peer: GameEngine::PreExit detour (BYE on exit) on
+[21:23:34.086] [NOLA:host] S2NET relay dormant (joinmenu=1): solo game until the main menu entry NOLA starts co-op
+[21:23:34.086] [NOLA:host] NOLA x0 module net registered (port=1)
+[21:23:34.086] [NOLA:host] S2NET steam: off (net=ip or cpp_net=0): LAN co-op only
+[21:23:34.086] [NOLA:host] NOLA x0 module steam registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module bodies registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module throw registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module corpsemc registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module pcompass registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module wpshare registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA dmg: modulo C++ m02 pronto (papel=host dmgin=1 natdmg=0)
+[21:23:34.087] [NOLA:host] NOLA x0 module damage registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module wshot registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module refpose registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module items registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module world registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module pobj registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module pop registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module aiwatch registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA x0 module quest registered (port=1)
+[21:23:34.087] [NOLA:host] NOLA quest: RegisterConsoleCommandHandler s2q ok=true 
+[21:23:34.087] [NOLA:host] NOLA x0 module console registered (port=1)
+[21:23:34.102] [NOLA:host] NOLA qbranch: ganchos fim de no=ok pino=ok resposta=ok respostas na tela=ok
+[21:23:34.102] [NOLA:host] NOLA x0 module qbranch registered (port=1)
+[21:23:34.102] [NOLA:host] NOLA x0 module qhostonly registered (port=1)
+[21:23:34.102] [NOLA:host] NOLA x0 module lock registered (port=1)
+[21:23:34.102] [NOLA:host] NOLA x0 module save registered (port=1)
+[21:23:34.102] [NOLA:host] NOLA x0 module csave registered (port=1)
+[21:23:34.102] [NOLA:host] NOLA x0 module lshold registered (port=1)
+[21:23:34.102] [NOLA:host] NOLA x0 module ldmgr registered (port=1)
+[21:23:34.102] [NOLA:host] NOLA x0 module fwar registered (port=1)
+[21:23:34.103] [NOLA:host] NOLA x0 module travel registered (port=1)
+[21:23:34.103] [NOLA:host] NOLA x0 module session registered (port=1)
+[21:23:34.103] [NOLA:host] NOLA x0 module loadscreen registered (port=1)
+[21:23:34.103] [NOLA:host] NOLA x0 module solo registered (port=1)
+[21:23:34.103] [NOLA:host] NOLA x0 module nolamenu registered (port=1)
+[21:23:34.105] [NOLA:host] NOLA x0 hook: /Script/Stalker2.ItemAppearanceComponent:OnShotSoundStart (pre) registered for damage
+[21:23:34.106] [NOLA:host] NOLA x0 hook: /Script/Stalker2.ItemAppearanceComponent:OnShotSoundStart (pre) registered for npc
+[21:23:34.180] [NOLA:host] NOLA b73: s2u_anomaly.tsv carregado, 13 linhas
+[21:23:34.181] [NOLA:host] NOLA coleira: dono unico ligado (leashown=1): base 350 m (os outros interruptores soltos)
+[21:23:34.183] [NOLA:host] NOLA qitem: 564 itens de missao, 465 nos ItemAdd pulados no cliente, 178 recipientes/corpos com item de missao
+[21:23:34.184] [NOLA:host] NOLA qdrop: 318 itens de missao podem ser largados segurando D (pak S2QD)
+[21:23:34.184] [NOLA:host] NOLA qdrop: RegisterKeyBind D -> ok
+[21:23:34.184] [NOLA:host] NOLA natnpc a1 flags: natlookst=0 natpark=0 nathys=1.00 natparkage=10.0
+[21:23:34.184] [NOLA:host] NOLA natnpc m1 flags: natmut=1 natadopt_kept=1 offanim=1 offvb=1
+[21:23:34.184] [NOLA:host] NOLA natnpc wpn flags: natwpnsid=1 natwpnarm=1
+[21:23:34.184] [NOLA:host] NOLA natcpdmg: natcpdmg=2 natcphp=1 (1 = dano nativo local nas copias vivas descartado no cliente, 2 = so reacao e sangue com dano 0.01; natcphp 1 = HP da copia segue o HP do host)
+[21:23:34.184] [NOLA:host] NOLA natcover: natcover=1 (1 = copia segue a cobertura do host, escrita so em bloco de cobertura valido)
+[21:23:34.184] [NOLA:host] NOLA natmsec: natmsec=1 (1 = copia toca a montagem na velocidade e com as secoes seguintes do host)
+[21:23:34.184] [NOLA:host] NOLA natmre: natmre=1 (1 = host reenvia a montagem ativa para copias que perderam a janela natmwin)
+[21:23:34.184] [NOLA:host] NOLA nathit: nathit=1 (1 = host envia cada golpe do NPC e a copia toca a mesma reacao de acerto)
+[21:23:34.184] [NOLA:host] NOLA natgenmre: natgenmre=1 (1 = copia refeita pelo natgen volta a tocar a montagem do host)
+[21:23:34.184] [NOLA:host] NOLA natmloop: natmloop=1 (1 = secao que termina no host fica em laco na copia, nao segue o link original)
+[21:23:34.184] [NOLA:host] NOLA natmsecq: natmsecq=1 (1 = a secao da copia e escolhida com tolerancia de 1 ms, a precisao com que o host envia a posicao; 0 = 0.1 ms)
+[21:23:34.184] [NOLA:host] NOLA natmkeep: natmkeep=1 (1 = montagem de arma da copia nao para a montagem do corpo, como no host)
+[21:23:34.184] [NOLA:host] NOLA natmovl: natmovl=1 (1 = o host envia todas as montagens ativas do corpo e a copia toca o mesmo conjunto, sem perder a cobertura na recarga)
+[21:23:34.184] [NOLA:host] NOLA natrmoff: natrmoff=1 (1 = copia sem movimento de raiz nem motion warping local, so a posicao do host move o corpo)
+[21:23:34.184] [NOLA:host] NOLA natnavw: natnavw=1 (1 = the game's async NavWalking capsule placement skips a client copy whose position comes from the host, 0 = old behaviour)
+[21:23:34.184] [NOLA:host] NOLA natwpnhid: natwpnhid=1 (1 = the weapon in hand and its parts hide and show together with a hidden client copy, 0 = old behaviour)
+[21:23:34.184] [NOLA:host] NOLA natlooksec: natlooksec=1 (1 = the look carries hidden material sections per LOD and custom primitive data per part, the copy applies and counts them, and parts the client generator did not build count as differences; 0 = old behaviour)
+[21:23:34.184] [NOLA:host] NOLA natmutlook: natmutlook=1 (1 = the host sends the mutant look and the client copy takes its meshes, materials, sections and custom primitive data, e.g. the coat tone; 0 = old behaviour)
+[21:23:34.184] [NOLA:host] NOLA natgenmk: natgenmk=1 (1 = parts the client mesh generator did not build, e.g. attaches above the client's mg.MaxAttaches, are created on the copy from the host part list; 0 = old behaviour, they only count as differences)
+[21:23:34.184] [NOLA:host] NOLA natmidsc: natmidsc=1 (1 = the look carries the damage and gore scalar parameters of the dynamic material instances (e.g. Damage_Intensity) and the copy sets them, so a corpse keeps the host's gore look; 0 = old behaviour)
+[21:23:34.184] [NOLA:host] NOLA natdmg: natdmg=0 captura_no_host=0
+[21:23:34.184] [NOLA:host] NOLA natmc: natmc=1 (1 = varios jogadores no host: relevancia por uniao, NN pessoal por view)
+[21:23:34.184] [NOLA:host] NOLA natgait: natgait=1 (0 = limiares humanos, 1 = limiares da classe do mutante, 2 = marcha do host)
+[21:23:34.184] [NOLA:host] NOLA natmab: natmab=3 (bit 1 = montagens de ataque/habilidade do mutante + raiz travada no kin, bit 2 = invisibilidade do host)
+[21:23:34.184] [NOLA:host] NOLA natcloak: natcloak=1 (1 = host envia o valor atual da invisibilidade do sugador; cliente iguala a copia e reaplica o material com a funcao do jogo)
+[21:23:34.185] [NOLA:host] NOLA natcopy: natcopy=1 (1 = the client spawns every generic human copy from the pak prototype Nola_NpcCopy: faction NolaCopy neutral to all, zero-stimulus threat, NoVision; combat only from the host bits)
+[21:23:34.185] [NOLA:host] NOLA natsync i16e7: natlegs=1 natmbh=1 natqgsafe=1 natlostfix=1 nateqfix=1 (legs = per-copy leg/slide metric, mbh = host sends human movement behaviour and the copy orders that gait, qgsafe = quest guid read only on live non-pooled pawns and never retried after a throw, lostfix = lost spawned copy destroyed and capped per host uid, eqfix = weapon switch with no effect stops repeating)
+[21:23:34.185] [NOLA:host] NOLA natloco i16e7b: natturn=1 natkinmv=1 nateqsync=1 (turn = a stopped copy turns through the stock MoveTo end rotation so the turn-in-place animation plays; kinmv = under natkin a copy keeps one long MoveTo along the host heading, re-ordered only on gait change, turn, near target or host stop; eqsync = a host weapon change runs the copy's own ChangeMainHandWeapon at once and host montages are not mirrored while the copy changes weapon)
+[21:23:34.185] [NOLA:host] NOLA natkincfg: natkin=1 natkinord=1 natkinstop=0 natkinreq=1 natkinpin=1
+[21:23:34.185] [NOLA:host] NOLA natgaitcp: natgaitcp=1 (1 = the stock locomotion gait selector exe+0x239895c returns the host gait for adopted copies, so the copy's state tags [rec+0x250] and motion-matching tag follow the host instead of its own idle AI path)
+[21:23:34.185] [NOLA:host] NOLA natloco: natloco=1 (1 = the stock locomotion updater exe+0x2397454 is skipped for kin copies and the motion-matching tag Locomotion.<Relax|Combat>.Default.<Stand|Crouch>.<Idle|Walk|Run|Sprint>, the state tags [rec+0x250] and the speed (PoseSearch block [agent+0xac8]+0x620: +0xb8 tag, +0xc8 speed) come from the host instead of the copy's own AI path, which never exists under natkin)
+[21:23:34.185] [NOLA:host] NOLA natlocoprm: natlocoprm=1 (1 = under natloco a kin copy still runs the stock gait speed read exe+0x8ea172 on [rec+0x668] MovementParams, which recomputes the dirty params (+0x1e8) from the class; 0 = the copy keeps the unrecomputed defaults Walk 600 Run 1200 Sprint 1800)
+[21:23:34.185] [NOLA:host] NOLA natlocofl: natlocofl=1 (1 = the stock locomotion updater runs first on a kin copy and natloco then replaces only the gait of the tag it chose (Default or Strafe), the state bits and the speed from the host, and the PoseSearch block is found for mutants as well; 0 = the old path that skips the stock updater and always writes Default)
+[21:23:34.185] [NOLA:host] NOLA nattraj: nattraj=1 (1 = after the stock PoseSearch trajectory builder exe+0x237106c runs on a moving kin copy, the motion-matching query trajectory gets 30 future samples over 1.0 s from the host velocity (the copy has no AI path, so stock builds none) and bForcedIdling is cleared while the host moves; 0 = the copy keeps the stock trajectory with history only)
+[21:23:34.185] [NOLA:host] NOLA nattrajv: nattrajv=1 (1 = after the stock PoseSearch trajectory builder runs on a kin copy, the sample velocities (+0x40) are written: past samples from their own position deltas, current and future samples from the host velocity; the copy is placed kinematically so its CMC velocity is 0 and stock writes velocity 0 on every sample, which makes motion matching pick idle clips at run; 0 = the copy keeps the stock zero velocities)
+[21:23:34.185] [NOLA:host] NOLA natlocosf: natlocosf=1 (1 = under natlocofl a copy whose stock tag is Strafe gets the Default family when the host is not in combat or runs/sprints, because DefaultGameplayTags.ini has Strafe tags only for Combat Idle/Walk; 0 = the copy keeps Strafe and gets the nonexistent Locomotion.*.Strafe.*.Run/Sprint tag, which plays stand_idle at run)
+[21:23:34.185] [NOLA:host] NOLA nattrajown: nattrajown=0 (1 = after the stock PoseSearch trajectory builder runs on a kin copy, the future samples it built from the copy's own AI path (our MoveTo orders, outrun by the kinematic placement) are dropped, and a moving copy gets the host-velocity future instead; 0 = the copy keeps that stock future, which can point away from the host's motion)
+[21:23:34.185] [NOLA:host] NOLA natcpvel: natcpvel=1 (1 = before the stock PoseSearch trajectory builder exe+0x237106c runs on a kin copy, the velocity it reads ([traj+0x150] = CharacterMovement, +0x12d0, written by FUN_14216c84e from CMC.Velocity, which is 0 on a kinematically placed copy) gets the host velocity, so the current, past and predicted samples carry the host motion for every PoseSearch class; 0 = the builder reads the copy's own zero velocity)
+[21:23:34.185] [NOLA:host] NOLA natkind: natkind=100 ms (floor of the playout delay kin copies are drawn at; the adaptive delay never goes below it. 100 was sized for the old 10 Hz bridge, iohz raises the snapshot rate)
+[21:23:34.185] [NOLA:host] NOLA natcpdly: natcpdly=0 (1 = the PoseSearch trajectory / gait speed of a kin copy use the playout-delayed host velocity the body is placed with; 0 = the newest host row, ~170 ms ahead of the body)
+[21:23:34.185] [NOLA:host] NOLA natprops: natprops=1 (1 = the host sends whether each NPC holds contextual-action props (unit+0x678 attachment map, cb bits 21/22); a copy that still holds props 0.6 s after the host has none destroys them, so montage attach notifies that never reached their detach no longer leave items on copies)
+[21:23:34.185] [NOLA:host] NOLA natdup: natdupfix=1 (1 = um NPC do host tem no maximo um corpo visivel no cliente: quando o corpo nativo da uid aparece depois da copia criada, a copia sai e o corpo nativo e adotado; se a adocao e recusada a copia sai e o nativo fica visivel; um nativo morto com o NPC vivo no host e escondido; o censo nao conta um corpo nativo escondido como duplicata da copia)
+[21:23:34.185] [NOLA:host] NOLA natcls: natclsbind=1 (1 = on the client a body is the copy of a host NPC only while it has the class of the host row: a host uid that comes back as another class lets the old copy go and starts a new entry, and a local body with the same uid but another class is not taken as the copy; 0 = the uid alone names the NPC)
+[21:23:34.185] [NOLA:host] NOLA natwpnlocal: natwpnlocal=1 (1 = adopted copies refuse the game's own ChangeMainHandWeapon calls, only the host-driven weapon swap runs)
+[21:23:34.185] [NOLA:host] NOLA clinert: clinert=0 cldmgsrc=0 (1 = no cliente todo NPC local escondido fica inerte: IA presa, ataque cortado na fonte; dmgsrc = atacante de cada golpe no jogador local)
+[21:23:34.185] [NOLA:host] NOLA npcvis: npcvis=1 (1 = a client copy follows the host NPC bHidden, a copy whose host NPC died but stays alive is removed, a hidden local NPC that shows up again is hidden again)
+[21:23:34.185] [NOLA:host] NOLA natqg: natqg=1 (1 = host natnpc rows carry the quest placeholder guid; the client adopts its own quest actor with the same guid when its uid differs from the host uid)
+[21:23:34.185] [NOLA:host] NOLA natfd: natfd=1 (1 = a host NPC that dies before it was listed, or after it left the list, is listed dead and every client makes one copy at the host corpse; 0 = such a corpse never reaches the clients)
+[21:23:34.185] [NOLA:host] NOLA natdeadall: natdeadall=1 (1 = every dead non-quest NPC inside the list radius of a player is listed dead, 2 per scan, so every client makes one copy at the host corpse even for corpses older than the list (hot reload, save load, batch return); 0 = old natfd rule, only a corpse seen alive within 10 s or one lone fresh corpse)
+[21:23:34.185] [NOLA:host] NOLA nathotkeep: nathotkeep=1 (1 = on a DLL hot reload the client hands its dead spawned copies to the next generation, which adopts them from the host dead rows without a spawn, and releases its live copies and twins; 0 = old behaviour, the old generation leaves every copy in the world and the new one spawns a second body)
+[21:23:34.185] [NOLA:host] NOLA natdeadkeep: natdeadkeep=1 (1 = every dead copy body is in the clhostgc keep list, so the client's stock corpse test keeps it online and only the host decides when it leaves; 0 = keep list holds loot corpses only)
+[21:23:34.185] [NOLA:host] NOLA natidxlive: natidxlive=1 (1 = a local body taken from the natnpc index between two index passes is used only while it is still a live UObject (same GUObjectArray slot, serial and name, not Garbage/Unreachable), so a body the game destroyed since the last pass is skipped instead of read (client crash 20261114_133138 in local_of/cls_of); 0 = old raw pointer)
+[21:23:34.185] [NOLA:host] NOLA natclock: natclock=1 (1 = the host time stamp only orders the snapshots: their age is counted from the earliest arrival of the last 2-4 s and a copy is held or let go by the time since its last row arrived, so a clock difference between the two PCs or a late stream does not freeze the copies; 0 = a stamp up to 3 s behind this PC's clock is taken as the real age)
+[21:23:34.185] [NOLA:host] NOLA natdeadpos: natdeadpos=1 (1 = the host sends the pelvis position of a dead NPC, a client dead copy lying farther than its body length from it is re-made at the host corpse, a local actor flagged Garbage or Unreachable is no local body so a copy lost far away is re-made, and a released dead copy is hidden; 0 = old behaviour)
+[21:23:34.185] [NOLA:host] NOLA natwide: natwide=1 (1 = the host lists every live NPC within natr of each player with no count cap, so every host NPC near a player has a client copy; 0 = old cap of the 8 nearest)
+[21:23:34.185] [NOLA:host] NOLA natfar: natfar=1 natfardead=4500 (1 = the host lists a corpse while its actor exists; the client makes a copy only inside the radius where its own game keeps the model, 0.9 x the live A-Life radius for a live NPC and natfardead cm for a corpse (stock corpse ring 50 m, CorpseOfflineTimeConditionSquaredDistance); a copy the game destroys beyond that radius does not count toward natlostmax and is made again when the player comes back; 0 = natdead host timer, every loss counts)
+[21:23:34.185] [NOLA:host] NOLA natplayout: natkinauto=1 natkinmax=400 (1 = the copies' render delay follows the measured snapshot gap, natkind..natkinmax ms; 0 = fixed natkind)
+[21:23:34.185] [NOLA:host] NOLA natsoftkin: natsoftkin=0 (1 = vendor / soft copies are position-driven while their host body moves; 0 = walk orders only)
+[21:23:34.185] [NOLA:host] NOLA natrhost: natrhost=1 (1 = host lists every NPC within its own live A-Life offline radius of the host player or of a client, and the client drops a copy as soon as a host snapshot leaves it out; 0 = fixed natr around clients, natlost timer)
+[21:23:34.185] [NOLA:host] NOLA x0 ui: board 0 line(s) shown, 0 waiting, 0 active
+[21:23:34.187] [NOLA:host] NOLA pcompass: fade de 30 m do compasso desligado para o tipo PartyLeader (exe+0x24ab1da, exe+0x24ab36c)
+[21:23:34.191] [NOLA:host] NOLA n7: gancho do inicio da carga de save instalado (exe+0x38ae8bc: tela de morte, menus e XLoadLastSave passam por ele)
+[21:23:34.191] [NOLA:host] NOLA dobjgen: tabela carregada, 391 malhas
+[21:23:34.204] [NOLA:host] NOLA clq: quit to main menu hook on (exe+0x6cad650, clqsave=1)
+[21:23:34.208] [NOLA:host] NOLA clq: quit game hook on (exe+0x6cadd26, clqsave=1)
+[21:23:34.221] [NOLA:host] NOLA solo: ganchos de save CanSaveNow=ok tipos=ok/ok intervalo do autosave=ok
+[21:23:34.235] [NOLA:host] NOLA solo: mute de missoes do cliente pronto (qmute_client.txt: 904 missoes so do host, 297 nos, 1 sufixos de relato, 5310 SetDialog encerrados a cada carga)
+[21:23:34.235] [NOLA:host] NOLA solo: inicio -> jogo solo (saves do jogo); tipos de save 0x400 (jogo 0x400), intervalo do autosave 600 s (jogo 600 s), mute de missoes desligado
+[21:23:34.235] NOLA b200 aggrop: scorer FUN_140b83c56 player tests extended (exe+0xaeea43, +0xaeec03, +0xaeece9)
+[21:23:34.235] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:23:35.014] [NOLA:host] NOLA stall: gap=758 ms mod_prev=0 ms top=world/worldFrame 0 ms
+[21:23:35.016] [NOLA:host] NOLA abpguard: propriedades do controlador de animacao (Agent+0xAC8/+0xAD0) registradas ok=true
+[21:23:35.016] [NOLA:host] NOLA animfix: pupanimfix=1 ignorado (b112: SetAnimationMode quebra o controlador, D10; abpguard cuida)
+[21:23:35.022] [NOLA:host] NOLA refpose: ResetToRefPose exe+0x65a786 hooked (refposesafe=1)
+[21:23:35.022] [NOLA:host] NOLA natspawnwait: natspawnwait=1 (1 = natnpc skips pawns still between BeginDeferredActorSpawn and FinishSpawning)
+[21:23:35.022] [NOLA:host] NOLA csave: copia de FString (exe+0x21c034) ok, releitura do indice (exe+0x31ea550) ok -> saves co-op separados prontos; save mais novo do indice (exe+0x33ab358) ok
+[21:23:35.025] [NOLA:host] NOLA lshold: save load gate exe+0x389e3b8 hooked (client hold off, co-op bodies stripped from loaded saves on)
+[21:23:35.029] [NOLA:host] NOLA ldmgr: world cleanup handler exe+0x361d26e hooked (ldmgr=1)
+[21:23:35.032] [NOLA:host] NOLA fwar: faction war removal exe+0x67a7a06 hooked (fwarsafe=1)
+[21:23:35.036] [NOLA:host] NOLA menu: world exit hook on (exe+0x346b32e, request 6, csexit=1)
+[21:23:35.040] [NOLA:host] NOLA menu: main menu entry hook on (exe+0x33319a4, MainMenuSubView only, joinmenu=1, relabel=on, store refresh=on csmenu=1)
+[21:23:39.004] [NOLA:host] NOLA quest: log do host carregado, 319 eventos
+[21:23:39.006] [NOLA:host] NOLA text: game language zh-Hans: texts in English
+[21:23:44.001] [NOLA:host] NOLA framegap 10 s: frames=1247 frame_gap_max=758 ms
+[21:23:44.226] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:23:54.007] [NOLA:host] NOLA framegap 10 s: frames=1376 frame_gap_max=11 ms
+[21:23:54.223] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:23:57.004] [NOLA:host] NOLA stall: gap=339 ms mod_prev=0 ms top=world/worldFrame 0 ms
+[21:24:04.013] [NOLA:host] NOLA framegap 10 s: frames=1183 frame_gap_max=339 ms
+[21:24:04.229] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:24:14.017] [NOLA:host] NOLA framegap 10 s: frames=1278 frame_gap_max=26 ms
+[21:24:14.228] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:24:24.020] [NOLA:host] NOLA framegap 10 s: frames=1296 frame_gap_max=14 ms
+[21:24:24.223] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:24:34.020] [NOLA:host] NOLA framegap 10 s: frames=1262 frame_gap_max=14 ms
+[21:24:34.229] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:24:36.004] [NOLA:host] NOLA x0 60 s: out=0 in=0 peer=0 live=0 nonce=c27c1288fe x0/natCl n=609 ms=11.0 max=1.34 over8=0 errs=0; x0/natFeed n=7889 ms=20.7 max=0.03 over8=0 errs=0; x0/uitut n=609 ms=1.6 max=0.04 over8=0 errs=0; bodies/bodies100 n=609 ms=94.8 max=1.32 over8=0 errs=0; bodies/bodies1000 n=62 ms=18.1 max=2.29 over8=0 errs=0; bodies/bodiesFrame n=7889 ms=30.4 max=0.07 over8=0 errs=0; bodies/throwTx n=609 ms=130.5 max=3.60 over8=0 errs=0; bodies/throwRx n=7889 ms=28.7 max=0.15 over8=0 errs=0; bodies/corpsemc n=609 ms=0.9 max=0.02 over8=0 errs=0; bodies/corpsemcLog n=62 ms=0.0 max=0.00 over8=0 errs=0; bodies/pcompass n=609 ms=0.5 max=0.07 over8=0 errs=0; bodies/wpshare n=609 ms=0.3 max=0.00 over8=0 errs=0; damage/testGod n=609 ms=4.8 max=3.85 over8=0 errs=0; damage/lifeGuard n=609 ms=11.3 max=0.49 over8=0 errs=0; damage/revive n=609 ms=14.4 max=0.46 over8=0 errs=0; damage/dmgIn n=609 ms=0.4 max=0.01 over8=0 errs=0; damage/ff n=609 ms=1.7 max=0.02 over8=0 errs=0; damage/md n=609 ms=0.9 max=0.02 over8=0 errs=0; damage/shotsOut n=609 ms=0.4 max=0.00 over8=0 errs=0; damage/shotsIn n=609 ms=0.1 max=0.00 over8=0 errs=0; damage/shotClaim n=609 ms=0.4 max=0.01 over8=0 errs=0; damage/cadeia n=609 ms=0.7 max=0.02 over8=0 errs=0; damage/relMir n=62 ms=0.0 max=0.00 over8=0 errs=0; npc/wshotWs n=609 ms=1.4 max=0.02 over8=0 errs=0; npc/wshotTr n=7889 ms=4.9 max=0.03 over8=0 errs=0; npc/refposeTick n=62 ms=4.4 max=4.40 over8=0 errs=0; items/itemsT100 n=609 ms=0.9 max=0.04 over8=0 errs=0; items/itemsT1000 n=62 ms=0.0 max=0.00 over8=0 errs=0; world/worldFrame n=7889 ms=74.1 max=0.13 over8=0 errs=0; world/worldT100 n=609 ms=21.2 max=18.27 over8=1 errs=0; world/worldPrune n=62 ms=0.0 max=0.00 over8=0 errs=0; world/pobjTx n=609 ms=0.4 max=0.00 over8=0 errs=0; world/pobjRx n=7889 ms=27.6 max=0.14 over8=0 errs=0; pop/pop n=62 ms=1.0 max=0.03 over8=0 errs=0; pop/aiwatch n=62 ms=0.1 max=0.00 over8=0 errs=0; quest/questRb n=609 ms=4.2 max=0.89 over8=0 errs=0; quest/questTrig n=609 ms=2.5 max=0.02 over8=0 errs=0; quest/questQp n=609 ms=1.2 max=0.01 over8=0 errs=0; quest/questQi n=609 ms=6.7 max=3.10 over8=0 errs=0; quest/questQb n=609 ms=10.1 max=9.40 over8=1 errs=0; quest/lockbehind n=609 ms=0.6 max=0.01 over8=0 errs=0; quest/quest1000 n=62 ms=0.6 max=0.37 over8=0 errs=0; quest/qhostonly n=62 ms=0.0 max=0.00 over8=0 errs=0; lock/vendTrade n=609 ms=0.4 max=0.00 over8=0 errs=0; lock/ldTick n=609 ms=44.0 max=1.13 over8=0 errs=0; lock/chUse n=62 ms=0.1 max=0.00 over8=0 errs=0; lock/ldBlk n=62 ms=0.1 max=0.02 over8=0 errs=0; lock/ldSave n=62 ms=0.0 max=0.00 over8=0 errs=0; save/saveJoin n=609 ms=1.0 max=0.42 over8=0 errs=0; save/saveIn n=609 ms=9.8 max=0.29 over8=0 errs=0; save/saveKit n=609 ms=0.4 max=0.01 over8=0 errs=0; save/saveLeave n=609 ms=7.2 max=7.07 over8=0 errs=0; save/csave n=62 ms=0.1 max=0.03 over8=0 errs=0; save/lsholdInstall n=62 ms=3.7 max=3.66 over8=0 errs=0; save/lshold n=609 ms=1.0 max=0.07 over8=0 errs=0; save/ldmgrInstall n=62 ms=3.4 max=3.34 over8=0 errs=0; save/fwarInstall n=62 ms=3.4 max=3.42 over8=0 errs=0; travel/travelA n=609 ms=52.7 max=1.17 over8=0 errs=0; travel/travelB n=609 ms=1.6 max=0.06 over8=0 errs=0; session/session100 n=609 ms=12.8 max=1.18 over8=0 errs=0; session/session1000 n=62 ms=7.3 max=0.97 over8=0 errs=0; session/loadscreen1000 n=62 ms=0.0 max=0.00 over8=0 errs=0; session/loadscreen100 n=609 ms=0.4 max=0.00 over8=0 errs=0; session/solo n=609 ms=29.2 max=27.53 over8=1 errs=0; session/nolamenu1000 n=62 ms=6.6 max=6.52 over8=0 errs=0; x0/io n=7890 ms=9.9 max=0.10 over8=0 errs=0; x0/state n=62 ms=0.2 max=0.03 over8=0 errs=0; x0/status60 n=61 ms=0.0 max=0.00 over8=0 errs=0; x0/slog n=61 ms=0.1 max=0.00 over8=0 errs=0; x0: puplook: players=0 rolled=0 saved=0 put_back=0 parts=0 failed=0 detour=on; x0: b164: leases=0 claims_off=0 um_corpo pares=0 trocas=0 devolvidos=0 tabelas qi_npc=355 qr_npc=2410; x0: tut native=untried ours=0 hiding=0 shown=0 uitut=1 | ui uiq=1 active=0 shown=0 waiting=0 widgets=0 top=0 board=[]; x0: net dormant (joinmenu: solo until the NOLA menu entry); x0: steam off; bodies: bodies: puppet=false estado=nil target=false dano_total=0.0 far=false gate=false; damage: dmg rota=D alvo=nao seq_out=0 aplicados_total=0 caido=false tiros_out=0; npc: refpose: hooked flag=1 hits=0 fixed=0 skipped=0 fail=0 | natspawnwait=1 skips=0; items: items role=host taken=0 mine=0 run=0 itSent=0 itApplied=0 lock=- denies=0 grants=0 ledger=0 canon=0 cb=0 art2=0 invGuard=0 qitem_eff=0 clammo_eff=2 tkcid=c6b0acd2c361e idrop: reg=0 loc=0 claims=0 pre=0 registered=0 spawned=0 took=0 lost=0 fixed=0; world: world door.seen=0 door.pend=0 dobj.seen=0 dobj.miss=0 dobj.broken=0 dobj.mine=0 ien.seen=0 anom.list=0 door.lock=0 door.lpend=0 ien.bpend=0; quest: quest: seq=0 got=0 sent=0 log=319 qi.seq=0 qi.out=0 trig.qn=0 out=0 qdiv rn=0 rep=0 roll=0 qpick sent=0 ran=0 dup=0 div=0 skip=0 qcatch ok=0 miss=0 defer=0 own=0 qbranch nos=2897 respostas=1829 rec=0 ok=0 sub=0 hold=0 force=0 rel=0 ref=0 mir=0 err=0 defer=0 dup=0 held=0; save: save: n7 idle hl=0 hs=0 kh=nil pares=0 csLoads=0 csWait=false rbWait=false par=0; save: csave: store=normal quer=normal pronto=1 codigo=ok normal=SaveGames\ coop=SaveGamesNOLA\ driver=menu trocas=0 falhas=0 espera=ok; save: lshold: hooked joined=0 loads=0 last=none ldstrip=0/0 none; save: ldmgr: hooked flag=1 unstarted=0 resets=0 last=none; save: fwar: hooked flag=1 faults=0; session: lsgate: off loads=0 holding=no last=none hostworld=-; session: nola mode=none role=host boot=host menurole=1 world=0 relay=0 builds=0 added=0 refreshes=0 clicks=0 title=0 titlepos=- peer=; 
+[21:24:44.025] [NOLA:host] NOLA framegap 10 s: frames=1229 frame_gap_max=14 ms
+[21:24:44.227] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:24:54.033] [NOLA:host] NOLA framegap 10 s: frames=1237 frame_gap_max=15 ms
+[21:24:54.227] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:24:59.224] [NOLA:host] NOLA ldmgr: world cleanup with never started managers left to stock (ldmgr=1, projectile state 0 counter 2)
+[21:24:59.530] [NOLA:host] NOLA stall: gap=739 ms mod_prev=0 ms top=world/worldFrame 0 ms
+[21:25:02.547] [NOLA:host] NOLA stall: gap=913 ms mod_prev=0 ms top=world/worldFrame 0 ms
+[21:25:03.894] [NOLA:host] NOLA menu: main menu MainMenuRootButtonData has 7 entries: 0 LoadLastSaveAction sid_misc_pausemenu_continue; 1 GotoViewAction sid_misc_pausemenu_play; 2 GotoViewAction sid_misc_pausemenu_load; 3 GotoViewAction sid_misc_pausemenu_options; 4 OpenModBrowser sid_misc_pausemenu_modbrowser; 5 GotoViewAction sid_misc_mainMenu_credits; 6 QuitAction sid_misc_pausemenu_exit
+[21:25:03.895] [NOLA:host] NOLA menu: transient package /Engine/Transient = 0x7ff4383b2bb8 (index 6744)
+[21:25:03.895] [NOLA:host] NOLA menu: menu action host = DoNothing 0x1b6caaf18a0, own vtable copy (91 slots, slot 89 -> NOLA)
+[21:25:03.895] [NOLA:host] NOLA menu: menu action join = DoNothing 0x1b6caaf0d00, own vtable copy (91 slots, slot 89 -> NOLA)
+[21:25:03.897] [NOLA:host] NOLA menu: main menu build #1: 2 entries "Host co-op + Join co-op" from 1 (template 1 GotoViewAction, role now host)
+[21:25:03.906] [NOLA:host] NOLA menu: title image path K:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\ue4ss\Mods\NolaNative\assets\nola_title.png
+[21:25:03.920] [NOLA:host] NOLA menu: title image K:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\ue4ss\Mods\NolaNative\assets\nola_title.png loaded: 1567x342 PNG, 585313 bytes -> transient Texture2D Texture2D_2147481742 (rooted)
+[21:25:03.920] [NOLA:host] NOLA x0 call: no function GetChildrenCount on Image
+[21:25:03.920] [NOLA:host] NOLA x0 call: no function GetChildrenCount on W_PushOptionButton_C
+[21:25:03.920] [NOLA:host] NOLA x0 call: no function GetChildrenCount on W_PushOptionButton_C
+[21:25:03.920] [NOLA:host] NOLA x0 call: no function GetChildrenCount on W_PushOptionButton_C
+[21:25:03.920] [NOLA:host] NOLA x0 call: no function GetChildrenCount on W_PushOptionButton_C
+[21:25:03.920] [NOLA:host] NOLA menu: stock badge = W_MainMenuDLCIndicator_C DLCIndicator 0x1b66f08a6f0 in SizeBox SizeBox_90
+[21:25:03.920] [NOLA:host] NOLA menu: main menu title image shown (#1): 1567x342 PNG as 172.9x37.7 units at 128.1,918.9 in Overlay Overlay_61, right of the stock badge 85.0,923.0 32.0x32.0 (its geometry), gap 14, opacity 0.85, brush DrawAs 3
+[21:25:04.000] [NOLA:host] NOLA menu: main menu title image moved to 275.4,885.1 335.0x73.1 units (stock badge 85.0,893.0 182.0x62.0 from its geometry) ok=true
+[21:25:04.033] [NOLA:host] NOLA framegap 10 s: frames=796 frame_gap_max=913 ms
+[21:25:04.234] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:25:05.383] [NOLA:host] NOLA menu: menu entry join clicked (#1, mode none)
+[21:25:05.383] [NOLA:host] NOLA x0 ui: board 1 line(s) shown, 0 waiting, 1 active
+[21:25:05.383] [NOLA:host] NOLA x0 uitut: native path ready ( GetWidget=rva IsWidgetVisible=rva RequestView=rva HideWidget=rva )
+[21:25:05.384] [NOLA:host] NOLA x0 uitut: waiting: widget requested
+[21:25:05.400] [NOLA:host] NOLA x0 uitut: waiting: widget loading
+[21:25:06.918] [NOLA:host] NOLA menu: LAN search on UDP 7779: 1 host(s) <name>@<ip>:7779 1/5 hub
+[21:25:06.918] [NOLA:client] NOLA role: host -> client (co-op join session; boot role host)
+[21:25:06.918] [NOLA:client] NOLA x0 flags: role client defaults: 15 changed (aimask 203647 -> 0, aiwatch 1 -> 0, alifeoff 0 -> 1, emstart 0 -> 2, lockfirst 1 -> 0, n7eq 0 -> 1, natlookst 0 -> 1, qmrmhost 1 -> 0, qnode 0 -> 1, relfoe 1 -> 0, relmir 1 -> 0, syncthresh 600 -> 90, synctime 0 -> 1, syncweather 0 -> 1, vendtrade 0 -> 1)
+[21:25:06.918] [NOLA:client] NOLA qshare: livro relido (papel mudou)
+[21:25:06.918] [NOLA:client] NOLA TAKEN: role is now client: the taken list reloads for this role
+[21:25:06.918] [NOLA:client] NOLA items: role is now client: stash, art2, ptake state reloads from this role's files (rolereset=1)
+[21:25:06.918] [NOLA:client] S2NET NOLA: co-op join started to <ip>:7779
+[21:25:06.918] [NOLA:client] S2NET relay in the DLL started: role=client listen=7778 peer=<ip>:7779 files=0 loop=20 ms
+[21:25:06.919] [NOLA:client] NOLA menu: entry relabeled "Join co-op (ON)" ok=true
+[21:25:06.919] [NOLA:client] NOLA menu: joining <name> at <ip>:7779 (1/5 players)
+[21:25:06.920] [NOLA:client] NOLA csave: copia unica dos saves normais para o store co-op: STEAM=marcado; NULL=normal vazio
+[21:25:06.920] [NOLA:client] NOLA csave: store normal -> coop (SaveGamesNOLA\); indice relido (campanhas agora 0, atual -1)
+[21:25:06.934] [NOLA:client] relay v2 listen=7778 peer=<ip>:7779 dir=C:\nola_bridge\
+[21:25:06.934] [NOLA:client] relay: NOLA build id edcb26ba6769d496: only the same build is let in (netver)
+[21:25:07.001] [NOLA:client] NOLA coleira: pedido join_park parada [parceiro ausente] -> efetiva parada
+[21:25:07.003] [NOLA:client] NOLA art2: 85 lugares de artefato em s2u_artspawn.tsv
+[21:25:07.004] [NOLA:client] NOLA qshare: 91 marcas lidas de qshare_mine.txt
+[21:25:07.005] [NOLA:client] NOLA natnpc a1 flags: natlookst=1 natpark=0 nathys=1.00 natparkage=10.0
+[21:25:07.006] NOLA natnpc autoteste: PASS ok (mediator idx=34093 serial=1923)
+[21:25:07.006] NOLA natnpc 10 s (cliente): INERTE (pawn local invalido: addr=0 real=0) #NN=0 #NL=0
+[21:25:07.006] NOLA natnpc autoteste (cliente): FALHOU pawn local invalido: addr=0 real=0
+[21:25:07.006] [NOLA:client] NOLA csave: indice do store coop carregado (1 campanhas, atual 0)
+[21:25:07.014] [NOLA:client] NOLA LS: gancho de LoadingScreenWidget::vf_154 instalado (exe+0x3679f5c; cliente em sessao: fim da carga chama exe+0x3551ba6 como a tecla; portao do mundo do host ligado (exe+0x3551ba6 segura a tecla))
+[21:25:07.185] [NOLA:client] NOLA menu: main menu build #2: 2 entries "Host co-op + Join co-op (ON)" from 1 (template 1 GotoViewAction, role now client)
+[21:25:07.186] [NOLA:client] NOLA menu: main menu rebuilt #1 for the coop save store (join; built for normal): stock refresh exe+0x33308e2 ok=true, build #1 -> #2, Continue shown
+[21:25:07.186] [NOLA:client] NOLA menu: stock Continue (LoadLastSaveAction::vf_89) ok=true: the host's world follows by sxjoin
+[21:25:07.401] [NOLA:client] NOLA x0 uitut: text fallback after the wait: widget loading
+[21:25:09.720] [NOLA:client] NOLA ldmgr: world cleanup with never started managers left to stock (ldmgr=1, projectile state 0 counter 2)
+[21:25:12.192] [NOLA:client] NOLA stall: gap=2473 ms mod_prev=0 ms top=world/worldFrame 0 ms
+[21:25:12.201] [NOLA:client] NOLA x0 uitut: text fallback: widget never created
+[21:25:12.399] [NOLA:client] NOLA ldstrip: saved co-op bodies (Nola_ or old S2Coop_ units) removed from the save before it loads: stripped U3 C6 I0 M3 S3, 93 fixes, 22216572 -> 22205274 B raw, 172 ms
+[21:25:12.408] [NOLA:client] NOLA lshold: load #1: the client's save (22205274 B raw) waits in the loading screen for the host world (request 91795958712402, sx_want ok=true)
+[21:25:12.410] [NOLA:client] NOLA lshold: load #1 held in the loading screen for the host world 91795958712402 (none , 0 s)
+[21:25:12.475] [NOLA:client] relay sx: asking the host for its save (request 91795958712402)
+[21:25:12.517] [NOLA:client] relay: the host admitted this game as pid 1 of 4
+[21:25:14.039] [NOLA:client] NOLA framegap 10 s: frames=433 frame_gap_max=2473 ms
+[21:25:14.222] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:25:16.925] [NOLA:client] relay stats 10s: sent=0 (0 B, max 0 B, over 1200 B: 0) recv=150 dropped_test=0 stale=0 in.json=139 send_err=0 bad_local=0 bad_peer=0 apps_cached=0 npcs=0 | frag tx=0 rx=0 whole=0 repaired=0 lost=0 bad=0 evicted=0 refused=0
+[21:25:16.925] [NOLA:client] relay views 10s: you=1 max=4 peer_rx=0 roster_rx=2 full_rx=0
+[21:25:16.925] [NOLA:client] relay sx 10s: chunks sent=0 recv=3728 done=0 crc_bad=0 requests=0
+[21:25:17.008] NOLA natnpc 10 s (cliente): INERTE (pawn local invalido: addr=0 real=0) #NN=0 #NL=0
+[21:25:17.193] [NOLA:client] NOLA x0 ui: board 0 line(s) shown, 0 waiting, 0 active
+[21:25:18.867] [NOLA:client] relay sx: request 91795958712402 complete: 5549718 B -> sx_in.pkg
+[21:25:18.901] [NOLA:client] NOLA lshold: host world package 91795958712402 received (save #11, kh=725, campaign c6b0ad36cd46e, 5516972 B); client record: campaign c6b0ad36cd46e, 725 host steps: splice with this client's character
+[21:25:19.596] [NOLA:client] NOLA lshold: host world of save #11 (kh=725, campaign c6b0ad36cd46e) loads with this client's own character: world 22684161 B, client 22205274 B -> 22676607 B raw, 77 items, money 23362, stripped U2 C4 I0 M2 S2, 28 fixes, own radiation and needs, 656 ms
+[21:25:19.597] [NOLA:client] NOLA lshold: load #1 released after 7.2 s (host world + own character, 22676607 B raw)
+[21:25:26.793] [NOLA:client] NOLA lshold: load #1 deserialised
+[21:25:26.794] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:25:26.897] [NOLA:client] NOLA stall: gap=7319 ms mod_prev=7216 ms top=save/lshold 7214 ms
+[21:25:26.897] [NOLA:client] NOLA framegap 10 s: frames=328 frame_gap_max=7319 ms
+[21:25:26.938] [NOLA:client] relay stats 10s: sent=0 (0 B, max 0 B, over 1200 B: 0) recv=434 dropped_test=0 stale=0 in.json=394 send_err=0 bad_local=0 bad_peer=0 apps_cached=0 npcs=0 | frag tx=0 rx=0 whole=0 repaired=0 lost=0 bad=0 evicted=0 refused=0
+[21:25:26.938] [NOLA:client] relay views 10s: you=1 max=4 peer_rx=0 roster_rx=12 full_rx=0
+[21:25:26.938] [NOLA:client] relay sx 10s: chunks sent=0 recv=1318 done=1 crc_bad=0 requests=0
+[21:25:27.023] [NOLA:client] NOLA dobjgen: nivel World /Game/_Stalker_2/maps/_Stalker2_WorldMap/WorldMap_WP.W -> estado reiniciado
+[21:25:27.023] NOLA natnpc 10 s (cliente): INERTE (pawn local invalido: addr=0 real=0) #NN=0 #NL=0
+[21:25:27.579] [NOLA:client] NOLA stall: gap=557 ms mod_prev=1 ms top=world/worldFrame 1 ms
+[21:25:27.582] [NOLA:client] NOLA LIFE: pawn novo de pe: efeito Nola_DownedBlock retirado por garantia (save feito caido) ok=true
+[21:25:27.586] [NOLA:client] NOLA idrop: 318 meshes, 586 items in the drop table
+[21:25:27.586] [NOLA:client] NOLA idrop: 76 artifact classes for 149 artifact items (idropart)
+[21:25:27.586] [NOLA:client] NOLA idrop: inventory widget state 0 (0 none, 1 hidden, 2 visible, 3 unreadable)
+[21:25:27.590] [NOLA:client] NOLA cloot: gancho do teste de corpo online instalado (exe+0xd2352): no cliente os corpos do saque comum so saem quando o host tira
+[21:25:27.592] [NOLA:client] NOLA qhostonly: tabela carregada (206 objetivos de missao com guid)
+[21:25:27.603] [NOLA:client] NOLA trig: 4002 gatilhos de missao em s2u_triggers.tsv
+[21:25:27.604] [NOLA:client] NOLA trig: entrei no gatilho de condicao GDEQ1107_BP_SpawnObjectNPCMonster_BP_SquadPlaceholder11_1_Pin_0_CondDist (GDEQ1107_BP)
+[21:25:27.604] [NOLA:client] NOLA trig: entrei no gatilho de condicao PerimeterPropaganda_Radio_Random_9_Pin_0_CondDist (PerimeterPropaganda_Radio)
+[21:25:27.604] [NOLA:client] NOLA qh: mundo novo no cliente: os ouvintes H recomecam do conjunto ativo do host
+[21:25:27.608] NOLA natlook 10 s (cliente): i16lk natlooksec=1 secoes_set=0 secoes_dif=0 secoes_falhou=0 cpd_set=0 cpd_dif=0 cpd_falhou=0 partes_sem_gerador=0 natgenmk=1 partes_do_host=0 feitas=0 falhou=0 refeitas=0 | natmutlook=1 mutantes=0 aplicados=0 com_diferenca=0 diferencas=0 | humanos_com_diferenca=0 convergindo=0 | natmidsc=1 mid_set=0 mid_dif=0 mid_falhou=0 mid_do_host=0
+[21:25:27.608] NOLA natdead 10 s (cliente): nathotkeep=1 natdeadkeep=1 copias_mortas=0 com_corpo=0 sem_corpo=0 corpos_mortos_no_raio=0 extras=0 raio=4500 retomadas_reload=0 descartadas_reload=0 invalidas_reload=0 a_receber=0 | pose 3 s: deitadas=0 em_pe=0 sem_ragdoll=0 natdeadpos=1 refeitas_corpo=0 garbage_rejeitados=0 dist_corpo_max=0
+[21:25:27.608] NOLA natlegs 10 s (cliente): natlegs=1 adotada janelas=0 razao_pe_corpo med=-1.00 faixas <0.1=0 0.1-0.3=0 0.3-0.6=0 0.6-1=0 1-2=0 >2=0 | criada janelas=0 razao_pe_corpo med=-1.00 faixas <0.1=0 0.1-0.3=0 0.3-0.6=0 0.6-1=0 1-2=0 >2=0 | controle_total janelas=0 razao_pe_corpo med=-1.00 faixas <0.1=0 0.1-0.3=0 0.3-0.6=0 0.6-1=0 1-2=0 >2=0 | mutante janelas=0 razao_pe_corpo med=-1.00 faixas <0.1=0 0.1-0.3=0 0.3-0.6=0 0.6-1=0 1-2=0 >2=0 | baixa(<0.5)=0 sem_marcha=0 vel_cmc_baixa=0 montagem=0 modo=0 | ok_com_marcha=0 | marcha_igual_host=0/0 | natmbh=1 humanos_andando=0 marcha_do_host=0 difere_da_regra=0 | sem_socket=0 custo med=0.0 max=0.0 us (n=0) | natlostfix=1 perdido_nulo=0 perdido_pool=0 modelo_destruido=0 desistiu=0 perdas_max_uid=0 | natfar=1 raio_morto=4500 fora_do_raio=0 perdas_longe=0 refeitas_ao_voltar=0 | pend sem_corpo=0 rejeitados longe=0 classe=0 hp=0 morto=0 mundo_quest=0 | nateqfix=1 troca_sem_efeito=0 uids_troca_presa=0 | fora_da_tela=0 | natkinmv=1 lead=3.0 s ordens_kin novo=0 marcha=0 curva=0 perto=0 parada=0 mantida=0 | nateqsync=1 troca_imediata=0 montagem_troca_pulada=0 montagem_perdida_calmo=0 | natturn=1 giro_ordens=0 giro_falhas=0 giro_seguro=0 | natgaitcp=1 seletor=on copia=0 trocado=0 idle_local=0 por_que 218=0 a8=0 13a=0 228=0 caminho=0 mov108=0 | natwpnlocal=1 hook=on troca_local_bloqueada=0 (wrapper=0 impl=0) troca_nossa_passou=0 | natloco=1 atualizador=on chamadas=0 copias=0 escritas=0 mantidas=0 tag_andar=0 tag_parado=0 falhou=0 bloco_estranho=0 natlocoprm=1 leitor=1 params_recalc=0 params_ainda_sujos=0 natlocofl=1 tag_strafe=0 pos_padrao=0 | por_marcha_host andar n=0 ok=0 raiz=0 cmc_baixa=0 modo2=0 correr n=0 ok=0 raiz=0 cmc_baixa=0 modo2=0 sprint n=0 ok=0 raiz=0 cmc_baixa=0 modo2=0 | mm_parado adotada=0/0 criada=0/0 controle_total=0/0 mutante=0/0 sem_mm=0 baixa_com_mm_parado=0/0 | natlocofl tag_trocada=0 bits_trocados=0 vel_trocada=0 tag_outro=0 | nattraj=1 construtor=on chamadas=0 copias=0 futuro_preenchido=0 futuro_stock=0 parado=0 idle_forcado_movendo=0 cresceu=0 falhou=0 nattrajv=1 vel_escrita=0 vel_falhou=0 vel_salto=0 natlocosf=1 strafe_sem_tag=0 | nattrajown=0 futuro_proprio_trocado humano=0 mutante=0 fora_45 humano=0 mutante=0 para_tras humano=0 mutante=0 | natcpvel=1 vel_host_no_cmc=0 mutante=0 cmc_diferente=0 natcpdly=0 vel_atrasada=0 vel_nova=0
+[21:25:27.608] NOLA natnpc 10 s (cliente): host=0 copias=0 (vivas=0 mortas=0 mostradas=0) mantidas_cliente=0 novas: adotadas=0 criadas=0 (natcopy=1 Nola_NpcCopy=0) spawn_falhou=0 pend_fora_do_ponto=0 pend_uid_destruida=0 desistidas_voltaram=0 | ordens=0 falhas_ordem=0 teleportes=0 erro_med=0 max=0 cm | looks aplicados=0 sem_look_timeout=0 diferencas=0 em 0 copias set=0 falhou=0 assets_faltando=0 | mortes=0 removidas=0 erros=0 sem_funcao=0 falhas_pe=0 | b161 andando: n=0 med=-1 p50<-1 p90<-1 | parado: n=0 med=-1 p90<-1 | ordens gait2/3/4=0/0/0 keepalive=0 | look sem_arma_prop=0 | b162 idade_real med=-1 p50<-1 p90<-1 max=0 ms (n=0 SEM carimbo (host antigo)) | ordem->movimento n=0 med=-1.00 p90<-1.0 max=0.00 s sem_partida=0 | vel copia/host=-1.00 (n=0) | ordens/s por copia=0.00 empurroes=0 | aparencia fixa=0 aleatoria=0 so_adotar_espera=0 | vendedores host=0 aqui=0 (linhas=0) suaves=0 pausa_conversa=0 | corpos guardados=0 corte=0 | b168 natcb=1 combate: amostras=0 copia_inCombat=0 arma_na_mao=0 eq_igual=0 olhar_igual=0 | troca_arma=0 falhou=0 gatilho_off=0 olhar_estado=0/0 ferido=0 derrubado=0 acertos_host=0 | montagens tocadas=0 falhou=0 sem_asset=0 dinamicas=0 paradas=0 | virada err_med=-1 graus n=0 corrigida=0 | maxwalk=0 segura=0 empurroes_parado=0 | b169 natkept=2 kept_full=0 (novas=0 soltas=0) suaves_kept_novas=0 conversa_adiada=0 | nattalk=1 conversa_liberada=0 | b170 natthr=0 ameaca=0/0 olhar_combate=0 relax=0 ai_on=0 | partes_novas=0 (rosto=0) falhou=0 | montagem_longe=0 paradas=0 | snap adiado=0 feito=0 segurado=0 | empurrao_limitado=0 | b171 natforce=3 natthr=0 escritas=0 persistiu=0 perdido=0 copia_inCombat=0/0 | ameaca_forcada persistiu=0 perdida=0 sem_ia=0 | copia_tiro_proprio=0/0 | custo forca med=-1.0 us (n=0) tick cliente med=0.75 max=0.75 ms copias_vivas=0 | b172 custo us/tick: parse=1 indice=722 (n=1) corpos=3 look=0 mover=0 virar+olhar=0 forca=0 combate=0 montagem=0 stats=0 | max us: parse=1 indice=722 laco=3 look=0 drive=0 virar=0 forca=0 combate=0 montagem=0 stats=0 | look adiado=0 espera_assets=0 cargas_look=0 carga_montagem adiada=0 recarga_asset=0 presos=0 portao_mantido=0 | gait_adapt +0 -0 | vel por gait 2/3/4: razao=-1.00/-1.00/-1.00 host=-1/-1/-1 n=0/0/0 | maxwalk jogo_med=-1 reescrito=0/0 | virar_pulado_andando=0 | b173 natasync=1 pedidos=0 prontos=0 espera med=-1 max=0 ms timeout=0 falhou=0 sync=0 pendentes=0 montagem_espera_async=0 | idade_no_comando med=-1 p50<-1 p90<-1 max=0 ms (n=0) natagek=1.00 | chamadas ponte=0 tick100=1 natbr=1 | rosto_faltando=0 | b176 natfind=1 rapido=14 achados=14 lento=1 lento_ms=1 max=1.1 | natpoll=1 lidas=236 chamadas_poll=0 lua_puladas=0 falhas_leitura=0 leitura_ms=0.6 | b182 natkin=1 quadros=0 escritas=0 falhou=0 snaps=0 tomadas=0 soltas=0 copias_max=0 custo med=-1 max=0 us/quadro atraso=100 ms | natrmoff=1 aplicado=0 jogo_moveu_de_volta=0 | natnavw=1 (on) navmesh_pulado=0 navmesh_nativo=0 copias_max=0 | b185 natkinord=1 natkinstop=0 natkinpin=1 prender=0 falhou=0 sem_anim=0 | natwpnguard=1 troca_sem_anim=0 montagem_troca_arma_mantida=0 | playout natkinauto=1 atraso_auto=100 ms aplicado=100 ms dado_mais_velho=0 ms | kin em_movimento quadros=0 extrapolados=0 (med=0 max=0 ms) travados=0 | natsoftkin=0 quadros_kin=0 quadros_soltos=0 | b191 montnull=1 (on) nulos=0 total=0 copia=0 livre=0 ultimo=+0 - | natnoatk=1 (on) ataques_copia=0 pulados=0 | b191 natstance=1 (on) forcado=0 igual=0 entradas=0 | b191w natthrsrc=1 (on) mantido=0 nativo=0 | nathol=1 (on) pulados=0 | natstsrc=1 escritas=0 limpas=0 | b191h arma_par=0 falha=0 sem_classe=0 | b191k rosto_init=0 rosto_retirado=0 rosto_pulado=0 anim_perdida=0 | b191c natcover=1 escritas=0 limpas=0 modo=0 modo_falha=0 em_cobertura=0 longe_da_cobertura=0 cov_badcb=0 cov_pose=0 (on) mont_sync=0 natmsec=1 taxa=0 secoes=0 sec_dif=0 sec_falha=0 mdiag espera=0 acabou=0 curta=0 outra=0 atualizada=0 fim_mantido=0 volta=0 limite=0 | b191g natgen=1 (on) refeitos=0 ok=0 falhas=0 gancho=0 feitas_removidas=0 ms_max=0.00 natgenmre=1 remontadas=0 natmloop=1 laco=0 natmkeep=1 natmovl=1 sobre_host=0 sobre_tocadas=0 sobre_sync=0 paradas_extra=0 duplas=0 | b195 invnull=1 (on) chamadas=80 guardado=0 total=0 ultimo=+0 | b196 natbullet=1 (on) recebidos=0 novos=0 perdidos=0 disparados=0 projeteis=0 quadros_replica=0 impactos=0 dano_bloqueado=0 falhou: sem_ent=0 sem_copia=0 sem_comp=0 velhos=0 excecao=0 | idade med=-1 max=0 ms | custo med=-1.0 max=0.0 us/quadro | a1 natlookst=1 (on) look_parado=0 noop=0 falhou=0 pulado=0 | natpark=0 guardadas=0 entraram=0 voltaram=0 sairam=0 gemeos=0 (entraram=0 adotados=0 sairam=0) segurar=0 falhou=0 duplicadas=0 spawn_pegou_mundo_evitado=0 trocas_corpo_real=0 | nathys=1.00 | m1 natmut=1 classes=46 mutantes=0 sem_sid=0 natadopt_kept=1 mantidos_prototipo=0 | park uids_host=0 listas=0 link=0 | k1 laco_10s: ciclos=0 duplicadas=0 corpo_morto_nativo=0 recusados=0 espera=0 | ms1 natgait=1 mutante_quadros=0 marcha_host=0 igual_host=0 classe=0 regra_humana_difere=0 kin_sem_reforco=0 andar=0 correr=0 sprint=0 trote=0 | ma1 natmab=3 mutante_quadros=0 montagem tocou=0 falhou=0 sem_asset=0 dinamica=0 parou_local=0 gate=0 espera_asset=0 raiz_travada=0 raiz_devolvida=0 | invis (on) visivel=0 invisivel=0 sem_comp=0 tabela=0 gerente_forcado=0 pedido_trocado=0 alvo_escrito=0 morto=0 excecao=0 | i16d1 natcloak=1 aplicar (on) atual_recebido=0 erro_max_pct=0 atual_igualado=0 material_reaplicado=0 excecao=0 | zk1 natqg=1 linhas_com_guid=0 guids_lista=0 adotados_guid=0 (10s=0) listados_guid=0 gemeos_guid=0 spawn_evitou_quest=0 espera_quest=0 ator_quest_poupado=0 guid_lido=0 falhou=0 | natwpnhid oculto_escalado=0 restaurado=0 npcs=0 sweeps=12 us_media=568.1 us_max=1003.8
+[21:25:27.610] [NOLA:client] NOLA LIFE: pawn novo: efeito Nola_ReviveNoBag retirado por garantia ok=true
+[21:25:28.287] [NOLA:client] NOLA stall: gap=708 ms mod_prev=32 ms top=quest/questTrig 11 ms
+[21:25:28.291] [NOLA:client] NOLA lootshare: 415 corpos (DeadBody) em s2u_cont.tsv
+[21:25:28.297] [NOLA:client] NOLA puplook: my body armor is UltraLight_Mercenaries_Armor (sent to the other players as PG, their copy of me wears its NPC version)
+[21:25:28.297] [NOLA:client] NOLA offtick: valores do jogo guardados Mid=30.0 Far=10.0; alvo 60/s -> cvar 80
+[21:25:28.297] [NOLA:client] NOLA offtick: gsc.MidDistanceComponentsMaxTickRate 30.0 -> 80.0 (pedido 80; ok; religado=0)
+[21:25:28.297] [NOLA:client] NOLA offtick: gsc.FarDistanceComponentsMaxTickRate 10.0 -> 80.0 (pedido 80; ok; religado=0)
+[21:25:28.299] [NOLA:client] NOLA menu: world loaded in co-op join mode
+[21:25:30.464] [NOLA:client] NOLA stall: gap=671 ms mod_prev=6 ms top=bodies/bodies1000 5 ms
+[21:25:30.699] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/garbage/metal/SM_gar_burned_barrel_01_b.SM_gar_burned_barrel_01_b
+[21:25:30.803] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/gas/SM_gen_gas_cylinder_01_01.SM_gen_gas_cylinder_01_01
+[21:25:30.804] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/gas/SM_gen_gas_cylinder_01_04_dm_02.SM_gen_gas_cylinder_01_04_dm_02
+[21:25:30.804] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/furniture/SM_fur_fan_02.SM_fur_fan_02
+[21:25:31.007] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_03.SM_gen_books_01_03
+[21:25:31.605] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_09.SM_gen_books_01_09
+[21:25:32.106] [NOLA:client] NOLA qimirror: inventario base lido (564 itens de missao); a partir de agora a contagem de cada um e espelhada
+[21:25:32.606] [NOLA:client] NOLA corpos: o jogo ainda segura 535 nos de missao depois da carga (mundo parado): corpos e spawns esperam
+[21:25:32.612] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/SM_gen_parcel_01_b_solid.SM_gen_parcel_01_b_solid
+[21:25:32.707] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/furniture/SM_fur_screw_chair_01_b.SM_fur_screw_chair_01_b
+[21:25:33.106] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/dishes/SM_dis_pan_02_f.SM_dis_pan_02_f
+[21:25:33.809] [NOLA:client] NUM0: ponte true
+[21:25:33.809] [NOLA:client] AVATAR autobridge: ponte ligada=true
+[21:25:33.814] [NOLA:client] NOLA pupanim: mao principal tipo 0
+[21:25:33.819] [NOLA:client] NOLA pupanim: gancho do toque de interacao instalado (exe+0xf8bce6 SingleClickIPU)
+[21:25:33.820] [NOLA:client] COLEIRA ok d=39m
+[21:25:33.820] [NOLA:client] TIME: XSetGameTime(11,44,12) sync gt (diferenca 246 s) ok=true  jogo 42007 -> 52105 s do dia, clima 30484 -> 30484 s do dia
+[21:25:33.830] [NOLA:client] NOLA ROSTER: client, me pid 1, max 4 clients, full=0, seq 2: 1:silent
+[21:25:33.864] [NOLA:client] NOLA ROSTER: client, me pid 1, max 4 clients, full=0, seq 3: 1:up
+[21:25:33.881] NOLA natclock: host snapshots arrive 0.90 s after their host time stamp (clock difference of the two PCs + path delay); copies follow them from the arrival time
+[21:25:33.883] NOLA natnpc: copia de host uid=2475 (_2147131663) ADOTADA VISIVEL CONTROLE TOTAL (mesma uid, b169): BP_AI_Human_C_2147454816 uid_local=2475 meia_altura=88 gatilho_off=0 imortal=ok
+[21:25:33.883] NOLA natfd: host uid=1168 (_2147140858) arrived dead with no copy here: a copy is made and killed at the host corpse
+[21:25:33.883] NOLA natnpc: uid=1168 (_2147140858) corpo local BP_AI_Human_C_2147455141 MORTO fica nativo com o loot dele (antes de criar): MaxHP=0 corte=4000 vendedor=0 -> sem copia criada
+[21:25:33.883] NOLA natfd: host uid=3064 (_2147140677) arrived dead with no copy here: a copy is made and killed at the host corpse
+[21:25:33.883] NOLA natnpc: uid=3064 (_2147140677) corpo local BP_AI_Human_C_2147455120 MORTO fica nativo com o loot dele (antes de criar): MaxHP=0 corte=4000 vendedor=0 -> sem copia criada
+[21:25:33.883] NOLA natfd: host uid=1692 (_2147140994) arrived dead with no copy here: a copy is made and killed at the host corpse
+[21:25:33.883] NOLA natnpc: uid=1692 (_2147140994) corpo local BP_AI_Human_C_2147454973 MORTO fica nativo com o loot dele (antes de criar): MaxHP=0 corte=4000 vendedor=0 -> sem copia criada
+[21:25:33.883] NOLA natnpc: copia de host uid=2568 (_2147141566) ADOTADA VISIVEL CONTROLE TOTAL (mesma uid, b169): BP_AI_Human_C_2147455013 uid_local=2568 meia_altura=88 gatilho_off=0 imortal=ok
+[21:25:33.883] NOLA natfd: host uid=285 (_2147141855) arrived dead with no copy here: a copy is made and killed at the host corpse
+[21:25:33.883] NOLA natnpc: uid=285 (_2147141855) corpo local BP_AI_Human_C_2147454935 MORTO fica nativo com o loot dele (antes de criar): MaxHP=0 corte=4000 vendedor=0 -> sem copia criada
+[21:25:33.883] NOLA natfd: host uid=2788 (_2147134132) arrived dead with no copy here: a copy is made and killed at the host corpse
+[21:25:33.883] NOLA natnpc: uid=2788 (_2147134132) corpo local BP_AI_Flesh_C_2147455077 MORTO fica nativo com o loot dele (antes de criar): MaxHP=0 corte=4000 vendedor=0 -> sem copia criada
+[21:25:33.883] NOLA natfd: host uid=3116 (_2147140482) arrived dead with no copy here: a copy is made and killed at the host corpse
+[21:25:33.883] NOLA natnpc: uid=3116 (_2147140482) corpo local BP_AI_Human_C_2147454893 MORTO fica nativo com o loot dele (antes de criar): MaxHP=0 corte=4000 vendedor=0 -> sem copia criada
+[21:25:33.883] NOLA natnpc: copia de host uid=1339 (_2147131685) ADOTADA VISIVEL CONTROLE TOTAL (mesma uid, b169): BP_AI_Human_C_2147454859 uid_local=1339 meia_altura=88 gatilho_off=0 imortal=ok
+[21:25:33.897] [NOLA:client] NOLA PEER UP (#1)
+[21:25:33.897] [NOLA:client] NOLA PEER view 0 = pid 0 up; players 2 of 5
+[21:25:33.897] [NOLA:client] NOLA PEER SESSION #1: papel=host mod=v37-b53 modulo=b205 dificuldade=Medium id=13440429205-16880/c1b2934d3
+[21:25:33.898] [NOLA:client] NOLA emission: agenda propria de emissoes em pausa ok=true
+[21:25:33.898] [NOLA:client] NOLA emission: mirror: host sequence none; mine none (weather host 0, mine 0)
+[21:25:33.898] [NOLA:client] NOLA hostcfg: s2core.lua igual nos dois lados (md5 edcb26ba6769d496)
+[21:25:33.899] [NOLA:client] NOLA hostcfg: 78 flags compartilhadas recebidas do host (sessao 13440429205-16880/c1b2934d3); 0 com o valor do host diferente de flags.txt daqui
+[21:25:33.899] [NOLA:client] NOLA coleira: fim join_park (parceiro de volta / descongelado) -> efetiva 350 m
+[21:25:33.899] [NOLA:client] NOLA coleira: pedido join 10 m (1 s) [sessao do host #1] -> efetiva 10 m
+[21:25:33.899] [NOLA:client] NOLA join: sessao do host #1; host a 39 m -> teleporte para junto do host (coleira em 10 m por 1 s)
+[21:25:33.899] [NOLA:client] NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
+[21:25:33.899] [NOLA:client] NOLA LIFE: vivo protegido Unkillable (lifegod: nenhum golpe mata, golpe letal = caido) uid=0 ok=true
+[21:25:33.900] [NOLA:client] NOLA csave: save do cliente carregado; 725 eventos do host ja estao nele (client_applied.txt)
+[21:25:33.900] [NOLA:client] NOLA n7: host na sessao 1: cargas=6 saves=11 kh=725 geracao=16 pasta_de_saves=propria
+[21:25:33.901] [NOLA:client] NOLA n7boot: o save carregado do cliente casa com o do host (campanha c6b0ad36cd46e, 725 passos, host 725)
+[21:25:33.901] [NOLA:client] NOLA TAKEN +item@376576,539449,78;BP_StaticItemContainer_C;SM_Obrez (total 1)
+[21:25:33.901] [NOLA:client] NOLA TAKEN +item@375348,542338,106;BP_StaticItemContainer_C;SM_AK74 (total 2)
+[21:25:33.901] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147408589;Electrocollar;1;1;h.1 (total 3)
+[21:25:33.901] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147408589;SQ04_SoloveiPDA;1;1;h.1 (total 4)
+[21:25:33.901] [NOLA:client] NOLA clinert: clinert=1 cldmgsrc=1 (1 = no cliente todo NPC local escondido fica inerte: IA presa, ataque cortado na fonte; dmgsrc = atacante de cada golpe no jogador local)
+[21:25:33.911] [NOLA:client] NOLA alifemc: ganchos instalados (consulta online exe+0x704a76, teste de distancia exe+0x221f7d8): NPCs perto de qualquer jogador ficam online no host
+[21:25:33.911] [NOLA:client] NOLA md: golpes corpo a corpo e explosivos do cliente em NPCs do host ligados
+[21:25:33.911] [NOLA:client] NOLA shotclaim: the guest's own bullet hits on NPC copies are sent to the host (shotclaim: a shot the host ray missed is applied to the NPC whose copy the bullet hit)
+[21:25:33.913] [NOLA:client] NOLA lshold: client is in the host's session: later loads keep the client's save bytes and wait at the end of the loading screen for the host world (lsgate)
+[21:25:33.913] [NOLA:client] NOLA cena: cliente espera: o host ainda nao publicou cena (tag QS vazia)
+[21:25:33.916] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 0-150 de 5310 nos SetDialog em 2.6 ms
+[21:25:33.916] [NOLA:client] NOLA solo: papel mudou -> cliente em co-op (so Auto, sem autosave por tempo); tipos de save 0x402 (jogo 0x60f), intervalo do autosave 0 s (jogo 600 s), mute de missoes LIGADO
+[21:25:33.918] NOLA natcover: cb=000001B6ADFF4600 vt_rva=0x8e76b60 backlink_ok=1
+[21:25:34.058] NOLA natturn: giro uid=2475 (_2147131663) dyaw=99 x=391289 y=653157 z=788
+[21:25:34.058] NOLA wpnsid 10 s: natwpnsid=1 estado=nao iniciado | host: lidos=0 trocas=0 enviados=0 falha_leitura=0 npcs=0 | cliente: recebidos=10 tentativas=0 criados=0 criar_falhou=0 equipado_ok=0 falhou=0 pulado=0 fora_thread=0 desistiu=0 copias=5
+[21:25:34.058] NOLA wpnsid: on (intern 0x25db0e4, equip 0x3740bb1, item 0x25f9944)
+[21:25:34.059] NOLA wpnarm: copia uid=2475 sem_arma_no_jogo | host_eq=2 eq_local=0 mao=- quer=GunAKU_PP | comp=0000000000000000 cache=0000000000000000 gate=0000000000000000 anim_malha=0000000000000000 anim_tem_arma=0 oculta=0 visivel=1 dono_estado=-1 montagem=-
+[21:25:34.059] NOLA natcover: cb=000001B6B1D58020 vt_rva=0x8e76b60 backlink_ok=1
+[21:25:34.059] NOLA wpnarm: copia uid=2568 sem_arma_no_jogo | host_eq=2 eq_local=0 mao=- quer=GunAKU_PP | comp=0000000000000000 cache=0000000000000000 gate=0000000000000000 anim_malha=0000000000000000 anim_tem_arma=0 oculta=0 visivel=1 dono_estado=-1 montagem=-
+[21:25:34.060] NOLA natcover: cb=000001B6B5A40BE0 vt_rva=0x8e76b60 backlink_ok=1
+[21:25:34.060] NOLA wpnarm: copia uid=1339 sem_arma_no_jogo | host_eq=2 eq_local=0 mao=- quer=GunAKU_PP | comp=0000000000000000 cache=0000000000000000 gate=0000000000000000 anim_malha=0000000000000000 anim_tem_arma=0 oculta=0 visivel=1 dono_estado=-1 montagem=-
+[21:25:34.065] [NOLA:client] COLEIRA FORA d=39m
+[21:25:34.069] [NOLA:client] NOLA tpfloor: coleira (#1): streaming em 390421,644302,736; espero o mundo carregar em volta do outro jogador
+[21:25:34.069] [NOLA:client] NOLA clima: seletor travado (pawn novo): duracao pedida 1470.9635009766 -> 1000000000
+[21:25:34.070] [NOLA:client] NOLA TAKEN +item@428819,547288,888;BP_StaticItemContainer_C;SM_Obrez (total 5)
+[21:25:34.070] [NOLA:client] NOLA TAKEN +item@428717,546606,845;BP_StaticItemContainer_C;SM_Obrez (total 6)
+[21:25:34.070] [NOLA:client] NOLA TAKEN +item@428773,546575,847;BP_StaticItemContainer_C;SM_Obrez (total 7)
+[21:25:34.070] [NOLA:client] NOLA TAKEN +item@430142,549358,888;BP_StaticItemContainer_C;SM_Obrez (total 8)
+[21:25:34.071] [NOLA:client] NOLA doorlock: porta 40394,55041,59 nao encontrada neste PC (fica pendente ate carregar)
+[21:25:34.071] [NOLA:client] NOLA door: porta 40309,54798,51 nao encontrada neste PC (fica pendente ate carregar)
+[21:25:34.071] [NOLA:client] NOLA door: porta 40394,55041,59 nao encontrada neste PC (fica pendente ate carregar)
+[21:25:34.071] [NOLA:client] NOLA door: 42625,61695,156 -> ForceOpenDoor ok=true 
+[21:25:34.073] [NOLA:client] NOLA dobjgen: 38945,65551,82 nao encontrado neste PC
+[21:25:34.074] [NOLA:client] NOLA dobjgen: 38960,65530,88 nao encontrado neste PC
+[21:25:34.074] [NOLA:client] NOLA dobjgen: 38960,65530,89 nao encontrado neste PC
+[21:25:34.075] [NOLA:client] NOLA dobjgen: 38960,65530,87 nao encontrado neste PC
+[21:25:34.075] [NOLA:client] NOLA dobjgen: 38960,65531,91 nao encontrado neste PC
+[21:25:34.076] [NOLA:client] NOLA dobjgen: 38960,65532,88 nao encontrado neste PC
+[21:25:34.076] [NOLA:client] NOLA dobjgen: 38961,65532,75 nao encontrado neste PC
+[21:25:34.076] [NOLA:client] NOLA dobjgen: 39043,65489,70 nao encontrado neste PC
+[21:25:34.077] [NOLA:client] NOLA dobjgen: 38960,65546,76 -> fx=1 destroy StartDestructActions ok (medido em 2 s)
+[21:25:34.077] [NOLA:client] NOLA dobjgen: 38960,65546,75 -> fx=1 destroy StartDestructActions ok (medido em 2 s)
+[21:25:34.079] [NOLA:client] NOLA cena: cliente recebeu a tag QS do host: epoca 1479826 cena #2 no SQ03_SetDialog_SQ03_Dialog_RosaArrives dialogo aberto=0 cena viva no host=0 (ultima seq vista 0)
+[21:25:34.079] [NOLA:client] NOLA cena: cliente viu a cena #2 do host ja em andamento ao entrar (dialogo fechado): tratada como antiga, nao segue
+[21:25:34.082] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 150-300 de 5310 nos SetDialog em 2.9 ms
+[21:25:34.096] [NOLA:client] NOLA LS gate: carga #1 completa: o cliente espera na tela de carga ate o mundo do host estar de pe e sincronizado (mundo do host up, peer up, t=13440432334096 ms)
+[21:25:34.096] [NOLA:client] NOLA LS gate: carga #1: off -> sync (host up, peer up, quadros 0, B=1 NN=1, join=1 tpf=1, 0.0 s)
+[21:25:34.096] [NOLA:client] NOLA LS gate: carga #1 segura na tela de carga (sync, 0 s)
+[21:25:34.122] [NOLA:client] NOLA TAKEN +item@409647,585713,577;BP_StaticItemContainer_C;SM_Obrez (total 9)
+[21:25:34.122] [NOLA:client] NOLA TAKEN +lsc@93A520AE43E07612DF85C78C2F2D8FD8;A012Dx4,Bandagex3,Medkitx2,Vodkax1 (total 10)
+[21:25:34.126] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 300-450 de 5310 nos SetDialog em 2.4 ms
+[21:25:34.222] [NOLA:client] NOLA TAKEN +item@409330,585780,470;BP_StaticItemContainer_C;SM_dev_pda (total 11)
+[21:25:34.223] [NOLA:client] NOLA TAKEN +qg@g4093,5858,5;ANCQ13_PDAVladAsnyj;1;1;h.1 (total 12)
+[21:25:34.223] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147264227;Electrocollar;1;2;h.1 (total 13)
+[21:25:34.223] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147264227;SQ04_SoloveiPDA;1;1;h.1 (total 14)
+[21:25:34.226] [NOLA:client] NOLA LS gate: carga #1: sync -> join (host up, peer up, quadros 2, B=1 NN=1, join=1 tpf=1, 0.1 s)
+[21:25:34.229] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 450-600 de 5310 nos SetDialog em 2.9 ms
+[21:25:34.323] [NOLA:client] NOLA TAKEN +ctake@63A7274C093C1D29;h531520;Medkitx6 (total 15)
+[21:25:34.323] [NOLA:client] NOLA TAKEN +lsl@63A7274C093C1D29;c;Medkitx6 (total 16)
+[21:25:34.323] [NOLA:client] NOLA TAKEN +ctake@63A7274C093C1D29;c506006;Medkitx6 (total 17)
+[21:25:34.323] [NOLA:client] NOLA TAKEN +item@409411,573971,1092;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 18)
+[21:25:34.324] [NOLA:client] NOLA cloot: corpo gemeo do cliente em BP_AI_Flesh_C_2147134132 (BP_AI_Flesh_C_2147455077): sem interacao; o corpo de saque veste ele (b164)
+[21:25:34.324] [NOLA:client] NOLA cloot: corpo gemeo do cliente em BP_AI_Human_C_2147140994 (BP_AI_Human_C_2147454973): sem interacao; o corpo de saque veste ele (b164)
+[21:25:34.327] [NOLA:client] NOLA cloot: marca de saque de BP_AI_Flesh_C_2147134132 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=-
+[21:25:34.327] [NOLA:client] NOLA cloot: corpo local de BP_AI_Flesh_C_2147134132 (BP_AI_Flesh_C_2147455077) esvaziado como no host (lista vazia do host)
+[21:25:34.327] [NOLA:client] NOLA trig: join teleport to the host pending: trigger detection waits (the pawn still stands where the save left it)
+[21:25:34.337] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 600-750 de 5310 nos SetDialog em 5.4 ms
+[21:25:34.394] [NOLA:client] NOLA TAKEN +item@409405,573960,1092;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 19)
+[21:25:34.394] [NOLA:client] NOLA TAKEN +qg@c0CB83D742C227E74;EQ30_DobryakPDA;1;1;h.1 (total 20)
+[21:25:34.394] [NOLA:client] NOLA TAKEN +qg@c0CB83D742C227E74;EQ30_ReshkaPDA;1;1;h.1 (total 21)
+[21:25:34.395] [NOLA:client] NOLA TAKEN +qg@c0CB83D742C227E74;EQ30_TitunPDA;1;1;h.1 (total 22)
+[21:25:34.399] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 750-900 de 5310 nos SetDialog em 2.7 ms
+[21:25:34.494] [NOLA:client] NOLA TAKEN +item@431873,571846,132;BP_StaticItemContainer_C;SM_vip (total 23)
+[21:25:34.494] [NOLA:client] NOLA TAKEN +item@432067,571671,133;BP_StaticItemContainer_C;SM_Obrez (total 24)
+[21:25:34.494] [NOLA:client] NOLA TAKEN +lsc@A4D6A1EA48DDDEE35883379DFFD93F81;A012Ax20,A918Ax20,A919Ax62,AntiRadx1,Bandagex3,CannedFoodx3,Energeticx1,GrenadeRGD5x3,GunObrez_SGx1,Medkitx2 (total 25)
+[21:25:34.494] [NOLA:client] NOLA TAKEN +ctake@A4D6A1EA48DDDEE35883379DFFD93F81;h646416;A012Ax20,A012Dx2,A918Ax20,A919Ax62,AntiRadx1,Bandagex3,CannedFoodx3,Energeticx1,GrenadeRGD5x3,GunObrez_SGx1,Medkitx2;is=GunObrez_SG=d3f800000~uGunObrez_Upgrade_Barrel_1.GunObrez_Upgrade_Handguard_1~r2.t1c10~m1 (total 26)
+[21:25:34.501] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 900-1050 de 5310 nos SetDialog em 3.2 ms
+[21:25:34.595] [NOLA:client] NOLA TAKEN +lsc@4DA8F904426428486F945F8480B06797;A918Dx3,Bandagex2,Energeticx1,Medkitx1,Milkx1 (total 27)
+[21:25:34.595] [NOLA:client] NOLA TAKEN +ctake@4DA8F904426428486F945F8480B06797;h523408;A918Dx3,Bandagex2,Energeticx1,Medkitx1,Milkx1 (total 28)
+[21:25:34.595] [NOLA:client] NOLA TAKEN +item@441864,568819,772;BP_StaticItemContainer_C;SM_AKU (total 29)
+[21:25:34.595] [NOLA:client] NOLA TAKEN +item@436195,561613,665;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 30)
+[21:25:34.596] [NOLA:client] NOLA lootshare: lista comum do corpo 93A520AE43E07612DF85C78C2F2D8FD8: A012Dx4,Bandagex3,Medkitx2,Vodkax1 (minha copia sera igualada)
+[21:25:34.596] [NOLA:client] NOLA lootshare: lista comum do corpo A4D6A1EA48DDDEE35883379DFFD93F81: A012Ax20,A918Ax20,A919Ax62,AntiRadx1,Bandagex3,CannedFoodx3,Energeticx1,GrenadeRGD5x3,GunObrez_SGx1,Medkitx2 (minha copia sera igualada)
+[21:25:34.596] [NOLA:client] NOLA lootshare: lista comum do corpo 4DA8F904426428486F945F8480B06797: A918Dx3,Bandagex2,Energeticx1,Medkitx1,Milkx1 (minha copia sera igualada)
+[21:25:34.601] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 1050-1200 de 5310 nos SetDialog em 2.9 ms
+[21:25:34.694] [NOLA:client] NOLA TAKEN +item@439494,555759,736;BP_StaticItemContainer_C;SM_Obrez (total 31)
+[21:25:34.694] [NOLA:client] NOLA TAKEN +item@438134,554447,850;BP_StaticItemContainer_C;SM_Obrez (total 32)
+[21:25:34.694] [NOLA:client] NOLA TAKEN +lsc@D687AD6E467EC6215C54B98754A86CAB;A012Dx2,Bandagex2,Breadx1,Energeticx1,GrenadeRGD5x1 (total 33)
+[21:25:34.694] [NOLA:client] NOLA TAKEN +ctake@D687AD6E467EC6215C54B98754A86CAB;h247319;A012Dx2,Bandagex2,Breadx1,Energeticx1,GrenadeRGD5x1 (total 34)
+[21:25:34.698] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 1200-1350 de 5310 nos SetDialog em 2.5 ms
+[21:25:34.794] [NOLA:client] NOLA TAKEN +item@433343,546184,1065;BP_StaticItemContainer_C;SM_cns_water_c (total 35)
+[21:25:34.794] [NOLA:client] NOLA TAKEN +item@433078,546275,1059;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 36)
+[21:25:34.794] [NOLA:client] NOLA TAKEN +item@432723,546188,1067;BP_StaticItemContainer_C;SM_fol_sta_22 (total 37)
+[21:25:34.794] [NOLA:client] NOLA TAKEN +lsc@1507ADEC4439588FB4F654A092E37F1B;A012Dx2,Breadx1,Medkitx1,Vodkax1,Waterx1 (total 38)
+[21:25:34.794] [NOLA:client] NOLA qdiv 30s: in-sync (host repetiu 0, cliente voltou 0 no total)
+[21:25:34.812] [NOLA:client] NOLA corpsemc: jogadores remotos=1 testes=0 (+0) corpos mantidos online por estarem perto de um remoto=0 (+0) alifemc=1 unidades_mantidas=0 passes_online=0 unidades_trazidas=0 centros=1 agentes_online=-1 limite=52
+[21:25:34.814] [NOLA:client] NOLA qhostonly 10 s: qhostonly=1 bloqueados=0 avisos=0
+[21:25:34.817] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 1350-1500 de 5310 nos SetDialog em 2.5 ms
+[21:25:34.817] [NOLA:client] NOLA menu: host is up 27.9 s after the join click
+[21:25:34.896] [NOLA:client] NOLA TAKEN +lsc@E033A8704784D0E48FF43484FBD946B7;A012Dx3,Bandagex2,Breadx1,Energeticx1 (total 39)
+[21:25:34.896] [NOLA:client] NOLA TAKEN +ctake@E033A8704784D0E48FF43484FBD946B7;c101663;A012Dx3,Bandagex2,Breadx1,Energeticx1 (total 40)
+[21:25:34.896] [NOLA:client] NOLA TAKEN +lsc@5ACB9A8A40C2B0A3183B59AECE84F104;A012Dx2,Bandagex2,Energeticx1,Medkitx1,Milkx1 (total 41)
+[21:25:34.896] [NOLA:client] NOLA TAKEN +ctake@5ACB9A8A40C2B0A3183B59AECE84F104;h910860;A012Dx2,Bandagex2,Energeticx1,Medkitx1,Milkx1 (total 42)
+[21:25:34.899] [NOLA:client] NOLA coleira: fim join (tempo) -> efetiva 350 m
+[21:25:34.902] [NOLA:client] NOLA dobjgen: 38960,65547,76 -> fx=1 destroy StartDestructActions ok (medido em 2 s)
+[21:25:34.903] [NOLA:client] NOLA dobjgen: 38969,65538,93 nao encontrado neste PC
+[21:25:34.903] [NOLA:client] NOLA dobjgen: 38969,65539,89 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:34.904] [NOLA:client] NOLA dobjgen: 38969,65540,93 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:34.904] [NOLA:client] NOLA dobjgen: 38969,65540,94 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:34.905] [NOLA:client] NOLA dobjgen: 38969,65541,91 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:34.905] [NOLA:client] NOLA dobjgen: 38969,65542,94 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:34.906] [NOLA:client] NOLA dobjgen: 38969,65542,93 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:34.906] [NOLA:client] NOLA dobjgen: 38969,65545,87 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:34.907] [NOLA:client] NOLA dobjgen: 38969,65545,88 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:34.911] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 1500-1650 de 5310 nos SetDialog em 2.6 ms
+[21:25:34.928] [NOLA:client] COLEIRA ok d=39m
+[21:25:34.995] [NOLA:client] NOLA TAKEN +ctake@5ACB9A8A40C2B0A3183B59AECE84F104;c240952;A012Dx2,Bandagex2,Energeticx1,Medkitx1,Milkx1 (total 43)
+[21:25:34.995] [NOLA:client] NOLA TAKEN +ctake@E033A8704784D0E48FF43484FBD946B7;h196490;A919Dx5,CannedFoodx1,Medkitx1,Waterx1 (total 44)
+[21:25:34.995] [NOLA:client] NOLA TAKEN +item@429081,547130,898;BP_StaticItemContainer_C;SM_Obrez (total 45)
+[21:25:34.995] [NOLA:client] NOLA TAKEN +item@428068,546772,864;BP_StaticItemContainer_C;SM_Obrez (total 46)
+[21:25:35.000] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 1650-1800 de 5310 nos SetDialog em 2.7 ms
+[21:25:35.095] [NOLA:client] NOLA TAKEN +lsl@985107F440E6F675F21662A286B368F0;c;A012Dx2,Bandagex1,Beerx1,GunObrez_SGx1,Medkitx1,Sausagex1 (total 47)
+[21:25:35.095] [NOLA:client] NOLA TAKEN +lsc@985107F440E6F675F21662A286B368F0;A012Dx2,Bandagex1,Beerx1,GunObrez_SGx1,Medkitx1,Sausagex1 (total 48)
+[21:25:35.095] [NOLA:client] NOLA TAKEN +ctake@985107F440E6F675F21662A286B368F0;c474221;A012Dx4,Bandagex1,Beerx1,GunObrez_SGx1,Medkitx1,Sausagex1;is=GunObrez_SG=d3ebfcb91~r0.t1c10~m1 (total 49)
+[21:25:35.095] [NOLA:client] NOLA TAKEN +item@435225,540756,956;BP_StaticItemContainer_C;SM_cns_bread_01_d (total 50)
+[21:25:35.107] [NOLA:client] NOLA tpfloor: coleira: K2_TeleportTo tentativa 1 ok (atras; 0 recusadas, 0 puladas) -> 390423,644202,761
+[21:25:35.108] [NOLA:client] NOLA tpfloor: coleira: teleporte apos 1 s -> 390423,644202,761 (atras; outro z=736 dz=25) ok=true | b113 K2_TeleportTo
+[21:25:35.112] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 1800-1950 de 5310 nos SetDialog em 2.6 ms
+[21:25:35.199] [NOLA:client] NOLA join: ao lado do host (1 m)
+[21:25:35.200] [NOLA:client] NOLA TAKEN +ctake@EC67C7AA42626DBF8670BDB4ED49F79C;h492603;A012Dx2,Sausagex1,Vodkax1,Waterx1 (total 51)
+[21:25:35.200] [NOLA:client] NOLA TAKEN +lsl@EC67C7AA42626DBF8670BDB4ED49F79C;c;A012Dx3,Milkx1,Vodkax1,Waterx1 (total 52)
+[21:25:35.200] [NOLA:client] NOLA TAKEN +ctake@EC67C7AA42626DBF8670BDB4ED49F79C;c687176;A012Dx1,Milkx1 (total 53)
+[21:25:35.200] [NOLA:client] NOLA TAKEN +item@432920,531145,88;BP_StaticItemContainer_C;SM_dev_pda (total 54)
+[21:25:35.205] [NOLA:client] NOLA qev: tabela carregada (1612 nos de evento)
+[21:25:35.206] [NOLA:client] NOLA qh: ouvintes H do cliente: 0 no conjunto do host, 0 iniciados, 0 encerrados, 0 reiniciados
+[21:25:35.214] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 1950-2100 de 5310 nos SetDialog em 3.2 ms
+[21:25:35.300] [NOLA:client] NOLA TAKEN +lsc@B35206824EA92DA0E956CF8818E79A64;A012Ax10,A918Ax22,A919Ax65,AntiRadx1,Bandagex4,CannedFoodx2,Energeticx1,GrenadeRGD5x1,Medkitx3 (total 55)
+[21:25:35.300] [NOLA:client] NOLA TAKEN +ctake@B35206824EA92DA0E956CF8818E79A64;h432233;A012Ax10,A918Ax22,A919Ax65,AntiRadx1,Bandagex4,CannedFoodx2,Energeticx1,GrenadeRGD5x1,Medkitx3 (total 56)
+[21:25:35.300] [NOLA:client] NOLA TAKEN +lsc@0789962F45A8C51B83F14EAF1EF2E52F;A556Dx8,Breadx1,GunM16_STx1 (total 57)
+[21:25:35.300] [NOLA:client] NOLA TAKEN +ctake@0789962F45A8C51B83F14EAF1EF2E52F;h267438;A556Dx14,Breadx1,GunM16_STx1;is=GunM16_ST=d3edf774a~aGunM16_MagDefault.Ironsights_03.M16_DefaultMuz~r6.t1c5~m3 (total 58)
+[21:25:35.305] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 2100-2250 de 5310 nos SetDialog em 2.7 ms
+[21:25:35.334] NOLA natnpc: troca de arma imediata host uid=2475 eq=0 x=391289 y=653157 z=789
+[21:25:35.438] [NOLA:client] NOLA TAKEN +item@432534,521657,1271;BP_StaticItemContainer_C;SM_cns_energy_drink (total 59)
+[21:25:35.438] [NOLA:client] NOLA TAKEN +item@432472,521727,1276;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 60)
+[21:25:35.438] [NOLA:client] NOLA TAKEN +item@432800,522048,1278;BP_StaticItemContainer_C;SM_cns_water_c (total 61)
+[21:25:35.438] [NOLA:client] NOLA TAKEN +item@432216,522018,1263;BP_StaticItemContainer_C;SM_amm_bulletbox_01_545x39_fmj (total 62)
+[21:25:35.439] [NOLA:client] NOLA cloot: corpo gemeo do cliente em BP_AI_Human_C_2147140677 (BP_AI_Human_C_2147455120): sem interacao; o corpo de saque veste ele (b164)
+[21:25:35.440] [NOLA:client] NOLA cloot: corpo gemeo do cliente em BP_AI_Human_C_2147140858 (BP_AI_Human_C_2147455141): sem interacao; o corpo de saque veste ele (b164)
+[21:25:35.440] [NOLA:client] NOLA trig: join done: trigger detection back at the client's real place
+[21:25:35.449] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 2250-2400 de 5310 nos SetDialog em 2.7 ms
+[21:25:35.503] [NOLA:client] NOLA TAKEN +lsc@789C2AA149BDBBD5C7BE75BD1DAB9BDE;A012Dx3,CannedFoodx1,Waterx1 (total 63)
+[21:25:35.503] [NOLA:client] NOLA TAKEN +ctake@789C2AA149BDBBD5C7BE75BD1DAB9BDE;h524376;A012Dx3,CannedFoodx1,Waterx1 (total 64)
+[21:25:35.503] [NOLA:client] NOLA TAKEN +item@432799,522049,1280;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 65)
+[21:25:35.503] [NOLA:client] NOLA TAKEN +lsc@02C9828AA6556405;A918Dx11,Beerx1,Sausagex4 (total 66)
+[21:25:35.507] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 2400-2550 de 5310 nos SetDialog em 2.7 ms
+[21:25:35.603] [NOLA:client] NOLA TAKEN +lsc@DEE4B54741D4E47AB699439A17FF568C;A919Dx6,Bandagex2,GunViper_MagIncreasedx1,Milkx1,Vodkax1,Waterx1 (total 67)
+[21:25:35.603] [NOLA:client] NOLA TAKEN +ctake@DEE4B54741D4E47AB699439A17FF568C;h992883;A919Dx6,Bandagex2,GunViper_MagIncreasedx1,Milkx1,Vodkax1,Waterx1 (total 68)
+[21:25:35.603] [NOLA:client] NOLA TAKEN +ctake@DEE4B54741D4E47AB699439A17FF568C;c602372;A919Dx6,Bandagex2,GunViper_MagIncreasedx1,Milkx1,Vodkax1,Waterx1 (total 69)
+[21:25:35.603] [NOLA:client] NOLA TAKEN +item@421213,528159,1210;BP_StaticItemContainer_C;SM_Obrez (total 70)
+[21:25:35.619] [NOLA:client] NOLA lscont: 1129 recipientes em s2u_contk.tsv
+[21:25:35.621] [NOLA:client] NOLA itake: local C 985107F440E6F675F21662A286B368F0 A012D 4 -> true (4 nos na fila)
+[21:25:35.621] [NOLA:client] NOLA itake: local C 985107F440E6F675F21662A286B368F0 Bandage 1 -> true (5 nos na fila)
+[21:25:35.621] [NOLA:client] NOLA itake: local C 985107F440E6F675F21662A286B368F0 Beer 1 -> true (6 nos na fila)
+[21:25:35.621] [NOLA:client] NOLA itake: local C 985107F440E6F675F21662A286B368F0 GunObrez_SG 1 -> true (7 nos na fila)
+[21:25:35.621] [NOLA:client] NOLA itake: local C 985107F440E6F675F21662A286B368F0 Medkit 1 -> true (8 nos na fila)
+[21:25:35.621] [NOLA:client] NOLA itake: local C 985107F440E6F675F21662A286B368F0 Sausage 1 -> true (9 nos na fila)
+[21:25:35.621] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@985107F440E6F675F21662A286B368F0;c474221;A012Dx4,Bandagex1,Beerx1,GunObrez_SGx1,Medkitx1,Sausagex1;is=GunObrez_SG=d3ebfcb91~r0.t1c10~m1
+[21:25:35.621] [NOLA:client] NOLA itake: local C 0789962F45A8C51B83F14EAF1EF2E52F A556D 14 -> true (23 nos na fila)
+[21:25:35.621] [NOLA:client] NOLA itake: local C 0789962F45A8C51B83F14EAF1EF2E52F Bread 1 -> true (24 nos na fila)
+[21:25:35.621] [NOLA:client] NOLA itake: local C 0789962F45A8C51B83F14EAF1EF2E52F GunM16_ST 1 -> true (25 nos na fila)
+[21:25:35.621] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@0789962F45A8C51B83F14EAF1EF2E52F;h267438;A556Dx14,Breadx1,GunM16_STx1;is=GunM16_ST=d3edf774a~aGunM16_MagDefault.Ironsights_03.M16_DefaultMuz~r6.t1c5~m3
+[21:25:35.621] [NOLA:client] NOLA lootshare: lista comum do corpo D687AD6E467EC6215C54B98754A86CAB: A012Dx2,Bandagex2,Breadx1,Energeticx1,GrenadeRGD5x1 (minha copia sera igualada)
+[21:25:35.621] [NOLA:client] NOLA lootshare: lista comum do corpo 1507ADEC4439588FB4F654A092E37F1B: A012Dx2,Breadx1,Medkitx1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:35.621] [NOLA:client] NOLA lootshare: lista comum do corpo E033A8704784D0E48FF43484FBD946B7: A012Dx3,Bandagex2,Breadx1,Energeticx1 (minha copia sera igualada)
+[21:25:35.621] [NOLA:client] NOLA lootshare: lista comum do corpo 5ACB9A8A40C2B0A3183B59AECE84F104: A012Dx2,Bandagex2,Energeticx1,Medkitx1,Milkx1 (minha copia sera igualada)
+[21:25:35.621] [NOLA:client] NOLA lootshare: lista comum do corpo 985107F440E6F675F21662A286B368F0: A012Dx2,Bandagex1,Beerx1,GunObrez_SGx1,Medkitx1,Sausagex1 (minha copia sera igualada)
+[21:25:35.621] [NOLA:client] NOLA lootshare: lista comum do corpo B35206824EA92DA0E956CF8818E79A64: A012Ax10,A918Ax22,A919Ax65,AntiRadx1,Bandagex4,CannedFoodx2,Energeticx1,GrenadeRGD5x1,Medkitx3 (minha copia sera igualada)
+[21:25:35.621] [NOLA:client] NOLA lootshare: lista comum do corpo 0789962F45A8C51B83F14EAF1EF2E52F: A556Dx8,Breadx1,GunM16_STx1 (minha copia sera igualada)
+[21:25:35.621] [NOLA:client] NOLA lootshare: lista comum do corpo 789C2AA149BDBBD5C7BE75BD1DAB9BDE: A012Dx3,CannedFoodx1,Waterx1 (minha copia sera igualada)
+[21:25:35.622] [NOLA:client] NOLA lootshare: lista comum do corpo 02C9828AA6556405: A918Dx11,Beerx1,Sausagex4 (minha copia sera igualada)
+[21:25:35.622] [NOLA:client] NOLA lootshare: lista comum do corpo DEE4B54741D4E47AB699439A17FF568C: A919Dx6,Bandagex2,GunViper_MagIncreasedx1,Milkx1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:35.627] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 2550-2700 de 5310 nos SetDialog em 2.5 ms
+[21:25:35.703] [NOLA:client] NOLA TAKEN +ctake@5F148A4DDDBE8305;c577869;A545Dx75,GunAK74_STx1 (total 71)
+[21:25:35.703] [NOLA:client] NOLA TAKEN +item@395615,530992,1498;BP_StaticItemContainer_C;SM_vip (total 72)
+[21:25:35.703] [NOLA:client] NOLA TAKEN +item@395502,530939,1497;BP_StaticItemContainer_C;SM_Toz (total 73)
+[21:25:35.703] [NOLA:client] NOLA TAKEN +item@395347,531793,1497;BP_StaticItemContainer_C;SM_Toz (total 74)
+[21:25:35.708] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 2700-2850 de 5310 nos SetDialog em 2.5 ms
+[21:25:35.803] [NOLA:client] NOLA TAKEN +item@394919,531290,1543;BP_StaticItemContainer_C;SM_cns_bread_01_d (total 75)
+[21:25:35.803] [NOLA:client] NOLA TAKEN +item@394944,531281,1543;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 76)
+[21:25:35.803] [NOLA:client] NOLA TAKEN +item@394882,530969,1596;BP_StaticItemContainer_C;SM_cns_water_c (total 77)
+[21:25:35.803] [NOLA:client] NOLA TAKEN +item@394942,531314,1564;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 78)
+[21:25:35.808] [NOLA:client] NOLA alife: DESLIGADO (AIFeature 0, XALifeDisable) ok=true,true
+[21:25:35.813] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 2850-3000 de 5310 nos SetDialog em 2.6 ms
+[21:25:35.903] [NOLA:client] NOLA TAKEN +item@389861,511779,743;BP_StaticItemContainer_C;SM_AK74 (total 79)
+[21:25:35.903] [NOLA:client] NOLA TAKEN +lsc@D7AF715D4BC8B00ECCD6FEAC9135DD98;A012Dx5,Bandagex2,Energeticx2,Medkitx1,Vodkax1 (total 80)
+[21:25:35.903] [NOLA:client] NOLA TAKEN +ctake@D7AF715D4BC8B00ECCD6FEAC9135DD98;h360987;A012Dx5,Bandagex2,Energeticx2,Medkitx1,Vodkax1 (total 81)
+[21:25:35.903] [NOLA:client] NOLA TAKEN +item@390754,512664,445;BP_StaticItemContainer_C;SM_AK74 (total 82)
+[21:25:35.908] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 3000-3150 de 5310 nos SetDialog em 2.6 ms
+[21:25:35.970] [NOLA:client] NOLA dobjgen: 38969,65547,88 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:35.971] [NOLA:client] NOLA dobjgen: 38969,65547,87 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:35.971] [NOLA:client] NOLA dobjgen: 38970,65550,87 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:35.972] [NOLA:client] NOLA dobjgen: 38969,65551,75 -> fx=1 movable StartDestructActions ok (medido em 2 s)
+[21:25:35.972] [NOLA:client] NOLA dobjgen: 38944,65652,90 nao encontrado neste PC
+[21:25:35.972] [NOLA:client] NOLA dobjgen: 39000,65574,82 nao encontrado neste PC
+[21:25:35.972] [NOLA:client] NOLA dobjgen: 39005,65574,82 nao encontrado neste PC
+[21:25:35.973] [NOLA:client] NOLA dobjgen: 38980,65601,142 nao encontrado neste PC
+[21:25:35.973] [NOLA:client] NOLA dobjgen: 38984,65600,82 nao encontrado neste PC
+[21:25:35.974] [NOLA:client] NOLA dobjgen: 39084,65535,80 nao encontrado neste PC
+[21:25:36.003] [NOLA:client] NOLA TAKEN +item@390023,513324,272;BP_StaticItemContainer_C;SM_AKU (total 83)
+[21:25:36.004] [NOLA:client] NOLA TAKEN +item@392471,513132,272;BP_StaticItemContainer_C;SM_AK74 (total 84)
+[21:25:36.004] [NOLA:client] NOLA TAKEN +item@392659,511572,278;BP_StaticItemContainer_C;SM_AKU (total 85)
+[21:25:36.004] [NOLA:client] NOLA TAKEN +item@389713,511642,539;BP_StaticItemContainer_C;SM_pt_pm_increased_full (total 86)
+[21:25:36.009] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 3150-3300 de 5310 nos SetDialog em 2.5 ms
+[21:25:36.103] [NOLA:client] NOLA TAKEN +item@390003,513301,279;BP_StaticItemContainer_C;SM_AKU (total 87)
+[21:25:36.103] [NOLA:client] NOLA TAKEN +item@390251,511903,507;BP_StaticItemContainer_C;SM_cns_bread_01_d (total 88)
+[21:25:36.103] [NOLA:client] NOLA TAKEN +item@398994,515156,426;BP_StaticItemContainer_C;SM_AKU (total 89)
+[21:25:36.103] [NOLA:client] NOLA TAKEN +item@398877,515091,437;BP_StaticItemContainer_C;SM_AKU (total 90)
+[21:25:36.104] [NOLA:client] NOLA tpfloor: CHEGOU (coleira) em 2 s: eu z=761 outro z=736 dz=25 cm chao=true MESMO ANDAR
+[21:25:36.105] [NOLA:client] NOLA LS gate: carga #1: join -> go (host up, peer up, quadros 21, B=1 NN=1, join=0 tpf=0, 2.0 s)
+[21:25:36.116] [NOLA:client] NOLA LS gate: carga #1: radiation 0.00 while the screen was held, 0.00 at release (rise put back 0 times)
+[21:25:36.117] [NOLA:client] NOLA LS gate: carga #1 liberada apos 2.0 s (host up + synced; teclas engolidas 0; exe+0x3551ba6 ok=true, t=13440432336117 ms)
+[21:25:36.119] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 3300-3450 de 5310 nos SetDialog em 2.8 ms
+[21:25:36.137] [NOLA:client] NOLA dobjgen: SDA 38960,65546,75 efeito=sumiu (stock break ok)
+[21:25:36.204] [NOLA:client] NOLA TAKEN +item@407306,514092,404;BP_StaticItemContainer_C;SM_cns_water_c (total 91)
+[21:25:36.204] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147223415;LeshiyPDA;1;1;h.1 (total 92)
+[21:25:36.204] [NOLA:client] NOLA TAKEN +item@409625,514656,1217;BP_StaticItemContainer_C;SM_amm_bulletbox_01_762x54_ss (total 93)
+[21:25:36.204] [NOLA:client] NOLA TAKEN +item@409613,514641,1217;BP_StaticItemContainer_C;SM_amm_bulletbox_01_762x54_ss (total 94)
+[21:25:36.206] [NOLA:client] NOLA solo: StartQuestNode: primeiro inicio de no visto pelo gancho (exe+0x500f70)
+[21:25:36.209] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 3450-3600 de 5310 nos SetDialog em 2.8 ms
+[21:25:36.215] [NOLA:client] NOLA qbranch: Random PerimeterPropaganda_Radio_Random_1 (missao PerimeterPropaganda_Radio): o cliente ia sair por 2; o host saiu por 0: forcado o caminho do host
+[21:25:36.274] [NOLA:client] NOLA qbranch: Random Yanov_Radio_Random (missao Yanov_Radio): o cliente ia sair por 0; o host saiu por 1: forcado o caminho do host
+[21:25:36.303] [NOLA:client] NOLA corpos: fila nativa de nos de missao vazia (0) 8.7 s depois do pawn novo -> mundo solto
+[21:25:36.303] [NOLA:client] NOLA corpos: jogador local estavel ha 5 s -> corpos liberados
+[21:25:36.304] [NOLA:client] NOLA puppet: XSpawnObjBySID Nola_RemotePlayer ok=true  [pid 0]
+[21:25:36.305] [NOLA:client] NOLA TAKEN +item@409594,514653,1217;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 95)
+[21:25:36.305] [NOLA:client] NOLA TAKEN +item@409573,513872,1219;BP_StaticItemContainer_C;SM_svm (total 96)
+[21:25:36.305] [NOLA:client] NOLA TAKEN +item@409503,513990,1219;BP_StaticItemContainer_C;SM_svm (total 97)
+[21:25:36.305] [NOLA:client] NOLA TAKEN +item@410913,515759,530;BP_StaticItemContainer_C;SM_cns_bread_01_d (total 98)
+[21:25:36.305] [NOLA:client] NOLA qshare: inventario base lido (5 itens de missao, leitura nativa)
+[21:25:36.305] [NOLA:client] NOLA pcompass: criado marcador PartyLeader no compasso view=0 uid=0xbb00000 estado=1->3 pos=390421 644302 736 celula=5078
+[21:25:36.305] [NOLA:client] NOLA pcompass: marcadores PartyLeader no mapa=1 primeiro uid=0xbb00000
+[21:25:36.305] [NOLA:client] NOLA wpshare: sending 1 map pin(s)
+[21:25:36.305] [NOLA:client] NOLA wpshare: pin on the map view=0 local=0xbb10000 remote=0xffffffff type=5 pos=388542 652586 0 state=1->3
+[21:25:36.309] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 3600-3750 de 5310 nos SetDialog em 2.9 ms
+[21:25:36.404] [NOLA:client] NOLA TAKEN +ctake@D93646CE4FA0EA5BDDED75982892711F;h523486;A012Dx3,Breadx1,Medkitx1,Vodkax1,Waterx1 (total 99)
+[21:25:36.404] [NOLA:client] NOLA TAKEN +lsl@D93646CE4FA0EA5BDDED75982892711F;c;A012Dx2,Breadx1,Vodkax1,Waterx1 (total 100)
+[21:25:36.404] [NOLA:client] NOLA TAKEN +lsc@C8FFA0424D23FAEBCD3FFD9C529A9715;A918Dx3,Bandagex1,Medkitx1,Sausagex1,Vodkax1,Waterx1 (total 101)
+[21:25:36.404] [NOLA:client] NOLA TAKEN +ctake@C8FFA0424D23FAEBCD3FFD9C529A9715;h795498;A918Dx3,Bandagex1,Medkitx1,Sausagex1,Vodkax1,Waterx1 (total 102)
+[21:25:36.408] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 3750-3900 de 5310 nos SetDialog em 2.5 ms
+[21:25:36.504] [NOLA:client] NOLA TAKEN +ctake@66A46EA9436C21C1444B15A9121E861E;h543278;A545Dx24,Bandagex1,Medkitx2,Vodkax1 (total 103)
+[21:25:36.505] [NOLA:client] NOLA TAKEN +lsl@66A46EA9436C21C1444B15A9121E861E;c;A919Dx24,Bandagex2,Energeticx1,Medkitx1,Vodkax1 (total 104)
+[21:25:36.505] [NOLA:client] NOLA TAKEN +ctake@66A46EA9436C21C1444B15A9121E861E;c69435;A919Dx24,Bandagex1,Energeticx1 (total 105)
+[21:25:36.505] [NOLA:client] NOLA TAKEN +qg@g4038,5467,6;Zalesie_HomakNote;1;1;c1.1 (total 106)
+[21:25:36.513] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 3900-4050 de 5310 nos SetDialog em 4.5 ms
+[21:25:36.604] [NOLA:client] NOLA TAKEN +lsc@FA27C84C2672166D;A918Dx36 (total 107)
+[21:25:36.604] [NOLA:client] NOLA TAKEN +qg@cFA27C84C2672166D;DLC00_PreOrder_Flashdrive_II;1;1;h.1 (total 108)
+[21:25:36.604] [NOLA:client] NOLA TAKEN +ctake@FA27C84C2672166D;h665604;A918Dx36 (total 109)
+[21:25:36.604] [NOLA:client] NOLA TAKEN +ctake@FA27C84C2672166D;c350198;A918Dx36 (total 110)
+[21:25:36.608] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 4050-4200 de 5310 nos SetDialog em 2.9 ms
+[21:25:36.703] [NOLA:client] NOLA pupanim: mao principal tipo 4
+[21:25:36.703] [NOLA:client] NOLA snapExtra: arma local SK_knife@ estaticos=0 bytes=137
+[21:25:36.704] [NOLA:client] NOLA TAKEN +item@404007,547899,515;BP_StaticItemContainer_C;SM_PM (total 111)
+[21:25:36.704] [NOLA:client] NOLA TAKEN +item@401843,519587,410;BP_StaticItemContainer_C;SM_AKU (total 112)
+[21:25:36.704] [NOLA:client] NOLA TAKEN +item@402734,518726,412;BP_StaticItemContainer_C;SM_AKU (total 113)
+[21:25:36.704] [NOLA:client] NOLA TAKEN +item@401176,519767,385;BP_StaticItemContainer_C;SM_AKU (total 114)
+[21:25:36.704] [NOLA:client] NOLA lootshare: lista comum do corpo D7AF715D4BC8B00ECCD6FEAC9135DD98: A012Dx5,Bandagex2,Energeticx2,Medkitx1,Vodkax1 (minha copia sera igualada)
+[21:25:36.704] [NOLA:client] NOLA lootshare: lista comum do corpo C8FFA0424D23FAEBCD3FFD9C529A9715: A918Dx3,Bandagex1,Medkitx1,Sausagex1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:36.704] [NOLA:client] NOLA lootshare: lista comum do corpo FA27C84C2672166D: A918Dx36 (minha copia sera igualada)
+[21:25:36.709] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 4200-4350 de 5310 nos SetDialog em 3.0 ms
+[21:25:36.804] [NOLA:client] NOLA TAKEN +item@401330,519873,398;BP_StaticItemContainer_C;SM_AKU (total 115)
+[21:25:36.804] [NOLA:client] NOLA TAKEN +lsc@A5D95A34F4B5AF52;A919Dx80 (total 116)
+[21:25:36.804] [NOLA:client] NOLA TAKEN +ctake@A5D95A34F4B5AF52;h987793;A919Dx80 (total 117)
+[21:25:36.804] [NOLA:client] NOLA TAKEN +ctake@A5D95A34F4B5AF52;c692406;A919Dx80 (total 118)
+[21:25:36.809] [NOLA:client] NOLA puppet: BP_AI_Human_C_2147454092 e corpo nosso antes da adocao (maxhp 150000.0)
+[21:25:36.811] [NOLA:client] NOLA ldsave: pawn #1 +8 s: NPCs vivos 0, sem interacao e nao nossos 0 (no registro 0); usaveis sem interacao 229 (no registro 0); camas 0, sem colisao 0; registro N=97 U=0
+[21:25:36.815] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 4350-4500 de 5310 nos SetDialog em 2.9 ms
+[21:25:36.815] [NOLA:client] NOLA x0 60 s: out=87 in=84 peer=1 live=1 nonce=c27c1288fe x0/natCl n=1086 ms=26.6 max=1.34 over8=0 errs=0; x0/natFeed n=12018 ms=33.5 max=0.14 over8=0 errs=0; x0/uitut n=1086 ms=5.8 max=2.25 over8=0 errs=0; bodies/bodies100 n=1086 ms=147.1 max=1.65 over8=0 errs=0; bodies/bodies1000 n=115 ms=69.9 max=4.83 over8=0 errs=0; bodies/bodiesFrame n=12018 ms=46.3 max=0.07 over8=0 errs=0; bodies/throwTx n=1086 ms=250.3 max=3.60 over8=0 errs=0; bodies/throwRx n=12018 ms=43.8 max=0.15 over8=0 errs=0; bodies/corpsemc n=1086 ms=11.4 max=10.01 over8=1 errs=0; bodies/corpsemcLog n=115 ms=0.1 max=0.09 over8=0 errs=0; bodies/pcompass n=1086 ms=1.0 max=0.07 over8=0 errs=0; bodies/wpshare n=1086 ms=0.6 max=0.05 over8=0 errs=0; damage/testGod n=1086 ms=5.8 max=3.85 over8=0 errs=0; damage/lifeGuard n=1086 ms=21.9 max=1.84 over8=0 errs=0; damage/revive n=1086 ms=25.0 max=0.50 over8=0 errs=0; damage/dmgIn n=1086 ms=1.1 max=0.02 over8=0 errs=0; damage/ff n=1086 ms=3.2 max=0.05 over8=0 errs=0; damage/md n=1086 ms=1.6 max=0.03 over8=0 errs=0; damage/shotsOut n=1086 ms=0.8 max=0.00 over8=0 errs=0; damage/shotsIn n=1086 ms=0.2 max=0.00 over8=0 errs=0; damage/shotClaim n=1086 ms=0.7 max=0.03 over8=0 errs=0; damage/cadeia n=1086 ms=1.2 max=0.02 over8=0 errs=0; damage/relMir n=115 ms=0.1 max=0.00 over8=0 errs=0; npc/wshotWs n=1086 ms=2.5 max=0.02 over8=0 errs=0; npc/wshotTr n=12018 ms=7.3 max=0.03 over8=0 errs=0; npc/refposeTick n=115 ms=4.5 max=4.40 over8=0 errs=0; items/itemsT100 n=1086 ms=71.6 max=19.14 over8=1 errs=0; items/itemsT1000 n=115 ms=0.1 max=0.00 over8=0 errs=0; world/worldFrame n=12018 ms=155.9 max=5.38 over8=0 errs=0; world/worldT100 n=1086 ms=48.5 max=18.27 over8=1 errs=0; world/worldPrune n=115 ms=0.3 max=0.05 over8=0 errs=0; world/pobjTx n=1086 ms=93.4 max=4.51 over8=0 errs=0; world/pobjRx n=12018 ms=69.3 max=1.40 over8=0 errs=0; pop/pop n=115 ms=3.8 max=1.95 over8=0 errs=0; pop/aiwatch n=115 ms=0.1 max=0.00 over8=0 errs=0; quest/questRb n=1086 ms=6.9 max=0.89 over8=0 errs=0; quest/questTrig n=1086 ms=32.2 max=11.02 over8=1 errs=0; quest/questQp n=1086 ms=2.1 max=0.02 over8=0 errs=0; quest/questQi n=1086 ms=16.1 max=3.10 over8=0 errs=0; quest/questQb n=1086 ms=11.8 max=9.40 over8=1 errs=0; quest/lockbehind n=1086 ms=1.1 max=0.01 over8=0 errs=0; quest/quest1000 n=115 ms=13.8 max=13.08 over8=1 errs=0; quest/qhostonly n=115 ms=0.1 max=0.07 over8=0 errs=0; lock/vendTrade n=1086 ms=61.2 max=1.32 over8=0 errs=0; lock/ldTick n=1086 ms=64.5 max=1.41 over8=0 errs=0; lock/chUse n=115 ms=0.2 max=0.00 over8=0 errs=0; lock/ldBlk n=115 ms=0.1 max=0.02 over8=0 errs=0; lock/ldSave n=115 ms=2.5 max=2.17 over8=0 errs=0; save/saveJoin n=1086 ms=19.5 max=1.82 over8=0 errs=0; save/saveIn n=1086 ms=33.8 max=1.81 over8=0 errs=0; save/saveKit n=1086 ms=0.8 max=0.02 over8=0 errs=0; save/saveLeave n=1086 ms=7.4 max=7.07 over8=0 errs=0; save/csave n=115 ms=0.3 max=0.03 over8=0 errs=0; save/lsholdInstall n=115 ms=3.7 max=3.66 over8=0 errs=0; save/lshold n=1086 ms=7235.6 max=7214.21 over8=2 errs=0; save/ldmgrInstall n=115 ms=3.4 max=3.34 over8=0 errs=0; save/fwarInstall n=115 ms=3.4 max=3.42 over8=0 errs=0; travel/travelA n=1086 ms=81.6 max=1.30 over8=0 errs=0; travel/travelB n=1086 ms=16.8 max=12.45 over8=1 errs=0; session/session100 n=1086 ms=47.6 max=2.97 over8=0 errs=0; session/session1000 n=115 ms=10.8 max=0.97 over8=0 errs=0; session/loadscreen1000 n=115 ms=7.8 max=7.77 over8=0 errs=0; session/loadscreen100 n=1086 ms=12.8 max=11.57 over8=1 errs=0; session/solo n=1086 ms=119.8 max=27.53 over8=1 errs=0; session/nolamenu1000 n=115 ms=7.2 max=6.52 over8=0 errs=0; x0/io n=12019 ms=49.5 max=6.38 over8=0 errs=0; x0/state n=115 ms=0.6 max=0.13 over8=0 errs=0; x0/status60 n=114 ms=0.6 max=0.53 over8=0 errs=0; x0/slog n=114 ms=0.1 max=0.00 over8=0 errs=0; x0: puplook: players=0 rolled=0 saved=0 put_back=0 parts=0 failed=0 detour=on; x0: b164: leases=0 claims_off=0 um_corpo pares=0 trocas=0 devolvidos=0 tabelas qi_npc=355 qr_npc=2410; x0: tut native=ok ours=0 hiding=0 shown=0 uitut=1 | ui uiq=1 active=0 shown=0 waiting=0 widgets=0 top=0 board=[]; x0: net on listen=7778 peer=<ip>:7779 bound=1 files=0 sent=88 recv=1086 in=964 stale=0 apps=24 npcs=0 rx_age=0.0 bye_tx=0 bye_rx=0 views you=1 peer_rx=0 roster_rx=22 full_rx=0 nola=join ptick=56/one pidx=0 pstart_age=29; x0: steam off; bodies: bodies: puppet=false estado=nil target=false dano_total=0.0 far=false gate=true | pid 0: puppet=false target=false dano=0.0 | pid -1: puppet=false target=false dano=0.0 fora | pid -1: puppet=false target=false dano=0.0 fora | pid -1: puppet=false target=false dano=0.0 fora; damage: dmg rota=D alvo=nao seq_out=0 aplicados_total=0 caido=false tiros_out=0 eu=PLAYER 1 fim_de_jogo=#0 | HOST vida=a | PLAYER ? vida=? | PLAYER ? vida=? | PLAYER ? vida=?; npc: refpose: hooked flag=1 hits=0 fixed=0 skipped=0 fail=0 | natspawnwait=1 skips=0; items: items role=client taken=118 mine=0 run=8 itSent=0 itApplied=0 lock=- denies=0 grants=0 ledger=0 canon=16 cb=0 art2=0 invGuard=0 qitem_eff=0 clammo_eff=2 tkcid=c6b0ad36cd46e cl: K=0 R=4 B=0 T=0 pend=- idrop: reg=0 loc=0 claims=0 pre=0 registered=0 spawned=0 took=0 lost=0 fixed=0 mc: pid=1 views=4 kh=0 gh=0 co=0 clh=0 goff=0 gdup=0 uIn=0 yIn=0 grIn=0 ur=0 yr=0 gr=0; world: world door.seen=1 door.pend=2 dobj.seen=0 dobj.miss=0 dobj.broken=30 dobj.mine=0 ien.seen=9 anom.list=0 door.lock=0 door.lpend=1 ien.bpend=0; quest: quest: seq=0 got=0 sent=0 log=319 qi.seq=0 qi.out=0 trig.qn=4 out=4 qdiv rn=0 rep=0 roll=0 qpick sent=0 ran=0 dup=0 div=0 skip=0 qcatch ok=0 miss=0 defer=0 own=0 qbranch nos=2897 respostas=1829 rec=0 ok=1 sub=2 hold=0 force=0 rel=0 ref=0 mir=0 err=0 defer=0 dup=0 held=0; save: save: n7 idle hl=6 hs=11 kh=725 pares=4 csLoads=1 csWait=false rbWait=false par=0; save: csave: store=coop quer=coop pronto=1 codigo=ok normal=SaveGames\ coop=SaveGamesNOLA\ driver=menu trocas=1 falhas=0 espera=ok; save: lshold: hooked joined=1 loads=1 last=host world 91795958712402 ldstrip=1/3 stripped U3 C6 I0 M3 S3, 93 fixes; save: ldmgr: hooked flag=1 unstarted=2 resets=0 last=skipped (flag 1 projectile state 0); save: fwar: hooked flag=1 faults=0; session: lsgate: hooked loads=1 holding=no last=host up + synced hostworld=-; session: nola mode=join role=client boot=host menurole=1 world=1 relay=1 builds=2 added=2 refreshes=1 clicks=1 title=0 titlepos=- peer=<ip>:7779; 
+[21:25:36.815] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:25:36.815] NOLA natcpdmg 10 s (cliente): natcpdmg=2 copias_vivas_max=3 golpes_nativos_nas_copias=0 descartados=0 reacao_sem_dano=0 aplicados=0 | natcphp=1 hp_espelhado=5 ok=5 falha=0 erro_max_antes=86.0
+[21:25:36.903] [NOLA:client] NOLA framegap 10 s: frames=357 frame_gap_max=708 ms
+[21:25:36.904] [NOLA:client] NOLA TAKEN +item@419706,526547,1250;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 119)
+[21:25:36.904] [NOLA:client] NOLA TAKEN +item@418766,525820,1653;BP_StaticItemContainer_C;SM_Obrez (total 120)
+[21:25:36.904] [NOLA:client] NOLA TAKEN +item@418842,525820,1652;BP_StaticItemContainer_C;SM_Obrez (total 121)
+[21:25:36.904] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147342326;E02_MQ02_BS_PDA;1;1;h.1 (total 122)
+[21:25:36.904] [NOLA:client] NOLA dmg cadeia 10s (cliente): rota=D dmgin=1 recebidos=0 novos=0 perdidos=0 desligado=0 rota_nd=0 nd_aplicados=0 hp_perdido=0.0
+[21:25:36.906] [NOLA:client] NOLA pobj 10 s: thrphys=1 thrpolt=1 objects known=27 moved places kept=5 scan n=81 avg=1.15 ms max=4.51 ms | mine: moved=0 held_by_mutant=0 held_not_sent=0 client_local_held=0 mesh_found_late=9 | partner's: own_object_driven=0 body_made=0 failed=0 too_far=0 busy=0 host_kept_own=0 yielded=0 rest_only=0 catch_up=3 kept_for_later=2 put_on_load=0 held_at_host_place=0 relayed=0 gossip=87 fell_put_back=0 fall_not_applied=0 gone_sent=0 body_reused=0 body_gone=0 bodies_kept=0 errors=0 hidden_not_sent=0 dropped_items_left_to_idrop=25
+[21:25:36.910] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 4500-4650 de 5310 nos SetDialog em 4.3 ms
+[21:25:36.937] [NOLA:client] relay stats 10s: sent=91 (50748 B, max 593 B, over 1200 B: 0) recv=508 dropped_test=0 stale=0 in.json=437 send_err=0 bad_local=0 bad_peer=0 apps_cached=24 npcs=0 | frag tx=0 rx=619 whole=172 repaired=0 lost=0 bad=0 evicted=124 refused=0
+[21:25:36.938] [NOLA:client] relay views 10s: you=1 max=4 peer_rx=0 roster_rx=23 full_rx=0
+[21:25:36.971] [NOLA:client] NOLA dobjgen: 39008,65550,82 nao encontrado neste PC
+[21:25:36.971] [NOLA:client] NOLA dobjgen: 38942,65653,90 nao encontrado neste PC
+[21:25:36.971] [NOLA:client] NOLA dobjgen: 38982,65603,82 nao encontrado neste PC
+[21:25:36.971] [NOLA:client] NOLA dobjgen: 39008,65553,82 nao encontrado neste PC
+[21:25:36.971] [NOLA:client] NOLA dobjgen: 39011,65554,82 nao encontrado neste PC
+[21:25:36.972] [NOLA:client] NOLA dobjgen: 38915,65593,91 nao encontrado neste PC
+[21:25:36.972] [NOLA:client] NOLA dobjgen: 38981,65607,141 nao encontrado neste PC
+[21:25:36.972] [NOLA:client] NOLA dobjgen: 38914,65592,75 nao encontrado neste PC
+[21:25:36.972] [NOLA:client] NOLA dobjgen: 38960,65634,82 nao encontrado neste PC
+[21:25:36.972] [NOLA:client] NOLA dobjgen: 38960,65640,82 nao encontrado neste PC
+[21:25:36.972] [NOLA:client] NOLA dobjgen: SDA 38960,65547,76 efeito=sumiu (stock break ok)
+[21:25:37.005] [NOLA:client] NOLA TAKEN +item@418960,525713,1651;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 123)
+[21:25:37.005] [NOLA:client] NOLA TAKEN +item@419043,525813,1648;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 124)
+[21:25:37.005] [NOLA:client] NOLA TAKEN +qg@g4190,5257,17;E02_MQ02_BS_PDA;1;1;c1.1 (total 125)
+[21:25:37.005] [NOLA:client] NOLA TAKEN +item@419056,526299,1664;BP_StaticItemContainer_C;SM_vip (total 126)
+[21:25:37.012] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 4650-4800 de 5310 nos SetDialog em 4.7 ms
+[21:25:37.038] NOLA natnpc: corpo da copia perdido host uid=1339 (_2147131685) how=4 ponteiro_nulo uid_local=1339 perdas=0 idade=3.16 s ultima_pos=390375,654298,808 host=390371,654308,719 dz=1 dist_jogador=10096 fora_do_raio (nao conta; refeita quando o jogador voltar)
+[21:25:37.070] [NOLA:client] TIME: XSetWeatherTime(8,30,43) sync wt (diferenca 160 s) ok=true  jogo 52105 -> 52105 s do dia, clima 30484 -> 30604 s do dia
+[21:25:37.071] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.1 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#1)
+[21:25:37.071] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.1 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#2)
+[21:25:37.071] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.1 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#3)
+[21:25:37.071] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.1 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#4)
+[21:25:37.104] [NOLA:client] NOLA TAKEN +item@419208,526294,1649;BP_StaticItemContainer_C;SM_vip (total 127)
+[21:25:37.104] [NOLA:client] NOLA TAKEN +item@418547,526601,1653;BP_StaticItemContainer_C;SM_vip (total 128)
+[21:25:37.104] [NOLA:client] NOLA TAKEN +item@418359,526679,1701;BP_StaticItemContainer_C;SM_cns_beer_c (total 129)
+[21:25:37.104] [NOLA:client] NOLA TAKEN +item@419468,526355,1649;BP_StaticItemContainer_C;SM_Obrez (total 130)
+[21:25:37.108] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 4800-4950 de 5310 nos SetDialog em 2.9 ms
+[21:25:37.109] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.2 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#5)
+[21:25:37.109] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.2 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#6)
+[21:25:37.109] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.2 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#7)
+[21:25:37.109] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.2 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#8)
+[21:25:37.109] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.2 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#9)
+[21:25:37.109] NOLA natidxlive: indice velho: corpo local uid=1339 visto ha 0.2 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#10)
+[21:25:37.204] [NOLA:client] NOLA TAKEN +item@419370,525681,1260;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 131)
+[21:25:37.204] [NOLA:client] NOLA TAKEN +item@419349,526024,1651;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 132)
+[21:25:37.204] [NOLA:client] NOLA TAKEN +item@417467,530121,1806;BP_StaticItemContainer_C;SM_fol_fac_20_00_mas_01_a (total 133)
+[21:25:37.204] [NOLA:client] NOLA TAKEN +lsc@611B7C13465CBF0E65EE08A6F905C7B2;A919Dx21,Bandagex3,Energeticx1,Medkitx2,Vodkax1 (total 134)
+[21:25:37.208] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 4950-5100 de 5310 nos SetDialog em 3.1 ms
+[21:25:37.304] [NOLA:client] NOLA TAKEN +ctake@F8809AB84D9FD294A6B21A8056B1BEF0;c760322;A012Dx6,A918Dx5,GunObrez_SGx1,GunPM_HGx1,Medkitx1;is=GunObrez_SG=d3ea0378b~r0.t1c10~m1,GunPM_HG=d3ec41503~aGunPM_MagDefault.GunPM_Screw~r0.t1c1~m1 (total 135)
+[21:25:37.304] [NOLA:client] NOLA TAKEN +item@421196,546132,283;BP_StaticItemContainer_C;SM_Obrez (total 136)
+[21:25:37.304] [NOLA:client] NOLA TAKEN +item@421153,546186,299;BP_StaticItemContainer_C;SM_Obrez (total 137)
+[21:25:37.304] [NOLA:client] NOLA TAKEN +item@421986,545647,106;BP_StaticItemContainer_C;SM_Obrez (total 138)
+[21:25:37.309] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: lote 5100-5250 de 5310 nos SetDialog em 2.7 ms
+[21:25:37.338] NOLA natnpc: troca de arma da copia host uid=2475 eq=0 copia_eq=2 via=ChangeMainHandWeapon nateqsync=1 x=391182 y=653142 z=792
+[21:25:37.404] [NOLA:client] NOLA itake: fila vazia
+[21:25:37.404] [NOLA:client] NOLA TAKEN +item@425642,542734,749;BP_StaticItemContainer_C;SM_vip (total 139)
+[21:25:37.404] [NOLA:client] NOLA TAKEN +lsc@FFDE5B324B0601D09F13EBBF38B9605B;A012Dx5,Milkx1,Waterx1 (total 140)
+[21:25:37.404] [NOLA:client] NOLA TAKEN +ctake@FFDE5B324B0601D09F13EBBF38B9605B;h275579;A012Dx5,Milkx1,Waterx1 (total 141)
+[21:25:37.404] [NOLA:client] NOLA TAKEN +lsl@FFDE5B324B0601D09F13EBBF38B9605B;c;A545Dx11,A918Dx3,Bandagex2,Breadx1,Medkitx1,Vodkax1,Waterx1 (total 142)
+[21:25:37.406] [NOLA:client] NOLA solo: qmuteact carga nova, tela de carga segurando as missoes: XEndQuestNodeBySID em 5310 nos SetDialog de missoes so do host (5310 ok, 0 falharam) em 3485 ms, inicios de missao pendentes 1, inicios dos nos varridos durante a varredura 0
+[21:25:37.504] [NOLA:client] NOLA TAKEN +item@454407,562083,914;BP_StaticItemContainer_C;SM_amm_bulletbox_01_545x39_fmj (total 143)
+[21:25:37.504] [NOLA:client] NOLA TAKEN +item@454407,562083,914;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x19_fmj (total 144)
+[21:25:37.504] [NOLA:client] NOLA TAKEN +item@455040,562536,822;BP_StaticItemContainer_C;SM_AKU (total 145)
+[21:25:37.504] [NOLA:client] NOLA TAKEN +item@455076,562436,791;BP_StaticItemContainer_C;SM_AKU (total 146)
+[21:25:37.510] [NOLA:client] NOLA solo: qmuteact missoes liberadas depois da carga: lote 0-150 de 5310 nos SetDialog em 2.5 ms
+[21:25:37.606] [NOLA:client] NOLA quest: catch-up aplicado: 0 eventos aplicados, 0 sem rota, 725 ja aplicados antes (log do host com 725 eventos)
+[21:25:37.607] [NOLA:client] NOLA TAKEN +ctake@DBF9119744D1ECF561C9A6B01069B6F9;c164697;A918Dx2,Breadx1,GrenadeRGD5x1,Waterx1 (total 147)
+[21:25:37.607] [NOLA:client] NOLA TAKEN +lsc@6EEAD7224130F299582DDF9387A0CAD6;A545Dx14,A919Dx18,Bandagex1,Energeticx1,Medkitx2,Vodkax1 (total 148)
+[21:25:37.607] [NOLA:client] NOLA TAKEN +ctake@6EEAD7224130F299582DDF9387A0CAD6;h752313;A545Dx14,A919Dx18,Bandagex1,Energeticx1,Medkitx2,Vodkax1 (total 149)
+[21:25:37.607] [NOLA:client] NOLA TAKEN +lsl@6EEAD7224130F299582DDF9387A0CAD6;c;A919Dx18,Bandagex1,Medkitx2,Vodkax1 (total 150)
+[21:25:37.609] [NOLA:client] NOLA itake: local C F8809AB84D9FD294A6B21A8056B1BEF0 A012D 6 -> true (6 nos na fila)
+[21:25:37.609] [NOLA:client] NOLA itake: local C F8809AB84D9FD294A6B21A8056B1BEF0 A918D 5 -> true (11 nos na fila)
+[21:25:37.609] [NOLA:client] NOLA itake: local C F8809AB84D9FD294A6B21A8056B1BEF0 GunObrez_SG 1 -> true (12 nos na fila)
+[21:25:37.609] [NOLA:client] NOLA itake: local C F8809AB84D9FD294A6B21A8056B1BEF0 GunPM_HG 1 -> true (13 nos na fila)
+[21:25:37.609] [NOLA:client] NOLA itake: local C F8809AB84D9FD294A6B21A8056B1BEF0 Medkit 1 -> true (14 nos na fila)
+[21:25:37.609] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@F8809AB84D9FD294A6B21A8056B1BEF0;c760322;A012Dx6,A918Dx5,GunObrez_SGx1,GunPM_HGx1,Medkitx1;is=GunObrez_SG=d3ea0378b~r0.t1c10~m1,GunPM_HG=d3ec41503~aGunPM_MagDefault.GunPM_Screw~r0.t1c1~m1
+[21:25:37.613] [NOLA:client] NOLA solo: qmuteact missoes liberadas depois da carga: lote 150-300 de 5310 nos SetDialog em 2.5 ms
+[21:25:37.613] NOLA natlook 10 s (cliente): i16lk natlooksec=1 secoes_set=0 secoes_dif=0 secoes_falhou=0 cpd_set=0 cpd_dif=0 cpd_falhou=0 partes_sem_gerador=0 natgenmk=1 partes_do_host=0 feitas=0 falhou=0 refeitas=0 | natmutlook=1 mutantes=0 aplicados=0 com_diferenca=0 diferencas=0 | humanos_com_diferenca=0 convergindo=0 | natmidsc=1 mid_set=0 mid_dif=0 mid_falhou=0 mid_do_host=0
+[21:25:37.613] NOLA natdead 10 s (cliente): nathotkeep=1 natdeadkeep=1 copias_mortas=0 com_corpo=0 sem_corpo=0 corpos_mortos_no_raio=3 extras=3 raio=4500 retomadas_reload=0 descartadas_reload=0 invalidas_reload=0 a_receber=0 | pose 3 s: deitadas=0 em_pe=0 sem_ragdoll=0 natdeadpos=1 refeitas_corpo=0 garbage_rejeitados=0 dist_corpo_max=0
+[21:25:37.613] NOLA natlegs 10 s (cliente): natlegs=1 adotada janelas=0 razao_pe_corpo med=-1.00 faixas <0.1=0 0.1-0.3=0 0.3-0.6=0 0.6-1=0 1-2=0 >2=0 | criada janelas=0 razao_pe_corpo med=-1.00 faixas <0.1=0 0.1-0.3=0 0.3-0.6=0 0.6-1=0 1-2=0 >2=0 | controle_total janelas=1 razao_pe_corpo med=0.00 faixas <0.1=1 0.1-0.3=0 0.3-0.6=0 0.6-1=0 1-2=0 >2=0 | mutante janelas=0 razao_pe_corpo med=-1.00 faixas <0.1=0 0.1-0.3=0 0.3-0.6=0 0.6-1=0 1-2=0 >2=0 | baixa(<0.5)=1 sem_marcha=1 vel_cmc_baixa=1 montagem=0 modo=0 | ok_com_marcha=0 | marcha_igual_host=0/1 | natmbh=1 humanos_andando=286 marcha_do_host=286 difere_da_regra=0 | sem_socket=0 custo med=18.9 max=71.6 us (n=14) | natlostfix=1 perdido_nulo=1 perdido_pool=0 modelo_destruido=0 desistiu=0 perdas_max_uid=0 | natfar=1 raio_morto=4500 fora_do_raio=0 perdas_longe=1 refeitas_ao_voltar=0 | pend sem_corpo=0 rejeitados longe=0 classe=0 hp=0 morto=0 mundo_quest=0 | nateqfix=1 troca_sem_efeito=0 uids_troca_presa=0 | fora_da_tela=55 | natkinmv=1 lead=3.0 s ordens_kin novo=2 marcha=1 curva=0 perto=3 parada=2 mantida=327 | nateqsync=1 troca_imediata=1 montagem_troca_pulada=1 montagem_perdida_calmo=1 | natturn=1 giro_ordens=1 giro_falhas=0 giro_seguro=1 | natgaitcp=1 seletor=on copia=438 trocado=296 idle_local=296 por_que 218=0 a8=296 13a=0 228=0 caminho=0 mov108=78 | natwpnlocal=1 hook=on troca_local_bloqueada=0 (wrapper=0 impl=0) troca_nossa_passou=1 | natloco=1 atualizador=on chamadas=132 copias=115 escritas=115 mantidas=0 tag_andar=87 tag_parado=0 falhou=0 bloco_estranho=0 natlocoprm=1 leitor=1 params_recalc=0 params_ainda_sujos=0 natlocofl=1 tag_strafe=44 pos_padrao=115 | por_marcha_host andar n=1 ok=0 raiz=1 cmc_baixa=1 modo2=1 correr n=0 ok=0 raiz=0 cmc_baixa=0 modo2=0 sprint n=0 ok=0 raiz=0 cmc_baixa=0 modo2=0 | mm_parado adotada=0/0 criada=0/0 controle_total=0/0 mutante=0/0 sem_mm=1 baixa_com_mm_parado=0/1 | natlocofl tag_trocada=87 bits_trocados=0 vel_trocada=115 tag_outro=0 | nattraj=1 construtor=on chamadas=806 copias=286 futuro_preenchido=199 futuro_stock=24 parado=63 idle_forcado_movendo=138 cresceu=5 falhou=0 nattrajv=1 vel_escrita=286 vel_falhou=0 vel_salto=190 natlocosf=1 strafe_sem_tag=0 | nattrajown=0 futuro_proprio_trocado humano=24 mutante=0 fora_45 humano=3 mutante=0 para_tras humano=0 mutante=0 | natcpvel=1 vel_host_no_cmc=286 mutante=0 cmc_diferente=0 natcpdly=0 vel_atrasada=0 vel_nova=300
+[21:25:37.613] NOLA natlegs detalhe: host uid=2568 (_2147141566) how=4 mutante=0 razao_pe_corpo=0.00 host_v=114 cmc_v=0 marcha_copia=0 marcha_host=2 ordem_gait=2 idade_ordem=0.07 s ordens_copia=2 modo_cmc=2 montagem=- erro=12 cm goal_has=1 goal_tipo=11 goal_memb=1 e=0 estado250=0 estado258=0 relevante=1 raiz=1 cmc_tick=1 req_bits=65 req_v=114 acel=0 malha_tick=1 vbato=1 uro=0 marcha_sel=2 modo_raiz_anim=2 v_raiz_anim=0 max_walk=125 tag_x=0 tem_vel_x=0 vel_x=0 run668=300 sujo668=0 r658_1b0=115.0 r658_1b4=300.0 rec19c=0.0 x=391394 y=649364 z=824 mm_n=0 mm_ritmo=-1.00 mm_anim=-
+[21:25:37.613] NOLA natnpc 10 s (cliente): host=11 copias=2 (vivas=2 mortas=0 mostradas=2) mantidas_cliente=0 novas: adotadas=3 criadas=0 (natcopy=1 Nola_NpcCopy=0) spawn_falhou=0 pend_fora_do_ponto=0 pend_uid_destruida=0 desistidas_voltaram=0 | ordens=12 falhas_ordem=0 teleportes=0 erro_med=11 max=210 cm | looks aplicados=1 sem_look_timeout=0 diferencas=0 em 1 copias set=0 falhou=0 assets_faltando=0 | mortes=0 removidas=0 erros=1 sem_funcao=0 falhas_pe=0 ultimo_erro=corpo sumiu/pool | b161 andando: n=286 med=14 p50<25 p90<25 | parado: n=75 med=0 p90<25 | ordens gait2/3/4=12/0/0 keepalive=4 | look sem_arma_prop=0 | b162 idade_real med=47 p50<50 p90<70 max=81 ms (n=128 carimbo relogio relativo) | ordem->movimento n=3 med=0.21 p90<0.3 max=0.22 s sem_partida=0 | vel copia/host=1.16 (n=281) | ordens/s por copia=0.60 empurroes=0 | aparencia fixa=0 aleatoria=11 so_adotar_espera=0 | vendedores host=0 aqui=0 (linhas=0) suaves=0 pausa_conversa=0 | corpos guardados=0 corte=0 | b168 natcb=1 combate: amostras=8 copia_inCombat=8 arma_na_mao=3 eq_igual=3 olhar_igual=8 | troca_arma=1 falhou=0 gatilho_off=0 olhar_estado=2/0 ferido=0 derrubado=0 acertos_host=0 | montagens tocadas=0 falhou=0 sem_asset=0 dinamicas=0 paradas=0 | virada err_med=-1 graus n=0 corrigida=0 | maxwalk=0 segura=0 empurroes_parado=0 | b169 natkept=2 kept_full=2 (novas=3 soltas=0) suaves_kept_novas=0 conversa_adiada=0 | nattalk=1 conversa_liberada=13 | b170 natthr=0 ameaca=8/8 olhar_combate=7 relax=8 ai_on=0 | partes_novas=0 (rosto=0) falhou=0 | montagem_longe=0 paradas=0 | snap adiado=0 feito=0 segurado=0 | empurrao_limitado=0 | b171 natforce=3 natthr=0 escritas=128 persistiu=30 perdido=97 copia_inCombat=8/8 | ameaca_forcada persistiu=127 perdida=0 sem_ia=0 | copia_tiro_proprio=0/8 | custo forca med=2.1 us (n=128) tick cliente med=0.80 max=142.81 ms copias_vivas=2 | b172 custo us/tick: parse=18 indice=8 (n=5) corpos=9 look=2 mover=442 virar+olhar=0 forca=1 combate=286 montagem=2 stats=0 | max us: parse=159 indice=959 laco=142759 look=530 drive=141402 virar=13 forca=20 combate=91431 montagem=22 stats=29 | look adiado=0 espera_assets=0 cargas_look=0 carga_montagem adiada=0 recarga_asset=0 presos=0 portao_mantido=0 | gait_adapt +0 -0 | vel por gait 2/3/4: razao=1.16/-1.00/-1.00 host=112/-1/-1 n=281/0/0 | maxwalk jogo_med=-1 reescrito=0/0 | virar_pulado_andando=125 | b173 natasync=1 pedidos=0 prontos=0 espera med=-1 max=0 ms timeout=0 falhou=0 sync=0 pendentes=0 montagem_espera_async=0 | idade_no_comando med=47 p50<50 p90<70 max=81 ms (n=361) natagek=1.00 | chamadas ponte=0 tick100=2 natbr=1 | rosto_faltando=0 | b176 natfind=1 rapido=29 achados=29 lento=2 lento_ms=4 max=2.1 | natpoll=1 lidas=323 chamadas_poll=323 lua_puladas=158 falhas_leitura=0 leitura_ms=0.8 | b182 natkin=1 quadros=106 escritas=300 falhou=0 snaps=2 tomadas=3 soltas=1 copias_max=3 custo med=157 max=336 us/quadro atraso=116 ms | natrmoff=1 aplicado=3 jogo_moveu_de_volta=0 | natnavw=1 (on) navmesh_pulado=298 navmesh_nativo=2177 copias_max=3 | b185 natkinord=1 natkinstop=0 natkinpin=1 prender=0 falhou=0 sem_anim=0 | natwpnguard=1 troca_sem_anim=0 montagem_troca_arma_mantida=0 | playout natkinauto=1 atraso_auto=116 ms aplicado=116 ms dado_mais_velho=213 ms | kin em_movimento quadros=241 extrapolados=8 (med=40 max=113 ms) travados=0 | natsoftkin=0 quadros_kin=0 quadros_soltos=0 | b191 montnull=1 (on) nulos=0 total=0 copia=0 livre=0 ultimo=+0 - | natnoatk=1 (on) ataques_copia=0 pulados=0 | b191 natstance=1 (on) forcado=0 igual=102 entradas=1 | b191w natthrsrc=1 (on) mantido=2 nativo=0 | nathol=1 (on) pulados=0 | natstsrc=1 escritas=1 limpas=0 | b191h arma_par=0 falha=0 sem_classe=0 | b191k rosto_init=0 rosto_retirado=0 rosto_pulado=0 anim_perdida=0 | b191c natcover=1 escritas=0 limpas=0 modo=0 modo_falha=0 em_cobertura=0 longe_da_cobertura=0 cov_badcb=0 cov_pose=0 (on) mont_sync=0 natmsec=1 taxa=0 secoes=0 sec_dif=0 sec_falha=0 mdiag espera=0 acabou=0 curta=0 outra=0 atualizada=43 fim_mantido=0 volta=0 limite=0 | b191g natgen=1 (on) refeitos=0 ok=0 falhas=0 gancho=0 feitas_removidas=0 ms_max=0.00 natgenmre=1 remontadas=0 natmloop=1 laco=0 natmkeep=1 natmovl=1 sobre_host=0 sobre_tocadas=0 sobre_sync=0 paradas_extra=0 duplas=0 | b195 invnull=1 (on) chamadas=3749 guardado=0 total=0 ultimo=+0 | b196 natbullet=1 (on) recebidos=0 novos=0 perdidos=0 disparados=0 projeteis=0 quadros_replica=0 impactos=0 dano_bloqueado=0 falhou: sem_ent=0 sem_copia=0 sem_comp=0 velhos=0 excecao=0 | idade med=-1 max=0 ms | custo med=-1.0 max=0.0 us/quadro | a1 natlookst=1 (on) look_parado=0 noop=0 falhou=0 pulado=105 | natpark=0 guardadas=0 entraram=0 voltaram=0 sairam=0 gemeos=0 (entraram=0 adotados=0 sairam=0) segurar=0 falhou=0 duplicadas=0 spawn_pegou_mundo_evitado=0 trocas_corpo_real=0 | nathys=1.00 | m1 natmut=1 classes=46 mutantes=0 sem_sid=0 natadopt_kept=1 mantidos_prototipo=0 | park uids_host=0 listas=0 link=0 | k1 laco_10s: ciclos=0 duplicadas=0 corpo_morto_nativo=6 recusados=0 espera=0 | ms1 natgait=1 mutante_quadros=0 marcha_host=0 igual_host=0 classe=0 regra_humana_difere=0 kin_sem_reforco=0 andar=0 correr=0 sprint=0 trote=0 | ma1 natmab=3 mutante_quadros=0 montagem tocou=0 falhou=0 sem_asset=0 dinamica=0 parou_local=0 gate=0 espera_asset=0 raiz_travada=3 raiz_devolvida=0 | invis (on) visivel=0 invisivel=0 sem_comp=0 tabela=0 gerente_forcado=0 pedido_trocado=0 alvo_escrito=0 morto=0 excecao=0 | i16d1 natcloak=1 aplicar (on) atual_recebido=0 erro_max_pct=0 atual_igualado=0 material_reaplicado=0 excecao=0 | zk1 natqg=1 linhas_com_guid=128 guids_lista=0 adotados_guid=0 (10s=0) listados_guid=0 gemeos_guid=0 spawn_evitou_quest=0 espera_quest=0 ator_quest_poupado=0 guid_lido=25 falhou=0 | natwpnhid oculto_escalado=0 restaurado=0 npcs=2 sweeps=10 us_media=755.2 us_max=1190.9
+[21:25:37.704] [NOLA:client] NOLA TAKEN +ctake@27E895DB481B15C3CEF94480624EE4A2;h659485;A545Dx15,Breadx1,GunAKU_PPx1;is=GunAKU_PP=d3e96269a~aAKU_DefaultMuz.GunAKU_MagDefault~r7.t1c4~m3 (total 151)
+[21:25:37.704] [NOLA:client] NOLA TAKEN +item@456685,561755,877;BP_StaticItemContainer_C;SM_AKU (total 152)
+[21:25:37.704] [NOLA:client] NOLA TAKEN +item@456662,561496,973;BP_StaticItemContainer_C;SM_AKU (total 153)
+[21:25:37.704] [NOLA:client] NOLA TAKEN +item@457152,563219,996;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 154)
+[21:25:37.704] [NOLA:client] NOLA lootshare: lista comum do corpo A5D95A34F4B5AF52: A919Dx80 (minha copia sera igualada)
+[21:25:37.704] [NOLA:client] NOLA lootshare: lista comum do corpo 611B7C13465CBF0E65EE08A6F905C7B2: A919Dx21,Bandagex3,Energeticx1,Medkitx2,Vodkax1 (minha copia sera igualada)
+[21:25:37.704] [NOLA:client] NOLA lootshare: lista comum do corpo FFDE5B324B0601D09F13EBBF38B9605B: A012Dx5,Milkx1,Waterx1 (minha copia sera igualada)
+[21:25:37.704] [NOLA:client] NOLA lootshare: lista comum do corpo 6EEAD7224130F299582DDF9387A0CAD6: A545Dx14,A919Dx18,Bandagex1,Energeticx1,Medkitx2,Vodkax1 (minha copia sera igualada)
+[21:25:37.804] [NOLA:client] NOLA puppet: colisao desligada ok=true [pid 0]
+[21:25:37.804] [NOLA:client] NOLA puppet: adotado BP_AI_Human_C_2147454092 uid=3203 maxhp=150000.0 colisao=false (depois do pedido: 1.5 s) [pid 0]
+[21:25:37.804] [NOLA:client] NOLA TAKEN +ctake@B696188141BEBC5148EB988D40B68074;h247435;A012Dx5,A918Dx6,Bandagex2,CannedFoodx1,GrenadeRGD5x1,Vodkax1,Waterx1 (total 155)
+[21:25:37.805] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147126994;ANCQ04_LokotPDA;1;1;h.1 (total 156)
+[21:25:37.805] [NOLA:client] NOLA TAKEN +item@368535,515158,124;BP_StaticItemContainer_C;SM_AK74 (total 157)
+[21:25:37.805] [NOLA:client] NOLA TAKEN +item@366802,516036,131;BP_StaticItemContainer_C;SM_Obrez (total 158)
+[21:25:37.805] [NOLA:client] NOLA cloot 10 s (client): entradas=4 corpos=0 pedidos=0 prontos=0 largados=0 falhas=0 retiradas=0 aceitas=0 recusadas=0 recontagens=0 negados=0 copias=4 inertes=0 ms=11.2 nativos=0 tirados=0 tirados_host=0 sumidos=0 guardados=4 removidos_host=0 gc=2 keep=4 testes=261 mantidos=0
+[21:25:37.806] [NOLA:client] NOLA noint: interacao desligada no boneco (#1; agora ativa=false) [pid 0]
+[21:25:37.806] [NOLA:client] NOLA pupnoai: boneco BP_AI_Human_C_2147454092 controlador=nulo -> path=ok [pid 0]
+[21:25:37.806] [NOLA:client] NOLA puplook: look saved STA_03_a_MeshGenerator/Fac_30_08/Ful_sta_03/Mas_sta_03_c_fac_30_04_fac_30_08_with_Bpa_sta_03_b/Hea_sta_03_a/Rhi_sta_03_b_with_Pt_pm_sta_03/Rhi_sta_03_e/Lhi_sta_03_e/Lhi_sta_09_c_sta_03/Glo_gen_01_c (11 parts, read 2 times) [pid 0]
+[21:25:37.810] [NOLA:client] NOLA orfao: boneco registrado BP_AI_Human_C_2147454092 guid=3203 prototipo=nil
+[21:25:37.810] [NOLA:client] NOLA ff: corpos sob fogo amigo: HOST (view 0: boneco)
+[21:25:37.904] [NOLA:client] NOLA target: XSpawnObjBySID Nola_RemoteTarget ok=true  [pid 0]
+[21:25:37.904] [NOLA:client] NOLA puppet: malha anima todo quadro (URO 0->0 ok=1, vis 1->0 ok=1) [pid 0]
+[21:25:37.904] [NOLA:client] NOLA pupcmoff: boneco #1: PoseSearchLocomotionCharacterMovementComponent StopMovementImmediately + tick desligado ok=true (tick antes=true) [pid 0]
+[21:25:37.904] [NOLA:client] NOLA pupfeet: remetente meia_altura=57.5 boneco meia_altura=88.0 -> z do boneco +30.5 cm vs centro (vez 1) [pid 0]
+[21:25:37.904] [NOLA:client] NOLA puppet: AnimBP ja ativo (pupnoreinit) -> sem SetAnimationMode [pid 0]
+[21:25:37.904] [NOLA:client] NOLA pupmove: boneco BP_AI_Human_C_2147454092 pupmove=2 (velocidade=false clipes=true) RootMotionMode=2 MovementMode=0 uid=3203 [pid 0]
+[21:25:37.904] [NOLA:client] NOLA pupmove: RootMotionMode 2 -> 1 (IgnoreRootMotion) ok=true vez=1 [pid 0]
+[21:25:37.904] [NOLA:client] NOLA nsmooth: movedor criado em pup (BP_AI_Human_C_2147454092) UpdatedComponent=true yaw=10 Hz [pid 0]
+[21:25:37.907] [NOLA:client] NOLA pupanim: estado nil -> cidle (clipe de cidle, familia bh, v=0 dir=f agach=1 mira=0 queda=0 giro=nil olhar=look ritmo=1.00) AS_tp_ar_crouch_idle ok=true montagem=true [pid 0]
+[21:25:37.907] [NOLA:client] NOLA pupkids: malha 0x1b6a35440c0 portao de filhos (A3B bit0) estava=1 (1 = limpo agora) [pid 0]
+[21:25:37.908] [NOLA:client] NOLA TAKEN +item@367149,514290,121;BP_StaticItemContainer_C;SM_AK74 (total 159)
+[21:25:37.908] [NOLA:client] NOLA TAKEN +item@366748,514375,139;BP_StaticItemContainer_C;SM_vip (total 160)
+[21:25:37.908] [NOLA:client] NOLA TAKEN +item@367168,514313,121;BP_StaticItemContainer_C;SM_AK74 (total 161)
+[21:25:37.908] [NOLA:client] NOLA TAKEN +item@366600,514350,132;BP_StaticItemContainer_C;SM_vip (total 162)
+[21:25:37.937] NOLA wpnarm: copia uid=2568 arma_oculta | host_eq=2 eq_local=2 mao=GunAKU_PP quer=GunAKU_PP | comp=000001B6A8D47090 cache=0000000000000000 gate=000001B6A8D47090 anim_malha=000001B6A8D47090 anim_tem_arma=1 oculta=1 visivel=0 dono_estado=-1 montagem=-
+[21:25:37.971] [NOLA:client] NOLA dobjgen: 38996,65544,134@1 nao encontrado neste PC
+[21:25:37.971] [NOLA:client] NOLA dobjgen: 38999,65554,74@1 nao encontrado neste PC
+[21:25:37.971] [NOLA:client] NOLA dobjgen: 38821,65601,103 nao encontrado neste PC
+[21:25:37.971] [NOLA:client] NOLA dobjgen: 38831,65583,139 nao encontrado neste PC
+[21:25:37.972] [NOLA:client] NOLA dobjgen: 40445,54745,51 nao encontrado neste PC
+[21:25:37.972] [NOLA:client] NOLA dobjgen: 40438,54743,51 nao encontrado neste PC
+[21:25:37.972] [NOLA:client] NOLA dobjgen: 40438,54750,51 nao encontrado neste PC
+[21:25:37.972] [NOLA:client] NOLA dobjgen: 40434,54749,51 nao encontrado neste PC
+[21:25:37.972] [NOLA:client] NOLA dobjgen: 40420,54764,53 nao encontrado neste PC
+[21:25:37.972] [NOLA:client] NOLA dobjgen: 40425,54766,53 nao encontrado neste PC
+[21:25:37.972] [NOLA:client] NOLA dobjgen: SDA 38969,65547,88 efeito=sumiu (stock break ok)
+[21:25:37.972] [NOLA:client] NOLA dobjgen: SDA 38969,65551,75 efeito=sumiu (stock break ok)
+[21:25:38.003] [NOLA:client] NOLA puppet: faca na mao jnt_r_hand rel=k 8.80,0.70,-5.04,10.77,23.71,-152.91 [pid 0]
+[21:25:38.004] [NOLA:client] NOLA puppet: arma remota SK_knife soquete=jnt_r_hand (existe=true) estaticos=0 sem_pai=0 classe=SkeletalMeshComponent esqueleto=SK_knife_Skeleton recarga=false [pid 0]
+[21:25:38.005] [NOLA:client] NOLA TAKEN +item@364739,520497,-366;BP_StaticItemContainer_C;SM_amm_bulletbox_01_45acp_fmj (total 163)
+[21:25:38.005] [NOLA:client] NOLA TAKEN +item@364736,520486,-366;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x18_fmj (total 164)
+[21:25:38.005] [NOLA:client] NOLA TAKEN +item@364732,520470,-366;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x19_fmj (total 165)
+[21:25:38.005] [NOLA:client] NOLA TAKEN +item@364774,520456,-352;BP_StaticItemContainer_C;SM_fol_ban_10 (total 166)
+[21:25:38.108] [NOLA:client] NOLA pupanim: FinalizeBoneTransform exe+0x96a08 desviado (pose do braco por item + inclinacao do tronco) [pid 0]
+[21:25:38.109] [NOLA:client] NOLA pupanim: braco do boneco 116 ossos, mao dir jnt_r_hand<jnt_r_fore_arm, clav dir jnt_r_shoulder<jnt_spine_03, mao esq jnt_l_hand<jnt_l_fore_arm, clav esq jnt_l_shoulder<jnt_spine_03, arma jnt_r_weapon<jnt_r_hand, item jnt_item<jnt_root [pid 0]
+[21:25:38.109] [NOLA:client] NOLA pupanim: pose do braco item kn detector false estado cidle -> familias [kn,] ossos 21 (aplicado 0 de 0) [pid 0]
+[21:25:38.109] [NOLA:client] NOLA TAKEN +item@365149,520483,-318;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 167)
+[21:25:38.109] [NOLA:client] NOLA TAKEN +item@365192,520428,-318;BP_StaticItemContainer_C;SM_cns_canned_milk_b (total 168)
+[21:25:38.109] [NOLA:client] NOLA TAKEN +item@365210,520450,-370;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 169)
+[21:25:38.109] [NOLA:client] NOLA TAKEN +ctake@ED18B21F4820E9191C010EA6EB611BBE;h174681;MoneyCommonx1 (total 170)
+[21:25:38.204] [NOLA:client] NOLA TAKEN +ctake@ED18B21F4820E9191C010EA6EB611BBE;h646890;A012Ax9,A545Ax61,A918Ax23,AntiRadx1,Bandagex3,CannedFoodx1,Energeticx2,GrenadeRGD5x2,Medkitx3 (total 171)
+[21:25:38.204] [NOLA:client] NOLA TAKEN +ctake@ED18B21F4820E9191C010EA6EB611BBE;c239027;A012Ax11,A918Ax22,A919Ax59,AntiRadx1,Bandagex4,CannedFoodx2,Energeticx2,GrenadeRGD5x1,Medkitx3 (total 172)
+[21:25:38.204] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147070494;EQ70_DeadBodyPda;1;1;h.1 (total 173)
+[21:25:38.204] [NOLA:client] NOLA TAKEN +item@348097,525877,1131;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 174)
+[21:25:38.304] [NOLA:client] NOLA TAKEN +qg@c7FE75D3DE4B555E1;EQ38_Instruction;1;1;h.1 (total 175)
+[21:25:38.304] [NOLA:client] NOLA TAKEN +ctake@7FE75D3DE4B555E1;h740754;Energeticx4 (total 176)
+[21:25:38.304] [NOLA:client] NOLA TAKEN +lsl@7FE75D3DE4B555E1;c;Energeticx4 (total 177)
+[21:25:38.304] [NOLA:client] NOLA TAKEN +ctake@7FE75D3DE4B555E1;c710334;Energeticx4 (total 178)
+[21:25:38.404] [NOLA:client] NOLA TAKEN +item@345132,519076,883;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 179)
+[21:25:38.404] [NOLA:client] NOLA TAKEN +item@345130,519088,883;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 180)
+[21:25:38.404] [NOLA:client] NOLA TAKEN +lsc@6A04D3F0D1016ACA;A012Dx4,GunTOZ_SGx1 (total 181)
+[21:25:38.404] [NOLA:client] NOLA TAKEN +ctake@6A04D3F0D1016ACA;h582153;A012Dx6,GunTOZ_SGx1;is=GunTOZ_SG=d3f800000~r2.t1c10~m1 (total 182)
+[21:25:38.505] [NOLA:client] NOLA TAKEN +lsc@CED42C354B721B0C32AC67A3CC1073B0;A919Dx6,Breadx1,GunViper_PPx1 (total 183)
+[21:25:38.505] [NOLA:client] NOLA TAKEN +ctake@CED42C354B721B0C32AC67A3CC1073B0;h78448;A919Dx8,Breadx1,GunViper_PPx1;is=GunViper_PP=d3ef5dc91~aGunViper_MagDefault~r0.t1c2~m3 (total 184)
+[21:25:38.505] [NOLA:client] NOLA TAKEN +ctake@CED42C354B721B0C32AC67A3CC1073B0;c285516;A919Dx8,Breadx1,GunViper_PPx1;is=GunViper_PP=d3ef625a2~aGunViper_MagDefault~r0.t1c2~m3 (total 185)
+[21:25:38.505] [NOLA:client] NOLA TAKEN +lsc@1A865D9D48A4E94E47A8B6B852589520;A012Dx1,A545Dx35,Bandagex3,Medkitx2,Vodkax1 (total 186)
+[21:25:38.609] [NOLA:client] NOLA itake: fila vazia
+[21:25:38.609] [NOLA:client] NOLA TAKEN +item@340620,512644,430;BP_StaticItemContainer_C;SM_cns_energy_drink (total 187)
+[21:25:38.609] [NOLA:client] NOLA TAKEN +item@338646,516095,638;BP_StaticItemContainer_C;SM_cns_energy_drink (total 188)
+[21:25:38.609] [NOLA:client] NOLA TAKEN +item@338664,516105,638;BP_StaticItemContainer_C;SM_cns_energy_drink (total 189)
+[21:25:38.609] [NOLA:client] NOLA TAKEN +item@338871,516888,707;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 190)
+[21:25:38.609] [NOLA:client] NOLA itake: local C 27E895DB481B15C3CEF94480624EE4A2 A545D 15 -> true (15 nos na fila)
+[21:25:38.609] [NOLA:client] NOLA itake: local C 27E895DB481B15C3CEF94480624EE4A2 Bread 1 -> true (16 nos na fila)
+[21:25:38.609] [NOLA:client] NOLA itake: local C 27E895DB481B15C3CEF94480624EE4A2 GunAKU_PP 1 -> true (17 nos na fila)
+[21:25:38.609] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@27E895DB481B15C3CEF94480624EE4A2;h659485;A545Dx15,Breadx1,GunAKU_PPx1;is=GunAKU_PP=d3e96269a~aAKU_DefaultMuz.GunAKU_MagDefault~r7.t1c4~m3
+[21:25:38.609] [NOLA:client] NOLA itake: local C CED42C354B721B0C32AC67A3CC1073B0 A919D 8 -> true (25 nos na fila)
+[21:25:38.609] [NOLA:client] NOLA itake: local C CED42C354B721B0C32AC67A3CC1073B0 Bread 1 -> true (26 nos na fila)
+[21:25:38.610] [NOLA:client] NOLA itake: local C CED42C354B721B0C32AC67A3CC1073B0 GunViper_PP 1 -> true (27 nos na fila)
+[21:25:38.610] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@CED42C354B721B0C32AC67A3CC1073B0;h78448;A919Dx8,Breadx1,GunViper_PPx1;is=GunViper_PP=d3ef5dc91~aGunViper_MagDefault~r0.t1c2~m3
+[21:25:38.610] [NOLA:client] NOLA itake: local C CED42C354B721B0C32AC67A3CC1073B0 A919D 8 -> true (35 nos na fila)
+[21:25:38.610] [NOLA:client] NOLA itake: local C CED42C354B721B0C32AC67A3CC1073B0 Bread 1 -> true (36 nos na fila)
+[21:25:38.610] [NOLA:client] NOLA itake: local C CED42C354B721B0C32AC67A3CC1073B0 GunViper_PP 1 -> true (37 nos na fila)
+[21:25:38.610] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@CED42C354B721B0C32AC67A3CC1073B0;c285516;A919Dx8,Breadx1,GunViper_PPx1;is=GunViper_PP=d3ef625a2~aGunViper_MagDefault~r0.t1c2~m3
+[21:25:38.673] NOLA natnpc: spawn de host uid=2233 pegou BP_AI_Human_C_2147453644 pid=0 uid_local=653 a 0 cm do ponto apos 0.84 s (perdas desta uid=0)
+[21:25:38.673] NOLA natnpc: copia de host uid=2233 (_2147131198) CRIADA (spawn): BP_AI_Human_C_2147453644 uid_local=653 meia_altura=88 gatilho_off=0 imortal=ok
+[21:25:38.674] NOLA natcover: cb=000001B68118E8C0 vt_rva=0x8e76b60 backlink_ok=1
+[21:25:38.674] NOLA wpnarm: copia uid=2233 sem_arma_no_jogo | host_eq=2 eq_local=0 mao=- quer=GunObrez_SG | comp=0000000000000000 cache=0000000000000000 gate=0000000000000000 anim_malha=0000000000000000 anim_tem_arma=0 oculta=0 visivel=1 dono_estado=-1 montagem=-
+[21:25:38.674] NOLA natnpc: troca de arma da copia host uid=2233 eq=2 copia_eq=0 via=wpn_apply nateqsync=1 x=391251 y=635605 z=486
+[21:25:38.695] [NOLA:client] NOLA TAKEN +item@338846,516877,707;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 191)
+[21:25:38.695] [NOLA:client] NOLA TAKEN +item@338839,516866,707;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 192)
+[21:25:38.695] [NOLA:client] NOLA TAKEN +item@338783,516074,808;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x19_fmj (total 193)
+[21:25:38.695] [NOLA:client] NOLA TAKEN +item@338793,516055,808;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x18_fmj (total 194)
+[21:25:38.810] [NOLA:client] NOLA TAKEN +item@351597,516231,867;BP_StaticItemContainer_C;SM_vip (total 195)
+[21:25:38.810] [NOLA:client] NOLA TAKEN +item@377428,538546,87;BP_StaticItemContainer_C;SM_vip (total 196)
+[21:25:38.810] [NOLA:client] NOLA TAKEN +lsc@93832648409B98D312F06D8C6D0291BC;A012Dx2,A918Dx2,Bandagex1,Breadx1,Medkitx1,Vodkax1,Waterx1 (total 197)
+[21:25:38.810] [NOLA:client] NOLA TAKEN +ctake@93832648409B98D312F06D8C6D0291BC;h447665;A012Dx2,A918Dx2,Bandagex1,Breadx1,Medkitx1,Vodkax1,Waterx1 (total 198)
+[21:25:38.810] [NOLA:client] NOLA lootshare: lista comum do corpo 6A04D3F0D1016ACA: A012Dx4,GunTOZ_SGx1 (minha copia sera igualada)
+[21:25:38.810] [NOLA:client] NOLA lootshare: lista comum do corpo CED42C354B721B0C32AC67A3CC1073B0: A919Dx6,Breadx1,GunViper_PPx1 (minha copia sera igualada)
+[21:25:38.810] [NOLA:client] NOLA lootshare: lista comum do corpo 1A865D9D48A4E94E47A8B6B852589520: A012Dx1,A545Dx35,Bandagex3,Medkitx2,Vodkax1 (minha copia sera igualada)
+[21:25:38.810] [NOLA:client] NOLA lootshare: lista comum do corpo 93832648409B98D312F06D8C6D0291BC: A012Dx2,A918Dx2,Bandagex1,Breadx1,Medkitx1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:38.815] [NOLA:client] NOLA natspawnwait: 2 pawn sightings skipped while still spawning (last BP_AI_Human_C_2147453644)
+[21:25:38.906] [NOLA:client] NOLA TAKEN +item@376793,539941,98;BP_StaticItemContainer_C;SM_Obrez (total 199)
+[21:25:38.906] [NOLA:client] NOLA TAKEN +item@374569,542466,133;BP_StaticItemContainer_C;SM_Obrez (total 200)
+[21:25:38.906] [NOLA:client] NOLA TAKEN +item@404026,547030,516;BP_StaticItemContainer_C;SM_ThreeLine (total 201)
+[21:25:38.906] [NOLA:client] NOLA TAKEN +item@404003,547272,516;BP_StaticItemContainer_C;SM_ThreeLine (total 202)
+[21:25:38.951] [NOLA:client] NOLA dobjgen: 40423,54767,57 nao encontrado neste PC
+[21:25:38.951] [NOLA:client] NOLA dobjgen: 40422,54771,53 nao encontrado neste PC
+[21:25:38.952] [NOLA:client] NOLA dobjgen: 40133,54887,49 nao encontrado neste PC
+[21:25:38.952] [NOLA:client] NOLA dobjgen: 40224,54892,49 nao encontrado neste PC
+[21:25:38.952] [NOLA:client] NOLA dobjgen: 40224,54893,49 nao encontrado neste PC
+[21:25:38.952] [NOLA:client] NOLA dobjgen: 40222,54894,49 nao encontrado neste PC
+[21:25:38.952] [NOLA:client] NOLA dobjgen: 40473,54969,66 nao encontrado neste PC
+[21:25:38.952] [NOLA:client] NOLA dobjgen: 40467,54967,51 nao encontrado neste PC
+[21:25:38.952] [NOLA:client] NOLA dobjgen: 40472,54974,73 nao encontrado neste PC
+[21:25:38.952] [NOLA:client] NOLA dobjgen: 40473,54983,50 nao encontrado neste PC
+[21:25:39.000] [NOLA:client] NOLA TAKEN +item@403092,549022,486;BP_StaticItemContainer_C;SM_vip (total 203)
+[21:25:39.000] [NOLA:client] NOLA TAKEN +item@402994,549038,485;BP_StaticItemContainer_C;SM_vip (total 204)
+[21:25:39.000] [NOLA:client] NOLA TAKEN +lsc@C83240584F1B662FBD0827BFCE820E5A;A918Dx3,Bandagex2,Sausagex1,Vodkax1,Waterx1 (total 205)
+[21:25:39.000] [NOLA:client] NOLA TAKEN +ctake@C83240584F1B662FBD0827BFCE820E5A;h501926;A918Dx3,Bandagex2,Sausagex1,Vodkax1,Waterx1 (total 206)
+[21:25:39.093] [NOLA:client] NOLA TAKEN +item@351250,561956,330;BP_StaticItemContainer_C;SM_cns_notes_01_e (total 207)
+[21:25:39.093] [NOLA:client] NOLA TAKEN +qg@g3512,5620,3;ANCQ08_NoteToHomyak;1;1;h.1 (total 208)
+[21:25:39.094] [NOLA:client] NOLA TAKEN +item@351175,561947,334;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 209)
+[21:25:39.094] [NOLA:client] NOLA TAKEN +item@351198,561963,332;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 210)
+[21:25:39.214] [NOLA:client] NOLA TAKEN +lsc@5820C71B42EB79B0C44C0AA75EF7B4DB;A012Dx3,A918Dx3,Sausagex1,Vodkax1,Waterx1 (total 211)
+[21:25:39.214] [NOLA:client] NOLA TAKEN +ctake@5820C71B42EB79B0C44C0AA75EF7B4DB;h578654;A012Dx3,A918Dx3,Sausagex1,Vodkax1,Waterx1 (total 212)
+[21:25:39.214] [NOLA:client] NOLA TAKEN +lsl@5820C71B42EB79B0C44C0AA75EF7B4DB;c;A012Dx2,A919Dx5,Bandagex1,Medkitx1,Sausagex1,Waterx1 (total 213)
+[21:25:39.214] [NOLA:client] NOLA TAKEN +ctake@5820C71B42EB79B0C44C0AA75EF7B4DB;c663106;A012Dx2,A919Dx5,Bandagex1,Medkitx1,Sausagex1,Waterx1 (total 214)
+[21:25:39.310] [NOLA:client] NOLA TAKEN +lsc@9E473BC347D4BA335CA5DB954B2EE547;A012Dx3,Bandagex2,GrenadeRGD5x1,Medkitx1,Vodkax1,Waterx1 (total 215)
+[21:25:39.310] [NOLA:client] NOLA TAKEN +ctake@9E473BC347D4BA335CA5DB954B2EE547;h976712;A012Dx3,Bandagex2,GrenadeRGD5x1,Medkitx1,Vodkax1,Waterx1 (total 216)
+[21:25:39.381] NOLA natidxlive: indice velho: corpo local uid=3116 visto ha 0.7 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#200)
+[21:25:39.405] [NOLA:client] NOLA TAKEN +ctake@AE98239C48A89B34CD33918707A56CF0;c476035;A919Dx6,Energeticx1,Sausagex1,Vodkax1 (total 217)
+[21:25:39.405] [NOLA:client] NOLA TAKEN +lsc@2E17A4A24ACF2D08666411B5FFE57A72;A012Dx6,A045Dx40,Bandagex2,Medkitx1,Vodkax1 (total 218)
+[21:25:39.405] [NOLA:client] NOLA TAKEN +ctake@2E17A4A24ACF2D08666411B5FFE57A72;h548860;A012Dx6,A045Dx40,Bandagex2,Medkitx1,Vodkax1 (total 219)
+[21:25:39.405] [NOLA:client] NOLA TAKEN +lsl@2E17A4A24ACF2D08666411B5FFE57A72;c;A012Dx2,A919Dx24,Bandagex1,Energeticx2,Medkitx2,Vodkax1 (total 220)
+[21:25:39.499] [NOLA:client] NOLA TAKEN +item@390456,591676,-70;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 221)
+[21:25:39.499] [NOLA:client] NOLA TAKEN +item@390396,591662,-80;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 222)
+[21:25:39.499] [NOLA:client] NOLA TAKEN +item@390396,591661,-80;BP_StaticItemContainer_C;SM_amm_bulletbox_01_545x39_fmj (total 223)
+[21:25:39.499] [NOLA:client] NOLA TAKEN +lsl@AA2FBE864176B6735DC59E8AD96E0F7E;c;A012Dx3,GunObrez_SGx1 (total 224)
+[21:25:39.597] [NOLA:client] NOLA TAKEN +item@393853,600505,737;BP_StaticItemContainer_C;SM_vip (total 225)
+[21:25:39.598] [NOLA:client] NOLA TAKEN +item@397469,592288,-97;BP_StaticItemContainer_C;SM_Toz (total 226)
+[21:25:39.598] [NOLA:client] NOLA TAKEN +lsc@4C7DFEA30FFA20B0;A012Ax1,A012Dx2,Bandagex2 (total 227)
+[21:25:39.598] [NOLA:client] NOLA TAKEN +qg@c4C7DFEA30FFA20B0;QuestItem_Fuse_Low;1;1;h.1 (total 228)
+[21:25:39.715] [NOLA:client] NOLA TAKEN +item@392397,592354,-297;BP_StaticItemContainer_C;SM_AKU (total 229)
+[21:25:39.715] [NOLA:client] NOLA TAKEN +lsc@17CDC1F1B90A0A7D;A545Dx7,Vodkax1 (total 230)
+[21:25:39.716] [NOLA:client] NOLA TAKEN +ctake@17CDC1F1B90A0A7D;h677737;A545Dx7,Vodkax1 (total 231)
+[21:25:39.716] [NOLA:client] NOLA TAKEN +item@397990,595574,-40;BP_StaticItemContainer_C;SM_cns_healthbox_01 (total 232)
+[21:25:39.808] [NOLA:client] NOLA TAKEN +item@397810,595465,0;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 233)
+[21:25:39.808] [NOLA:client] NOLA TAKEN +item@397807,595508,-2;BP_StaticItemContainer_C;SM_cns_beer_c (total 234)
+[21:25:39.808] [NOLA:client] NOLA TAKEN +item@397806,595565,11;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 235)
+[21:25:39.808] [NOLA:client] NOLA TAKEN +item@397998,595574,11;BP_StaticItemContainer_C;SM_gre_rgd5 (total 236)
+[21:25:39.814] [NOLA:client] NOLA vend: 96 vendedores em s2u_vendor.lua
+[21:25:39.814] [NOLA:client] NOLA clinert: NPC local escondido BP_AI_Human_C_2147453685 (BP_AI_Human_C) inerte: categoria=chefe uid=3196 (IA presa no lugar, ataque cortado na fonte) #1
+[21:25:39.814] [NOLA:client] NOLA alife: 1 NPC(s) locais escondidos e sem colisao [BP_AI_Human_C] (vivos nao nossos agora=1, escondidos no total=1)
+[21:25:39.903] [NOLA:client] NOLA TAKEN +item@397997,595574,53;BP_StaticItemContainer_C;SM_fol_fac_20_00_mas_01_a (total 237)
+[21:25:39.903] [NOLA:client] NOLA TAKEN +item@397801,595583,-40;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 238)
+[21:25:39.903] [NOLA:client] NOLA TAKEN +item@398077,595588,-84;BP_StaticItemContainer_C;SM_cns_water_c (total 239)
+[21:25:39.903] [NOLA:client] NOLA TAKEN +item@398114,595570,-1;BP_StaticItemContainer_C;SM_udp (total 240)
+[21:25:39.903] [NOLA:client] NOLA lootshare: lista comum do corpo C83240584F1B662FBD0827BFCE820E5A: A918Dx3,Bandagex2,Sausagex1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:39.903] [NOLA:client] NOLA lootshare: lista comum do corpo 5820C71B42EB79B0C44C0AA75EF7B4DB: A012Dx3,A918Dx3,Sausagex1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:39.903] [NOLA:client] NOLA lootshare: lista comum do corpo 9E473BC347D4BA335CA5DB954B2EE547: A012Dx3,Bandagex2,GrenadeRGD5x1,Medkitx1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:39.903] [NOLA:client] NOLA lootshare: lista comum do corpo 2E17A4A24ACF2D08666411B5FFE57A72: A012Dx6,A045Dx40,Bandagex2,Medkitx1,Vodkax1 (minha copia sera igualada)
+[21:25:39.903] [NOLA:client] NOLA lootshare: lista comum do corpo 4C7DFEA30FFA20B0: A012Ax1,A012Dx2,Bandagex2 (minha copia sera igualada)
+[21:25:39.903] [NOLA:client] NOLA lootshare: lista comum do corpo 17CDC1F1B90A0A7D: A545Dx7,Vodkax1 (minha copia sera igualada)
+[21:25:39.926] [NOLA:client] NOLA dobjgen: 40473,54984,68 nao encontrado neste PC
+[21:25:39.926] [NOLA:client] NOLA dobjgen: 40468,54988,70 nao encontrado neste PC
+[21:25:39.926] [NOLA:client] NOLA dobjgen: 40471,54990,67 nao encontrado neste PC
+[21:25:39.926] [NOLA:client] NOLA dobjgen: 40466,54991,50 nao encontrado neste PC
+[21:25:39.926] [NOLA:client] NOLA dobjgen: 40156,54962,48 nao encontrado neste PC
+[21:25:39.926] [NOLA:client] NOLA dobjgen: 40210,54978,49 nao encontrado neste PC
+[21:25:39.927] [NOLA:client] NOLA dobjgen: 40393,55057,59 nao encontrado neste PC
+[21:25:39.927] [NOLA:client] NOLA dobjgen: 40371,55072,54 nao encontrado neste PC
+[21:25:39.927] [NOLA:client] NOLA dobjgen: 40333,55076,52 nao encontrado neste PC
+[21:25:39.927] [NOLA:client] NOLA dobjgen: 40339,55086,52 nao encontrado neste PC
+[21:25:39.995] [NOLA:client] NOLA TAKEN +ctake@5A15EAC94675833679ED5793F4108907;h127864;A919Dx7,Bandagex1,Milkx1,Vodkax1,Waterx1 (total 241)
+[21:25:39.995] [NOLA:client] NOLA TAKEN +item@398092,595578,-87;BP_StaticItemContainer_C;SM_cns_canned_milk_b (total 242)
+[21:25:39.995] [NOLA:client] NOLA TAKEN +item@397806,595509,-2;BP_StaticItemContainer_C;SM_cns_canned_food_g (total 243)
+[21:25:39.995] [NOLA:client] NOLA TAKEN +item@397806,595565,11;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x19_fmj (total 244)
+[21:25:40.110] [NOLA:client] NOLA TAKEN +item@409175,594013,-337;BP_StaticItemContainer_C;SM_AKU (total 245)
+[21:25:40.110] [NOLA:client] NOLA TAKEN +lsc@326AFB0741C24C02C1126D8F15F242E0;A919Dx3,Bandagex1,Breadx1,GunViper_PPx1 (total 246)
+[21:25:40.110] [NOLA:client] NOLA TAKEN +ctake@326AFB0741C24C02C1126D8F15F242E0;h938898;A919Dx6,Bandagex1,Breadx1,GunViper_PPx1;is=GunViper_PP=d3ea78829~aGunViper_MagDefault~r3.t1c2~m3 (total 247)
+[21:25:40.110] [NOLA:client] NOLA TAKEN +lsc@ECE56C564E112CFA3818EEB28A23BC50;A012Dx1,A545Dx60,A918Ax21,A919Ax61,AntiRadx1,Bandagex3,CannedFoodx3,Energeticx2,GrenadeRGD5x1,Medkitx3 (total 248)
+[21:25:40.200] [NOLA:client] NOLA TAKEN +ctake@ECE56C564E112CFA3818EEB28A23BC50;h881533;A012Dx1,A545Dx60,A918Ax21,A919Ax61,AntiRadx1,Bandagex3,CannedFoodx3,Energeticx2,GrenadeRGD5x1,Medkitx3 (total 249)
+[21:25:40.200] [NOLA:client] NOLA TAKEN +lsl@ECE56C564E112CFA3818EEB28A23BC50;c;A012Ax12,A545Ax59,A545Dx60,A918Ax22,AntiRadx1,Bandagex2,CannedFoodx3,Energeticx2,GrenadeRGD5x1,Medkitx2 (total 250)
+[21:25:40.200] [NOLA:client] NOLA TAKEN +ctake@ECE56C564E112CFA3818EEB28A23BC50;c616065;A012Ax12,A545Ax59,A545Dx60,A918Ax22,AntiRadx1,Bandagex2,CannedFoodx3,Energeticx2,GrenadeRGD5x1,Medkitx2 (total 251)
+[21:25:40.200] [NOLA:client] NOLA TAKEN +lsc@119FDE5E48B3316D30FF749DDF2F97FF;A919Dx7,Bandagex2,Breadx1,Energeticx1,Vodkax1 (total 252)
+[21:25:40.313] [NOLA:client] NOLA TAKEN +item@419191,600276,777;BP_StaticItemContainer_C;SM_AKU (total 253)
+[21:25:40.313] [NOLA:client] NOLA TAKEN +item@418512,602498,733;BP_StaticItemContainer_C;SM_AKU (total 254)
+[21:25:40.313] [NOLA:client] NOLA TAKEN +item@418586,602578,735;BP_StaticItemContainer_C;SM_AKU (total 255)
+[21:25:40.313] [NOLA:client] NOLA TAKEN +lsc@1C603EBA468BA84ED8C65EA0199A92F1;A012Dx3,A919Dx6,Bandagex1,Medkitx1,Waterx1 (total 256)
+[21:25:40.405] [NOLA:client] NOLA TAKEN +item@428737,617287,1711;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x19_fmj (total 257)
+[21:25:40.405] [NOLA:client] NOLA TAKEN +item@428835,617273,1711;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x19_fmj (total 258)
+[21:25:40.405] [NOLA:client] NOLA TAKEN +item@428782,617255,1712;BP_StaticItemContainer_C;SM_cns_energy_drink (total 259)
+[21:25:40.405] [NOLA:client] NOLA TAKEN +item@428902,617265,1712;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 260)
+[21:25:40.493] [NOLA:client] NOLA TAKEN +item@428785,617270,1633;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 261)
+[21:25:40.493] [NOLA:client] NOLA TAKEN +item@428778,617254,1715;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 262)
+[21:25:40.493] [NOLA:client] NOLA TAKEN +item@428835,617273,1711;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x18_fmj (total 263)
+[21:25:40.493] [NOLA:client] NOLA TAKEN +item@428902,617264,1711;BP_StaticItemContainer_C;SM_cns_bread_01_d (total 264)
+[21:25:40.562] NOLA natwpnhid: NPC hidden, weapon mesh scaled to 0 ok=1 #1
+[21:25:40.562] NOLA natidxlive: indice velho: corpo local uid=3116 visto ha 0.9 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#400)
+[21:25:40.606] [NOLA:client] NOLA TAKEN +ctake@4E59E63048C86644BD8CC8901C516D9E;h810868;A919Dx6,Bandagex1,Waterx1 (total 265)
+[21:25:40.606] [NOLA:client] NOLA TAKEN +item@426437,617502,1664;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 266)
+[21:25:40.606] [NOLA:client] NOLA TAKEN +item@426995,616946,1641;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 267)
+[21:25:40.606] [NOLA:client] NOLA TAKEN +lsc@01DC66CE4590BE17D705388C957EC83F;A919Dx5,GrenadeRGD5x1,Medkitx2,Sausagex1,Vodkax1,Waterx1 (total 268)
+[21:25:40.696] [NOLA:client] NOLA TAKEN +item@425638,616439,1569;BP_StaticItemContainer_C;SM_AK74 (total 269)
+[21:25:40.696] [NOLA:client] NOLA TAKEN +item@425821,617723,1522;BP_StaticItemContainer_C;SM_vip (total 270)
+[21:25:40.696] [NOLA:client] NOLA TAKEN +item@408653,636337,350;BP_StaticItemContainer_C;SM_vip (total 271)
+[21:25:40.696] [NOLA:client] NOLA TAKEN +item@408570,635502,343;BP_StaticItemContainer_C;SM_vip (total 272)
+[21:25:40.809] [NOLA:client] NOLA TAKEN +lsc@6BA8A97E43FF3DBAE97BE6817BF6F3D6;A012Dx3,A918Dx7,A919Dx7,Energeticx1,Sausagex1,Vodkax1 (total 273)
+[21:25:40.809] [NOLA:client] NOLA TAKEN +ctake@6BA8A97E43FF3DBAE97BE6817BF6F3D6;h826084;A012Dx3,A918Dx7,A919Dx7,Energeticx1,Sausagex1,Vodkax1 (total 274)
+[21:25:40.809] [NOLA:client] NOLA TAKEN +lsc@0A993F4F479CB6E0E23AA296001512F1;A918Dx2,Bandagex1,CannedFoodx1,Vodkax1,Waterx1 (total 275)
+[21:25:40.809] [NOLA:client] NOLA TAKEN +ctake@0A993F4F479CB6E0E23AA296001512F1;h596146;A918Dx2,Bandagex1,CannedFoodx1,Vodkax1,Waterx1 (total 276)
+[21:25:40.809] [NOLA:client] NOLA itake: local C 326AFB0741C24C02C1126D8F15F242E0 A919D 6 -> true (16 nos na fila)
+[21:25:40.809] [NOLA:client] NOLA itake: local C 326AFB0741C24C02C1126D8F15F242E0 Bandage 1 -> true (17 nos na fila)
+[21:25:40.809] [NOLA:client] NOLA itake: local C 326AFB0741C24C02C1126D8F15F242E0 Bread 1 -> true (18 nos na fila)
+[21:25:40.809] [NOLA:client] NOLA itake: local C 326AFB0741C24C02C1126D8F15F242E0 GunViper_PP 1 -> true (19 nos na fila)
+[21:25:40.809] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@326AFB0741C24C02C1126D8F15F242E0;h938898;A919Dx6,Bandagex1,Breadx1,GunViper_PPx1;is=GunViper_PP=d3ea78829~aGunViper_MagDefault~r3.t1c2~m3
+[21:25:40.876] [NOLA:client] NOLA dobjgen: 40331,55090,52 nao encontrado neste PC
+[21:25:40.876] [NOLA:client] NOLA dobjgen: 40150,54968,48 nao encontrado neste PC
+[21:25:40.877] [NOLA:client] NOLA dobjgen: 40374,55057,59 nao encontrado neste PC
+[21:25:40.877] [NOLA:client] NOLA dobjgen: 40373,55070,54 nao encontrado neste PC
+[21:25:40.877] [NOLA:client] NOLA dobjgen: 40373,55071,54 nao encontrado neste PC
+[21:25:40.877] [NOLA:client] NOLA dobjgen: 39175,64933,85@1 nao encontrado neste PC
+[21:25:40.877] [NOLA:client] NOLA dobjgen: 39099,65438,70 nao encontrado neste PC
+[21:25:40.877] [NOLA:client] NOLA dobjgen: 39099,65441,76 nao encontrado neste PC
+[21:25:40.877] [NOLA:client] NOLA dobjgen: 39099,65443,70 nao encontrado neste PC
+[21:25:40.877] [NOLA:client] NOLA dobjgen: 38926,65554,74 nao encontrado neste PC
+[21:25:40.898] [NOLA:client] NOLA TAKEN +ctake@0A993F4F479CB6E0E23AA296001512F1;c271776;A918Dx2,Bandagex1,CannedFoodx1,Vodkax1,Waterx1 (total 277)
+[21:25:40.898] [NOLA:client] NOLA TAKEN +item@404370,631058,1716;BP_StaticItemContainer_C;SM_Toz (total 278)
+[21:25:40.898] [NOLA:client] NOLA TAKEN +item@404409,631053,1713;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 279)
+[21:25:40.898] [NOLA:client] NOLA TAKEN +item@404426,631074,1712;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 280)
+[21:25:41.010] [NOLA:client] NOLA TAKEN +item@400183,628066,293;BP_StaticItemContainer_C;SM_gre_rgd5 (total 281)
+[21:25:41.010] [NOLA:client] NOLA TAKEN +item@400225,628079,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 282)
+[21:25:41.010] [NOLA:client] NOLA TAKEN +item@400250,628088,292;BP_StaticItemContainer_C;SM_gre_rgd5 (total 283)
+[21:25:41.010] [NOLA:client] NOLA TAKEN +item@400246,628096,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 284)
+[21:25:41.010] [NOLA:client] NOLA lootshare: lista comum do corpo 326AFB0741C24C02C1126D8F15F242E0: A919Dx3,Bandagex1,Breadx1,GunViper_PPx1 (minha copia sera igualada)
+[21:25:41.010] [NOLA:client] NOLA lootshare: lista comum do corpo ECE56C564E112CFA3818EEB28A23BC50: A012Dx1,A545Dx60,A918Ax21,A919Ax61,AntiRadx1,Bandagex3,CannedFoodx3,Energeticx2,GrenadeRGD5x1,Medkitx3 (minha copia sera igualada)
+[21:25:41.010] [NOLA:client] NOLA lootshare: lista comum do corpo 119FDE5E48B3316D30FF749DDF2F97FF: A919Dx7,Bandagex2,Breadx1,Energeticx1,Vodkax1 (minha copia sera igualada)
+[21:25:41.010] [NOLA:client] NOLA lootshare: lista comum do corpo 1C603EBA468BA84ED8C65EA0199A92F1: A012Dx3,A919Dx6,Bandagex1,Medkitx1,Waterx1 (minha copia sera igualada)
+[21:25:41.010] [NOLA:client] NOLA lootshare: lista comum do corpo 01DC66CE4590BE17D705388C957EC83F: A919Dx5,GrenadeRGD5x1,Medkitx2,Sausagex1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:41.010] [NOLA:client] NOLA lootshare: lista comum do corpo 6BA8A97E43FF3DBAE97BE6817BF6F3D6: A012Dx3,A918Dx7,A919Dx7,Energeticx1,Sausagex1,Vodkax1 (minha copia sera igualada)
+[21:25:41.010] [NOLA:client] NOLA lootshare: lista comum do corpo 0A993F4F479CB6E0E23AA296001512F1: A918Dx2,Bandagex1,CannedFoodx1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:41.101] [NOLA:client] NOLA TAKEN +item@400233,628134,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 285)
+[21:25:41.101] [NOLA:client] NOLA TAKEN +item@400218,628140,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 286)
+[21:25:41.101] [NOLA:client] NOLA TAKEN +item@400191,628135,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 287)
+[21:25:41.101] [NOLA:client] NOLA TAKEN +item@400186,628119,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 288)
+[21:25:41.214] [NOLA:client] NOLA TAKEN +item@400166,628128,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 289)
+[21:25:41.214] [NOLA:client] NOLA TAKEN +item@400159,628101,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 290)
+[21:25:41.214] [NOLA:client] NOLA TAKEN +item@400182,628104,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 291)
+[21:25:41.214] [NOLA:client] NOLA TAKEN +item@400140,628095,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 292)
+[21:25:41.303] [NOLA:client] NOLA TAKEN +item@400151,628028,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 293)
+[21:25:41.303] [NOLA:client] NOLA TAKEN +item@400178,628030,291;BP_StaticItemContainer_C;SM_gre_rgd5 (total 294)
+[21:25:41.303] [NOLA:client] NOLA TAKEN +item@381846,636983,327;BP_StaticItemContainer_C;SM_cns_bread_01_d (total 295)
+[21:25:41.303] [NOLA:client] NOLA TAKEN +item@381810,637004,327;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 296)
+[21:25:41.392] [NOLA:client] NOLA TAKEN +item@382191,636967,299;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 297)
+[21:25:41.392] [NOLA:client] NOLA TAKEN +item@382185,636966,299;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 298)
+[21:25:41.392] [NOLA:client] NOLA TAKEN +item@381998,636993,301;BP_StaticItemContainer_C;SM_amm_bulletbox_01_545x39_fmj (total 299)
+[21:25:41.392] [NOLA:client] NOLA TAKEN +item@381998,636993,301;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 300)
+[21:25:41.510] [NOLA:client] NOLA TAKEN +item@369643,643614,279;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 301)
+[21:25:41.510] [NOLA:client] NOLA TAKEN +item@369538,643638,260;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x18_fmj (total 302)
+[21:25:41.510] [NOLA:client] NOLA TAKEN +item@369538,643636,260;BP_StaticItemContainer_C;SM_amm_bulletbox_01_545x39_fmj (total 303)
+[21:25:41.510] [NOLA:client] NOLA TAKEN +item@369596,643629,260;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 304)
+[21:25:41.513] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/electric/SM_ele_wall_lamp_02_c.SM_ele_wall_lamp_02_c
+[21:25:41.513] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_03.SM_gen_books_01_03
+[21:25:41.513] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_06.SM_gen_books_01_06
+[21:25:41.601] [NOLA:client] NOLA TAKEN +item@361804,644969,677;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 305)
+[21:25:41.601] [NOLA:client] NOLA TAKEN +item@361814,644997,676;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 306)
+[21:25:41.601] [NOLA:client] NOLA TAKEN +lsc@91D632284EAEDA16F6CD7098A676611F;A012Ax12,A545Ax65,A918Ax22,AntiRadx1,Bandagex3,CannedFoodx3,Energeticx1,GrenadeRGD5x2,GunUDP_HGx1,Medkitx3 (total 307)
+[21:25:41.601] [NOLA:client] NOLA TAKEN +ctake@91D632284EAEDA16F6CD7098A676611F;h6454;A012Ax12,A045Dx15,A545Ax65,A918Ax22,AntiRadx1,Bandagex3,CannedFoodx3,Energeticx1,GrenadeRGD5x2,GunUDP_HGx1,Medkitx3;is=GunUDP_HG=d3f800000~aGunUDP_MagDefault~r15.t1c3~m1 (total 308)
+[21:25:41.692] NOLA natidxlive: indice velho: corpo local uid=3116 visto ha 1.0 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#600)
+[21:25:41.716] [NOLA:client] NOLA TAKEN +item@390220,648548,740;BP_StaticItemContainer_C;SM_AKU (total 309)
+[21:25:41.716] [NOLA:client] NOLA TAKEN +item@390631,648881,737;BP_StaticItemContainer_C;SM_AKU (total 310)
+[21:25:41.716] [NOLA:client] NOLA TAKEN +item@392103,648734,1154;BP_StaticItemContainer_C;SM_AK74 (total 311)
+[21:25:41.716] [NOLA:client] NOLA TAKEN +item@392084,648686,1143;BP_StaticItemContainer_C;SM_AK74 (total 312)
+[21:25:41.721] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/dishes/SM_gen_mugs_metal_1_2.SM_gen_mugs_metal_1_2
+[21:25:41.721] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_02.SM_gen_books_01_02
+[21:25:41.805] [NOLA:client] NOLA TAKEN +item@392078,648717,1137;BP_StaticItemContainer_C;SM_AK74 (total 313)
+[21:25:41.805] [NOLA:client] NOLA TAKEN +item@390925,648623,751;BP_StaticItemContainer_C;SM_AKU (total 314)
+[21:25:41.805] [NOLA:client] NOLA TAKEN +item@390650,650805,699;BP_StaticItemContainer_C;SM_AK74 (total 315)
+[21:25:41.805] [NOLA:client] NOLA TAKEN +item@390587,650749,699;BP_StaticItemContainer_C;SM_AK74 (total 316)
+[21:25:41.820] [NOLA:client] NOLA choice: tabela b91choice-1: 1281 NPCs de escolha (1007 resolviveis), 185 usaveis, 617 gatilhos
+[21:25:41.821] [NOLA:client] NOLA clinert: NPC local escondido BP_AI_Human_C_2147453286 (BP_AI_Human_C) inerte: categoria=comum uid=1339 (IA presa no lugar, ataque cortado na fonte) #2
+[21:25:41.821] [NOLA:client] NOLA alife: 1 NPC(s) locais escondidos e sem colisao [BP_AI_Human_C] (vivos nao nossos agora=2, escondidos no total=2)
+[21:25:41.897] [NOLA:client] NOLA TAKEN +ctake@0E24DE10465C21FCCC0B5986C748E651;h336322;A918Dx2,Bandagex2,Sausagex1,Vodkax1,Waterx1 (total 317)
+[21:25:41.897] [NOLA:client] NOLA TAKEN +lsl@0E24DE10465C21FCCC0B5986C748E651;c;A918Dx10,A919Dx7,Breadx1,Energeticx1 (total 318)
+[21:25:41.897] [NOLA:client] NOLA TAKEN +ctake@0E24DE10465C21FCCC0B5986C748E651;c918882;A918Dx10,A919Dx7,Breadx1,Energeticx1 (total 319)
+[21:25:41.897] [NOLA:client] NOLA TAKEN +item@390599,653954,700;BP_StaticItemContainer_C;SM_AK74 (total 320)
+[21:25:41.967] NOLA wpnarm: copia uid=2568 arma_oculta | host_eq=2 eq_local=2 mao=GunAKU_PP quer=GunAKU_PP | comp=000001B6A8D47090 cache=0000000000000000 gate=000001B6A8D47090 anim_malha=000001B6A8D47090 anim_tem_arma=1 oculta=1 visivel=0 dono_estado=-1 montagem=-
+[21:25:41.967] NOLA natwpnhid: NPC hidden, weapon mesh scaled to 0 ok=1 #2
+[21:25:41.968] NOLA natnpc: copia de host uid=1339 (_2147130848) ADOTADA (mesma uid): BP_AI_Human_C_2147453286 uid_local=1339 meia_altura=88 gatilho_off=0 imortal=ok
+[21:25:41.987] [NOLA:client] NOLA dobjgen: 38931,65557,74 nao encontrado neste PC
+[21:25:41.988] [NOLA:client] NOLA dobjgen: 38960,65540,91 nao encontrado neste PC
+[21:25:41.988] [NOLA:client] NOLA dobjgen: 39045,65495,70 nao encontrado neste PC
+[21:25:41.988] [NOLA:client] NOLA dobjgen: 38996,65544,134 nao encontrado neste PC
+[21:25:41.988] [NOLA:client] NOLA dobjgen: 39097,65532,70 nao encontrado neste PC
+[21:25:41.988] [NOLA:client] NOLA dobjgen: 38999,65554,74 nao encontrado neste PC
+[21:25:41.988] [NOLA:client] NOLA dobjgen: 38914,65539,81 nao encontrado neste PC
+[21:25:41.989] [NOLA:client] NOLA dobjgen: 38914,65544,91 nao encontrado neste PC
+[21:25:41.989] [NOLA:client] NOLA dobjgen: 38959,65530,89 nao encontrado neste PC
+[21:25:41.989] [NOLA:client] NOLA dobjgen: 38959,65531,75 nao encontrado neste PC
+[21:25:42.011] [NOLA:client] NOLA TAKEN +item@391788,653133,703;BP_StaticItemContainer_C;SM_AKU (total 321)
+[21:25:42.011] [NOLA:client] NOLA TAKEN +item@390699,653337,707;BP_StaticItemContainer_C;SM_AKU (total 322)
+[21:25:42.011] [NOLA:client] NOLA TAKEN +item@390843,655348,798;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 323)
+[21:25:42.011] [NOLA:client] NOLA TAKEN +item@390170,656379,836;BP_StaticItemContainer_C;SM_cns_injector_antirad_wrap (total 324)
+[21:25:42.011] [NOLA:client] NOLA lootshare: lista comum do corpo 91D632284EAEDA16F6CD7098A676611F: A012Ax12,A545Ax65,A918Ax22,AntiRadx1,Bandagex3,CannedFoodx3,Energeticx1,GrenadeRGD5x2,GunUDP_HGx1,Medkitx3 (minha copia sera igualada)
+[21:25:42.013] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/dishes/SM_gen_mugs_metal_1_2.SM_gen_mugs_metal_1_2
+[21:25:42.013] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_09.SM_gen_books_01_09
+[21:25:42.015] NOLA natcover: cb=000001B6B7970040 vt_rva=0x8e76b60 backlink_ok=1
+[21:25:42.015] NOLA natnpc: troca de arma da copia host uid=1339 eq=0 copia_eq=2 via=ChangeMainHandWeapon nateqsync=1 x=390324 y=655093 z=808
+[21:25:42.100] [NOLA:client] NOLA itake: fila vazia
+[21:25:42.100] [NOLA:client] NOLA TAKEN +item@389316,655564,736;BP_StaticItemContainer_C;SM_cns_bread_01_d (total 325)
+[21:25:42.101] [NOLA:client] NOLA TAKEN +item@389258,655535,736;BP_StaticItemContainer_C;SM_cns_canned_food_g (total 326)
+[21:25:42.101] [NOLA:client] NOLA TAKEN +item@389258,655535,736;BP_StaticItemContainer_C;SM_cns_bread_01_d (total 327)
+[21:25:42.101] [NOLA:client] NOLA TAKEN +item@388280,655325,799;BP_StaticItemContainer_C;SM_cns_water_c (total 328)
+[21:25:42.214] [NOLA:client] NOLA TAKEN +item@388601,655937,830;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 329)
+[21:25:42.214] [NOLA:client] NOLA TAKEN +item@389297,656379,787;BP_StaticItemContainer_C;SM_cns_injector_antirad_wrap (total 330)
+[21:25:42.214] [NOLA:client] NOLA TAKEN +item@389297,656404,787;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 331)
+[21:25:42.214] [NOLA:client] NOLA TAKEN +item@388630,656403,747;BP_StaticItemContainer_C;SM_AK74 (total 332)
+[21:25:42.221] [NOLA:client] NOLA solo: qmuteact missoes liberadas depois da carga: lote 300-450 de 5310 nos SetDialog em 2.8 ms
+[21:25:42.305] [NOLA:client] NOLA TAKEN +item@391554,656245,715;BP_StaticItemContainer_C;SM_AK74 (total 333)
+[21:25:42.305] [NOLA:client] NOLA TAKEN +item@391031,655937,709;BP_StaticItemContainer_C;SM_AK74 (total 334)
+[21:25:42.305] [NOLA:client] NOLA TAKEN +item@390716,656324,704;BP_StaticItemContainer_C;SM_AKU (total 335)
+[21:25:42.305] [NOLA:client] NOLA TAKEN +item@391084,655886,718;BP_StaticItemContainer_C;SM_AK74 (total 336)
+[21:25:42.308] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/SM_gen_buckets_1_1.SM_gen_buckets_1_1
+[21:25:42.313] [NOLA:client] NOLA solo: qmuteact missoes liberadas depois da carga: lote 450-600 de 5310 nos SetDialog em 2.8 ms
+[21:25:42.329] NOLA natnpc: corpo da copia perdido host uid=2233 (_2147131198) how=2 ponteiro_nulo uid_local=653 XDestroyModel perdas=0 idade=3.66 s ultima_pos=391240,636016,453 host=391240,636026,364 dz=1 dist_jogador=10140 fora_do_raio (nao conta; refeita quando o jogador voltar)
+[21:25:42.395] [NOLA:client] NOLA TAKEN +item@391128,656261,713;BP_StaticItemContainer_C;SM_AKU (total 337)
+[21:25:42.395] [NOLA:client] NOLA TAKEN +item@390373,656915,701;BP_StaticItemContainer_C;SM_AK74 (total 338)
+[21:25:42.395] [NOLA:client] NOLA TAKEN +item@387968,656736,700;BP_StaticItemContainer_C;SM_AKU (total 339)
+[21:25:42.395] [NOLA:client] NOLA TAKEN +item@388551,656387,738;BP_StaticItemContainer_C;SM_AK74 (total 340)
+[21:25:42.401] [NOLA:client] NOLA solo: qmuteact missoes liberadas depois da carga: lote 600-750 de 5310 nos SetDialog em 2.6 ms
+[21:25:42.510] [NOLA:client] NOLA TAKEN +item@388962,656256,1116;BP_StaticItemContainer_C;SM_cns_water_c (total 341)
+[21:25:42.510] [NOLA:client] NOLA TAKEN +item@388970,656275,1121;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 342)
+[21:25:42.510] [NOLA:client] NOLA TAKEN +item@389999,655302,1137;BP_StaticItemContainer_C;SM_gre_rgd5 (total 343)
+[21:25:42.510] [NOLA:client] NOLA TAKEN +item@390015,655304,1137;BP_StaticItemContainer_C;SM_gre_rgd5 (total 344)
+[21:25:42.517] [NOLA:client] NOLA solo: qmuteact missoes liberadas depois da carga: lote 750-900 de 5310 nos SetDialog em 3.0 ms
+[21:25:42.555] [NOLA:client] NOLA pupanim: mao principal tipo 0
+[21:25:42.555] [NOLA:client] NOLA pupanim: arma guardada (H) sim, mostra abaixada zona=3
+[21:25:42.602] [NOLA:client] NOLA TAKEN +item@390006,655345,1138;BP_StaticItemContainer_C;SM_M16 (total 345)
+[21:25:42.602] [NOLA:client] NOLA TAKEN +item@389965,655447,1336;BP_StaticItemContainer_C;SM_cns_bread_01_d (total 346)
+[21:25:42.602] [NOLA:client] NOLA TAKEN +item@389970,655462,1336;BP_StaticItemContainer_C;SM_cns_water_c (total 347)
+[21:25:42.602] [NOLA:client] NOLA TAKEN +lsc@ADBAA4944DFE6BB95EDCF5A196C2190A;A012Ax11,A918Ax21,A919Ax63,AntiRadx1,Bandagex2,CannedFoodx1,Energeticx1,GrenadeRGD5x2,Medkitx3,MoneyCommonx1 (total 348)
+[21:25:42.602] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/items/interactive/SM_int_woodbox_01_d.SM_int_woodbox_01_d
+[21:25:42.606] [NOLA:client] NOLA solo: qmuteact missoes liberadas depois da carga: lote 900-1050 de 5310 nos SetDialog em 2.7 ms
+[21:25:42.715] [NOLA:client] NOLA stash: copia igualada a caixa do host: +A545Dx62.+Newbee_Neutral_Armorx1 (postos 63, tirados 0, nao tirados 0)
+[21:25:42.715] [NOLA:client] NOLA TAKEN +ctake@ADBAA4944DFE6BB95EDCF5A196C2190A;c747174;A012Ax10,A012Dx1,A545Ax64,A918Ax21,AntiRadx1,Bandagex4,CannedFoodx1,Energeticx2,GrenadeRGD5x2,Medkitx2 (total 349)
+[21:25:42.715] [NOLA:client] NOLA TAKEN +item@393046,654693,752;BP_StaticItemContainer_C;SM_cns_beer_c (total 350)
+[21:25:42.715] [NOLA:client] NOLA TAKEN +item@393104,654418,808;BP_StaticItemContainer_C;SM_cns_water_c (total 351)
+[21:25:42.715] [NOLA:client] NOLA TAKEN +item@393143,654427,760;BP_StaticItemContainer_C;SM_cns_beer_c (total 352)
+[21:25:42.722] [NOLA:client] NOLA cloot: marca de saque de BP_AI_Flesh_C_2147134132 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=-
+[21:25:42.722] [NOLA:client] NOLA cloot: corpo local de BP_AI_Flesh_C_2147134132 (BP_AI_Flesh_C_2147455077) esvaziado como no host (lista vazia do host)
+[21:25:42.804] [NOLA:client] NOLA itake: fila vazia
+[21:25:42.805] [NOLA:client] NOLA TAKEN +item@398578,632345,309;BP_StaticItemContainer_C;SM_Obrez (total 353)
+[21:25:42.805] [NOLA:client] NOLA TAKEN +item@397770,633255,258;BP_StaticItemContainer_C;SM_Obrez (total 354)
+[21:25:42.805] [NOLA:client] NOLA TAKEN +item@397587,633473,246;BP_StaticItemContainer_C;SM_Obrez (total 355)
+[21:25:42.805] [NOLA:client] NOLA TAKEN +item@391442,649246,777;BP_StaticItemContainer_C;SM_AKU (total 356)
+[21:25:42.812] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_08.SM_gen_books_01_08
+[21:25:42.813] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_06.SM_gen_books_01_06
+[21:25:42.813] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_02.SM_gen_books_01_02
+[21:25:42.894] [NOLA:client] NOLA TAKEN +item@342534,649932,926;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 357)
+[21:25:42.894] [NOLA:client] NOLA TAKEN +item@342653,648718,861;BP_StaticItemContainer_C;SM_cns_canned_food_g (total 358)
+[21:25:42.894] [NOLA:client] NOLA TAKEN +item@343910,645973,646;BP_StaticItemContainer_C;SM_AKU (total 359)
+[21:25:42.894] [NOLA:client] NOLA TAKEN +qg@g3439,6460,6;BasePDA_Military;1;1;h.1 (total 360)
+[21:25:42.899] [NOLA:client] NOLA solo: qmuteact missoes liberadas depois da carga: lote 1050-1200 de 5310 nos SetDialog em 2.6 ms
+[21:25:42.961] NOLA natidxlive: indice velho: corpo local uid=3116 visto ha 0.2 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#800)
+[21:25:43.008] [NOLA:client] NOLA TAKEN +lsc@C51C18C3488168EDE5828F83DBCC6206;A545Dx30,Bandagex1,Medkitx1 (total 361)
+[21:25:43.008] [NOLA:client] NOLA TAKEN +ctake@C51C18C3488168EDE5828F83DBCC6206;h35488;A545Dx30,Bandagex1,Medkitx1 (total 362)
+[21:25:43.008] [NOLA:client] NOLA TAKEN +item@354793,633937,205;BP_StaticItemContainer_C;SM_AK74 (total 363)
+[21:25:43.008] [NOLA:client] NOLA TAKEN +item@354737,633877,284;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 364)
+[21:25:43.008] [NOLA:client] NOLA itake: local C C51C18C3488168EDE5828F83DBCC6206 A545D 30 -> true (30 nos na fila)
+[21:25:43.008] [NOLA:client] NOLA itake: local C C51C18C3488168EDE5828F83DBCC6206 Bandage 1 -> true (31 nos na fila)
+[21:25:43.008] [NOLA:client] NOLA itake: local C C51C18C3488168EDE5828F83DBCC6206 Medkit 1 -> true (32 nos na fila)
+[21:25:43.008] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@C51C18C3488168EDE5828F83DBCC6206;h35488;A545Dx30,Bandagex1,Medkitx1
+[21:25:43.013] [NOLA:client] NOLA solo: qmuteact missoes liberadas depois da carga: lote 1200-1350 de 5310 nos SetDialog em 2.6 ms
+[21:25:43.096] [NOLA:client] NOLA TAKEN +item@360264,632920,450;BP_StaticItemContainer_C;SM_dev_Binocular_01 (total 365)
+[21:25:43.096] [NOLA:client] NOLA TAKEN +item@360284,632895,443;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 366)
+[21:25:43.096] [NOLA:client] NOLA TAKEN +item@360294,632885,443;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 367)
+[21:25:43.096] [NOLA:client] NOLA TAKEN +lsl@D35CEA6B61A9D6FE;c;A545Dx30 (total 368)
+[21:25:43.096] [NOLA:client] NOLA lootshare: lista comum do corpo ADBAA4944DFE6BB95EDCF5A196C2190A: A012Ax11,A918Ax21,A919Ax63,AntiRadx1,Bandagex2,CannedFoodx1,Energeticx1,GrenadeRGD5x2,Medkitx3,MoneyCommonx1 (minha copia sera igualada)
+[21:25:43.096] [NOLA:client] NOLA lootshare: lista comum do corpo C51C18C3488168EDE5828F83DBCC6206: A545Dx30,Bandagex1,Medkitx1 (minha copia sera igualada)
+[21:25:43.097] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_04.SM_gen_books_01_04
+[21:25:43.097] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_04.SM_gen_books_01_04
+[21:25:43.097] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_09.SM_gen_books_01_09
+[21:25:43.097] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_04.SM_gen_books_01_04
+[21:25:43.097] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_04.SM_gen_books_01_04
+[21:25:43.097] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_08.SM_gen_books_01_08
+[21:25:43.097] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_03.SM_gen_books_01_03
+[21:25:43.097] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_07.SM_gen_books_01_07
+[21:25:43.209] [NOLA:client] NOLA TAKEN +lsc@79E147E1411AB60C018BB79CCC1BB2B1;A556Dx40,EcoMedkitx2 (total 369)
+[21:25:43.209] [NOLA:client] NOLA TAKEN +ctake@79E147E1411AB60C018BB79CCC1BB2B1;h474826;A556Dx40,EcoMedkitx2 (total 370)
+[21:25:43.209] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147424893;NegodaPDA;1;1;h.1 (total 371)
+[21:25:43.209] [NOLA:client] NOLA TAKEN +item@366508,627912,210;BP_StaticItemContainer_C;SM_cns_healthbox_01 (total 372)
+[21:25:43.301] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147424858;EchoE01;1;1;h.1 (total 373)
+[21:25:43.301] [NOLA:client] NOLA TAKEN +lsc@CAD9228442148BF3D4B583861871B420;A545Dx60,Bandagex2,Medkitx3,Waterx1 (total 374)
+[21:25:43.301] [NOLA:client] NOLA TAKEN +ctake@CAD9228442148BF3D4B583861871B420;h47656;A545Dx60,Bandagex2,Medkitx3,Waterx1 (total 375)
+[21:25:43.301] [NOLA:client] NOLA TAKEN +ctake@CAD9228442148BF3D4B583861871B420;c69203;A545Dx8,Bandagex2,GunAK74_STx1,Medkitx3,Waterx1;is=GunAK74_ST=d3f608cae~aAK74_DefaultMuz.GunAK74_MagDefault~r7.t1c4~m3 (total 376)
+[21:25:43.414] [NOLA:client] NOLA TAKEN +item@376184,616632,123;BP_StaticItemContainer_C;SM_vip (total 377)
+[21:25:43.463] [NOLA:client] NOLA TAKEN +item@376199,616674,124;BP_StaticItemContainer_C;SM_vip (total 378)
+[21:25:43.463] [NOLA:client] NOLA TAKEN +item@379296,617414,143;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x18_fmj (total 379)
+[21:25:43.463] [NOLA:client] NOLA TAKEN +item@379274,617363,144;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x19_fmj (total 380)
+[21:25:43.499] [NOLA:client] NOLA TAKEN +item@379300,617412,143;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 381)
+[21:25:43.499] [NOLA:client] NOLA TAKEN +item@379539,617077,147;BP_StaticItemContainer_C;SM_cns_canned_food_g (total 382)
+[21:25:43.499] [NOLA:client] NOLA TAKEN +lsl@8C688E964BC2FA44A27FD3B3D0319B56;c;A919Dx7,GrenadeRGD5x1,Medkitx1,Sausagex1,Vodkax1,Waterx1 (total 383)
+[21:25:43.499] [NOLA:client] NOLA TAKEN +ctake@8C688E964BC2FA44A27FD3B3D0319B56;c918734;A919Dx7,GrenadeRGD5x1,Medkitx1,Sausagex1,Vodkax1,Waterx1 (total 384)
+[21:25:43.596] [NOLA:client] NOLA TAKEN +item@360462,589732,776;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x18_fmj (total 385)
+[21:25:43.596] [NOLA:client] NOLA TAKEN +item@360454,589720,776;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x18_fmj (total 386)
+[21:25:43.596] [NOLA:client] NOLA TAKEN +item@360432,589700,776;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 387)
+[21:25:43.596] [NOLA:client] NOLA TAKEN +lsc@1C2FD1C141D6DA11E518758CC1CD36AE;A012Dx2,A919Dx7,Bandagex2,Breadx1,Medkitx1,Waterx1 (total 388)
+[21:25:43.710] [NOLA:client] NOLA TAKEN +item@360355,589802,759;BP_StaticItemContainer_C;SM_fol_sta_09 (total 389)
+[21:25:43.710] [NOLA:client] NOLA TAKEN +item@360322,589763,748;BP_StaticItemContainer_C;SM_dev_detector_echo (total 390)
+[21:25:43.710] [NOLA:client] NOLA TAKEN +item@360374,589799,752;BP_StaticItemContainer_C;SM_fol_sta_09 (total 391)
+[21:25:43.710] [NOLA:client] NOLA TAKEN +item@360375,589800,748;BP_StaticItemContainer_C;SM_dev_detector_echo (total 392)
+[21:25:43.803] [NOLA:client] NOLA TAKEN +cput@1C2FD1C141D6DA11E518758CC1CD36AE;h875042;A545Dx28 (total 393)
+[21:25:43.803] [NOLA:client] NOLA TAKEN +item@360255,589974,746;BP_StaticItemContainer_C;SM_dev_Binocular_01 (total 394)
+[21:25:43.803] [NOLA:client] NOLA TAKEN +ctake@1C2FD1C141D6DA11E518758CC1CD36AE;h936061;A012Dx20,A545Dx241,A556Dx102,A918Dx150,A919Dx32,AntiRadx4,ArmyMedkitx2,Bandagex12,BloodsuckerLootx1,Breadx1,CannedFoodx3,EcoMedkitx4,Energeticx2,GrenadeRGD5x2,Medkitx16,Sausagex2,Vodkax3,Waterx7 (total 395)
+[21:25:43.803] [NOLA:client] NOLA TAKEN +item@360309,589775,744;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 396)
+[21:25:43.824] [NOLA:client] NOLA iogap 10 s: io=367 io_gap_max=168 ms sem_pawn=0 lidos_novos=366
+[21:25:43.848] NOLA natnpc: troca de arma imediata host uid=2475 eq=2 x=390809 y=653145 z=788
+[21:25:43.848] NOLA natnpc: troca de arma da copia host uid=2475 eq=2 copia_eq=0 via=wpn_apply nateqsync=1 x=390809 y=653145 z=788
+[21:25:43.892] [NOLA:client] NOLA TAKEN +item@360361,589872,750;BP_StaticItemContainer_C;SM_AK74 (total 397)
+[21:25:43.892] [NOLA:client] NOLA TAKEN +item@360750,589470,744;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 398)
+[21:25:43.892] [NOLA:client] NOLA TAKEN +lsc@59FDC1CD4D0D094270C695A18D84373A;A918Dx2,Bandagex4,Energeticx1,Medkitx2,Vodkax1 (total 399)
+[21:25:43.892] [NOLA:client] NOLA TAKEN +ctake@59FDC1CD4D0D094270C695A18D84373A;h303828;A918Dx2,Bandagex4,Energeticx1,Medkitx2,Vodkax1 (total 400)
+[21:25:43.984] NOLA wpnsid 10 s: natwpnsid=1 estado=on | host: lidos=0 trocas=0 enviados=0 falha_leitura=0 npcs=0 | cliente: recebidos=12 tentativas=2 criados=1 criar_falhou=0 equipado_ok=1 falhou=0 pulado=5 fora_thread=0 desistiu=0 copias=5
+[21:25:43.984] NOLA wpnarm 10 s: natwpnarm=1 checados=7 ok=0 sem_arma_no_jogo=5 malha_velha_no_anim=0 anim_sem_arma=0 arma_oculta=2 sem_anim=0
+[21:25:44.010] [NOLA:client] NOLA TAKEN +item@364760,582965,721;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 401)
+[21:25:44.010] [NOLA:client] NOLA TAKEN +item@364759,582968,767;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 402)
+[21:25:44.010] [NOLA:client] NOLA TAKEN +item@364752,582974,767;BP_StaticItemContainer_C;SM_amm_bulletbox_01_9x18_fmj (total 403)
+[21:25:44.010] [NOLA:client] NOLA TAKEN +item@366915,578572,1178;BP_StaticItemContainer_C;SM_Obrez (total 404)
+[21:25:44.010] [NOLA:client] NOLA itake: local C CAD9228442148BF3D4B583861871B420 A545D 60 -> true (82 nos na fila)
+[21:25:44.010] [NOLA:client] NOLA itake: local C CAD9228442148BF3D4B583861871B420 Bandage 2 -> true (84 nos na fila)
+[21:25:44.010] [NOLA:client] NOLA itake: local C CAD9228442148BF3D4B583861871B420 Medkit 3 -> true (87 nos na fila)
+[21:25:44.010] [NOLA:client] NOLA itake: local C CAD9228442148BF3D4B583861871B420 Water 1 -> true (88 nos na fila)
+[21:25:44.010] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@CAD9228442148BF3D4B583861871B420;h47656;A545Dx60,Bandagex2,Medkitx3,Waterx1
+[21:25:44.010] [NOLA:client] NOLA itake: local C CAD9228442148BF3D4B583861871B420 A545D 8 -> true (96 nos na fila)
+[21:25:44.010] [NOLA:client] NOLA itake: local C CAD9228442148BF3D4B583861871B420 Bandage 2 -> true (98 nos na fila)
+[21:25:44.010] [NOLA:client] NOLA itake: local C CAD9228442148BF3D4B583861871B420 GunAK74_ST 1 -> true (99 nos na fila)
+[21:25:44.010] [NOLA:client] NOLA itake: local C CAD9228442148BF3D4B583861871B420 Medkit 3 -> true (102 nos na fila)
+[21:25:44.010] [NOLA:client] NOLA itake: local C CAD9228442148BF3D4B583861871B420 Water 1 -> true (103 nos na fila)
+[21:25:44.010] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@CAD9228442148BF3D4B583861871B420;c69203;A545Dx8,Bandagex2,GunAK74_STx1,Medkitx3,Waterx1;is=GunAK74_ST=d3f608cae~aAK74_DefaultMuz.GunAK74_MagDefault~r7.t1c4~m3
+[21:25:44.103] [NOLA:client] NOLA TAKEN +lsc@EEAF707944D17459A40874BBBBE01B9B;A919Dx22,Bandagex1,Energeticx1,Medkitx2,Vodkax1 (total 405)
+[21:25:44.103] [NOLA:client] NOLA TAKEN +ctake@EEAF707944D17459A40874BBBBE01B9B;h704400;A919Dx22,Bandagex1,Energeticx1,Medkitx2,Vodkax1 (total 406)
+[21:25:44.103] [NOLA:client] NOLA TAKEN +lsc@23877BF44769EC66079608829A91E441;A918Dx2,Sausagex1,Vodkax1,Waterx1 (total 407)
+[21:25:44.103] [NOLA:client] NOLA TAKEN +ctake@23877BF44769EC66079608829A91E441;h249420;A918Dx2,Sausagex1,Vodkax1,Waterx1 (total 408)
+[21:25:44.103] [NOLA:client] NOLA lootshare: lista comum do corpo 79E147E1411AB60C018BB79CCC1BB2B1: A556Dx40,EcoMedkitx2 (minha copia sera igualada)
+[21:25:44.103] [NOLA:client] NOLA lootshare: lista comum do corpo CAD9228442148BF3D4B583861871B420: A545Dx60,Bandagex2,Medkitx3,Waterx1 (minha copia sera igualada)
+[21:25:44.103] [NOLA:client] NOLA lootshare: lista comum do corpo 1C2FD1C141D6DA11E518758CC1CD36AE: A012Dx2,A919Dx7,Bandagex2,Breadx1,Medkitx1,Waterx1 (minha copia sera igualada)
+[21:25:44.103] [NOLA:client] NOLA lootshare: lista comum do corpo 59FDC1CD4D0D094270C695A18D84373A: A918Dx2,Bandagex4,Energeticx1,Medkitx2,Vodkax1 (minha copia sera igualada)
+[21:25:44.103] [NOLA:client] NOLA lootshare: lista comum do corpo EEAF707944D17459A40874BBBBE01B9B: A919Dx22,Bandagex1,Energeticx1,Medkitx2,Vodkax1 (minha copia sera igualada)
+[21:25:44.103] [NOLA:client] NOLA lootshare: lista comum do corpo 23877BF44769EC66079608829A91E441: A918Dx2,Sausagex1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:44.196] [NOLA:client] NOLA TAKEN +ctake@8EF948214610D6A84BB5F297569BFF20;h824982;A919Dx5,Breadx1,Waterx1 (total 409)
+[21:25:44.196] [NOLA:client] NOLA TAKEN +item@361452,574752,208;BP_StaticItemContainer_C;SM_vip (total 410)
+[21:25:44.196] [NOLA:client] NOLA TAKEN +item@361231,574062,204;BP_StaticItemContainer_C;SM_Obrez (total 411)
+[21:25:44.196] [NOLA:client] NOLA TAKEN +item@361244,574721,194;BP_StaticItemContainer_C;SM_vip (total 412)
+[21:25:44.199] NOLA natidxlive: indice velho: corpo local uid=3116 visto ha 0.4 s nao e mais um objeto vivo (destruido/coletado desde a ultima varredura) -> ignorado sem ler o ponteiro (#1000)
+[21:25:44.311] [NOLA:client] NOLA TAKEN +item@361237,573069,88;BP_StaticItemContainer_C;SM_vip (total 413)
+[21:25:44.311] [NOLA:client] NOLA TAKEN +item@359564,574004,194;BP_StaticItemContainer_C;SM_vip (total 414)
+[21:25:44.311] [NOLA:client] NOLA TAKEN +lsc@47ED900C400F3D651EA30EBBD5B58EA6;A919Dx6,Sausagex1,Waterx1 (total 415)
+[21:25:44.311] [NOLA:client] NOLA TAKEN +ctake@47ED900C400F3D651EA30EBBD5B58EA6;h933577;A919Dx6,Sausagex1,Waterx1 (total 416)
+[21:25:44.316] NOLA natnpc: troca de arma imediata host uid=1339 eq=2 x=390324 y=655093 z=808
+[21:25:44.316] NOLA wpnarm: copia uid=1339 sem_arma_no_jogo | host_eq=2 eq_local=0 mao=- quer=GunAKU_PP | comp=0000000000000000 cache=0000000000000000 gate=0000000000000000 anim_malha=0000000000000000 anim_tem_arma=0 oculta=0 visivel=1 dono_estado=-1 montagem=-
+[21:25:44.316] NOLA natnpc: troca de arma da copia host uid=1339 eq=2 copia_eq=0 via=wpn_apply nateqsync=1 x=390324 y=655093 z=808
+[21:25:44.403] [NOLA:client] NOLA TAKEN +item@382386,570719,1585;BP_StaticItemContainer_C;SM_vip (total 417)
+[21:25:44.403] [NOLA:client] NOLA TAKEN +item@382296,570492,1583;BP_StaticItemContainer_C;SM_Obrez (total 418)
+[21:25:44.403] [NOLA:client] NOLA TAKEN +item@382277,570457,1583;BP_StaticItemContainer_C;SM_Obrez (total 419)
+[21:25:44.403] [NOLA:client] NOLA TAKEN +item@382960,570239,1591;BP_StaticItemContainer_C;SM_AKU (total 420)
+[21:25:44.495] [NOLA:client] NOLA TAKEN +item@383078,570261,1592;BP_StaticItemContainer_C;SM_AKU (total 421)
+[21:25:44.495] [NOLA:client] NOLA TAKEN +item@383054,569907,1902;BP_StaticItemContainer_C;SM_Obrez (total 422)
+[21:25:44.495] [NOLA:client] NOLA TAKEN +qg@bBP_AI_Human_C_2147228387;sid_items_E02_SQ01_BanditPDA;1;1;h.1 (total 423)
+[21:25:44.495] [NOLA:client] NOLA TAKEN +item@383047,570226,1914;BP_StaticItemContainer_C;SM_Obrez (total 424)
+[21:25:44.611] [NOLA:client] NOLA TAKEN +item@383060,571342,1963;BP_StaticItemContainer_C;SM_cns_energy_drink (total 425)
+[21:25:44.611] [NOLA:client] NOLA TAKEN +item@383082,571338,1959;BP_StaticItemContainer_C;SM_cns_canned_food_g (total 426)
+[21:25:44.611] [NOLA:client] NOLA TAKEN +item@383092,571330,1959;BP_StaticItemContainer_C;SM_cns_canned_food_g (total 427)
+[21:25:44.612] [NOLA:client] NOLA TAKEN +lsc@9B388D9C4782AA6D733A3BB4877769B8;A012Ax8,A545Dx10,A918Ax22,A919Ax60,AntiRadx1,Bandagex2,CannedFoodx3,Energeticx1,GrenadeRGD5x2,Medkitx2,RU_Silen_1x1 (total 428)
+[21:25:44.702] [NOLA:client] NOLA TAKEN +ctake@0DFDA60844439783EFBCFCB82C7743D4;h40996;A012Dx3,A919Dx5,Bandagex2,Medkitx1,Sausagex1,Waterx1 (total 429)
+[21:25:44.702] [NOLA:client] NOLA TAKEN +item@386796,571157,1409;BP_StaticItemContainer_C;SM_cns_healthbox_03 (total 430)
+[21:25:44.702] [NOLA:client] NOLA TAKEN +lsc@D188B03043F373D6233962BB2343FC40;A918Dx6,A919Dx6,Breadx1,Medkitx1,Vodkax1,Waterx1 (total 431)
+[21:25:44.702] [NOLA:client] NOLA TAKEN +ctake@D188B03043F373D6233962BB2343FC40;h516850;A918Dx6,A919Dx6,Breadx1,Medkitx1,Vodkax1,Waterx1 (total 432)
+[21:25:44.796] [NOLA:client] NOLA TAKEN +item@393704,573443,1208;BP_StaticItemContainer_C;SM_Obrez (total 433)
+[21:25:44.796] [NOLA:client] NOLA TAKEN +item@396872,571393,902;BP_StaticItemContainer_C;SM_vip (total 434)
+[21:25:44.796] [NOLA:client] NOLA TAKEN +item@397154,569828,1041;BP_StaticItemContainer_C;SM_vip (total 435)
+[21:25:44.797] [NOLA:client] NOLA TAKEN +item@397191,570058,1026;BP_StaticItemContainer_C;SM_vip (total 436)
+[21:25:44.915] [NOLA:client] NOLA TAKEN +item@386084,558492,1802;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 437)
+[21:25:44.915] [NOLA:client] NOLA TAKEN +lsc@05CC06EB4417FA4E4AA976ABD4387054;A012Dx2,A918Dx2,Bandagex1,Vodkax1,Waterx1 (total 438)
+[21:25:44.915] [NOLA:client] NOLA TAKEN +ctake@05CC06EB4417FA4E4AA976ABD4387054;h752789;A012Dx2,A918Dx2,Bandagex1,Vodkax1,Waterx1 (total 439)
+[21:25:44.915] [NOLA:client] NOLA TAKEN +item@386092,558999,2011;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 440)
+[21:25:45.009] [NOLA:client] NOLA TAKEN +ctake@E2057E3D42E7ADABEC7EDAB2BBDC1603;h774353;A918Dx2,A919Dx1,GunPM_HGx1,GunViper_PPx1;is=GunPM_HG=d3e9768ab~aGunPM_MagDefault.GunPM_Screw~r0.t1c1~m1,GunViper_PP=d3e8ef6c0~aGunViper_MagDefault~r1.t1c2~m3 (total 441)
+[21:25:45.009] [NOLA:client] NOLA TAKEN +lsc@2050CB3B4844A80A9404ACBC69DBD4F4;A012Ax9,A545Ax62,A918Ax23,AntiRadx1,Bandagex2,CannedFoodx3,Energeticx2,GrenadeRGD5x1,Medkitx2 (total 442)
+[21:25:45.009] [NOLA:client] NOLA TAKEN +ctake@2050CB3B4844A80A9404ACBC69DBD4F4;h173051;A012Ax9,A545Ax62,A918Ax23,AntiRadx1,Bandagex2,CannedFoodx3,Energeticx2,GrenadeRGD5x1,Medkitx2 (total 443)
+[21:25:45.009] [NOLA:client] NOLA TAKEN +item@404138,548043,576;BP_StaticItemContainer_C;SM_dev_pda (total 444)
+[21:25:45.010] [NOLA:client] NOLA itake: local C E2057E3D42E7ADABEC7EDAB2BBDC1603 A918D 2 -> true (95 nos na fila)
+[21:25:45.010] [NOLA:client] NOLA itake: local C E2057E3D42E7ADABEC7EDAB2BBDC1603 A919D 1 -> true (96 nos na fila)
+[21:25:45.010] [NOLA:client] NOLA itake: local C E2057E3D42E7ADABEC7EDAB2BBDC1603 GunPM_HG 1 -> true (97 nos na fila)
+[21:25:45.010] [NOLA:client] NOLA itake: local C E2057E3D42E7ADABEC7EDAB2BBDC1603 GunViper_PP 1 -> true (98 nos na fila)
+[21:25:45.010] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@E2057E3D42E7ADABEC7EDAB2BBDC1603;h774353;A918Dx2,A919Dx1,GunPM_HGx1,GunViper_PPx1;is=GunPM_HG=d3e9768ab~aGunPM_MagDefault.GunPM_Screw~r0.t1c1~m1,GunViper_PP=d3e8ef6c0~aGunViper_MagDefault~r1.t1c2~m3
+[21:25:45.102] [NOLA:client] NOLA TAKEN +qg@g4037,5468,6;Guitar;1;1;h.1 (total 445)
+[21:25:45.102] [NOLA:client] NOLA TAKEN +item@405570,547120,510;BP_StaticItemContainer_C;SM_cns_notes_01_c (total 446)
+[21:25:45.102] [NOLA:client] NOLA TAKEN +qg@g4056,5471,5;Zalesie_LinzaPDANoteItem;1;1;h.1 (total 447)
+[21:25:45.102] [NOLA:client] NOLA TAKEN +item@403994,550618,710;BP_StaticItemContainer_C;SM_cns_beer_c (total 448)
+[21:25:45.197] [NOLA:client] NOLA TAKEN +ctake@A8454BDA46D5EEAF5FCC16AEE3BC177D;h646967;A012Dx2,Energeticx1,Milkx1,Vodkax1 (total 449)
+[21:25:45.197] [NOLA:client] NOLA TAKEN +item@401820,557631,673;BP_StaticItemContainer_C;SM_vip (total 450)
+[21:25:45.197] [NOLA:client] NOLA TAKEN +item@399325,551019,196;BP_StaticItemContainer_C;SM_cns_beer_c (total 451)
+[21:25:45.197] [NOLA:client] NOLA TAKEN +item@399314,551014,196;BP_StaticItemContainer_C;SM_cns_beer_c (total 452)
+[21:25:45.197] [NOLA:client] NOLA lootshare: lista comum do corpo 47ED900C400F3D651EA30EBBD5B58EA6: A919Dx6,Sausagex1,Waterx1 (minha copia sera igualada)
+[21:25:45.197] [NOLA:client] NOLA lootshare: lista comum do corpo 9B388D9C4782AA6D733A3BB4877769B8: A012Ax8,A545Dx10,A918Ax22,A919Ax60,AntiRadx1,Bandagex2,CannedFoodx3,Energeticx1,GrenadeRGD5x2,Medkitx2,RU_Silen_1x1 (minha copia sera igualada)
+[21:25:45.197] [NOLA:client] NOLA lootshare: lista comum do corpo D188B03043F373D6233962BB2343FC40: A918Dx6,A919Dx6,Breadx1,Medkitx1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:45.197] [NOLA:client] NOLA lootshare: lista comum do corpo 05CC06EB4417FA4E4AA976ABD4387054: A012Dx2,A918Dx2,Bandagex1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:45.197] [NOLA:client] NOLA lootshare: lista comum do corpo 2050CB3B4844A80A9404ACBC69DBD4F4: A012Ax9,A545Ax62,A918Ax23,AntiRadx1,Bandagex2,CannedFoodx3,Energeticx2,GrenadeRGD5x1,Medkitx2 (minha copia sera igualada)
+[21:25:45.313] [NOLA:client] NOLA TAKEN +ctake@0F39503649CA0AB2AD3E5AA293429EF6;h436470;A045Dx2,A918Dx2,Medkitx1,Sausagex1,Vodkax1,Waterx1 (total 453)
+[21:25:45.313] [NOLA:client] NOLA TAKEN +lsc@BE64F3D54E6E76DB9B7054AC8F90BBB8;A556Dx7,A918Dx4,Breadx1,GunM16_STx1,GunPM_HGx1 (total 454)
+[21:25:45.313] [NOLA:client] NOLA TAKEN +ctake@BE64F3D54E6E76DB9B7054AC8F90BBB8;h724828;A556Dx7,A918Dx4,Breadx1,GunM16_STx1,GunPM_HGx1;is=GunM16_ST=d3e9aabf8~aGunM16_MagDefault.Ironsights_03.M16_DefaultMuz~r1.t1c5~m3,GunPM_HG=d3ead7234~aGunPM_MagDefault.GunPM_Screw~r1.t1c1~m1 (total 455)
+[21:25:45.313] [NOLA:client] NOLA TAKEN +lsc@3E1D6E18413665927DBB1DA3A3881938;A012Dx4,Bandagex1,CannedFoodx1,Vodkax1,Waterx1 (total 456)
+[21:25:45.407] [NOLA:client] NOLA TAKEN +item@406930,548329,521;BP_StaticItemContainer_C;SM_cns_sausage_02_d (total 457)
+[21:25:45.407] [NOLA:client] NOLA TAKEN +item@368401,547754,479;BP_StaticItemContainer_C;SM_Obrez (total 458)
+[21:25:45.407] [NOLA:client] NOLA TAKEN +item@366756,547949,689;BP_StaticItemContainer_C;SM_Obrez (total 459)
+[21:25:45.407] [NOLA:client] NOLA TAKEN +item@366703,547898,691;BP_StaticItemContainer_C;SM_Obrez (total 460)
+[21:25:45.502] [NOLA:client] NOLA TAKEN +item@366547,548083,703;BP_StaticItemContainer_C;SM_Obrez (total 461)
+[21:25:45.502] [NOLA:client] NOLA TAKEN +item@366592,548081,695;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 462)
+[21:25:45.502] [NOLA:client] NOLA TAKEN +item@366496,548089,711;BP_StaticItemContainer_C;SM_Obrez (total 463)
+[21:25:45.502] [NOLA:client] NOLA TAKEN +item@375663,551983,97;BP_StaticItemContainer_C;SM_cns_cossacks_vodka_01_c (total 464)
+[21:25:45.596] [NOLA:client] NOLA TAKEN +ctake@999D6AA647FB495ABB494CAB38E4EA3F;h979948;A918Dx2,Bandagex1,CannedFoodx1,Vodkax1,Waterx1 (total 465)
+[21:25:45.596] [NOLA:client] NOLA TAKEN +item@375118,550471,15;BP_StaticItemContainer_C;SM_PM (total 466)
+[21:25:45.596] [NOLA:client] NOLA TAKEN +item@375075,550433,15;BP_StaticItemContainer_C;SM_vip (total 467)
+[21:25:45.596] [NOLA:client] NOLA TAKEN +item@380838,551062,165;BP_StaticItemContainer_C;SM_amm_bulletbox_01_12x70_fmj (total 468)
+[21:25:45.713] [NOLA:client] NOLA TAKEN +item@376293,539121,131;BP_StaticItemContainer_C;SM_Obrez (total 469)
+[21:25:45.713] [NOLA:client] NOLA TAKEN +item@376239,539387,130;BP_StaticItemContainer_C;SM_Obrez (total 470)
+[21:25:45.713] [NOLA:client] NOLA TAKEN +item@376238,539680,122;BP_StaticItemContainer_C;SM_vip (total 471)
+[21:25:45.806] [NOLA:client] NOLA TAKEN +item@375324,542363,107;BP_StaticItemContainer_C;SM_AK74 (total 472)
+[21:25:45.806] [NOLA:client] NOLA TAKEN +item@430158,549387,888;BP_StaticItemContainer_C;SM_Obrez (total 473)
+[21:25:45.806] [NOLA:client] NOLA TAKEN +item@429880,547280,888;BP_StaticItemContainer_C;SM_vip (total 474)
+[21:25:45.993] [NOLA:client] NOLA TAKEN +item@399691,544724,5710;BP_StaticItemContainer_C;SM_cns_energy_drink (total 475)
+[21:25:45.996] NOLA wpnarm: copia uid=2568 arma_oculta | host_eq=2 eq_local=2 mao=GunAKU_PP quer=GunAKU_PP | comp=000001B6A8D47090 cache=0000000000000000 gate=000001B6A8D47090 anim_malha=000001B6A8D47090 anim_tem_arma=1 oculta=1 visivel=0 dono_estado=-1 montagem=-
+[21:25:46.110] [NOLA:client] NOLA TAKEN +item@417828,570055,-95;BP_StaticItemContainer_C;SM_cns_bandage_01 (total 476)
+[21:25:46.110] [NOLA:client] NOLA TAKEN +lsc@63A7274C093C1D29;Medkitx6 (total 477)
+[21:25:46.110] [NOLA:client] NOLA itake: local C BE64F3D54E6E76DB9B7054AC8F90BBB8 A556D 7 -> true (91 nos na fila)
+[21:25:46.110] [NOLA:client] NOLA itake: local C BE64F3D54E6E76DB9B7054AC8F90BBB8 A918D 4 -> true (95 nos na fila)
+[21:25:46.110] [NOLA:client] NOLA itake: local C BE64F3D54E6E76DB9B7054AC8F90BBB8 Bread 1 -> true (96 nos na fila)
+[21:25:46.110] [NOLA:client] NOLA itake: local C BE64F3D54E6E76DB9B7054AC8F90BBB8 GunM16_ST 1 -> true (97 nos na fila)
+[21:25:46.110] [NOLA:client] NOLA itake: local C BE64F3D54E6E76DB9B7054AC8F90BBB8 GunPM_HG 1 -> true (98 nos na fila)
+[21:25:46.110] [NOLA:client] NOLA ptake: aplicado na minha copia: ctake@BE64F3D54E6E76DB9B7054AC8F90BBB8;h724828;A556Dx7,A918Dx4,Breadx1,GunM16_STx1,GunPM_HGx1;is=GunM16_ST=d3e9aabf8~aGunM16_MagDefault.Ironsights_03.M16_DefaultMuz~r1.t1c5~m3,GunPM_HG=d3ead7234~aGunPM_MagDefault.GunPM_Screw~r1.t1c1~m1
+[21:25:46.202] [NOLA:client] NOLA TAKEN +item@409419,573963,1092;BP_StaticItemContainer_C;SM_cns_energy_drink (total 478)
+[21:25:46.202] [NOLA:client] NOLA lootshare: lista comum do corpo BE64F3D54E6E76DB9B7054AC8F90BBB8: A556Dx7,A918Dx4,Breadx1,GunM16_STx1,GunPM_HGx1 (minha copia sera igualada)
+[21:25:46.202] [NOLA:client] NOLA lootshare: lista comum do corpo 3E1D6E18413665927DBB1DA3A3881938: A012Dx4,Bandagex1,CannedFoodx1,Vodkax1,Waterx1 (minha copia sera igualada)
+[21:25:46.202] [NOLA:client] NOLA lootshare: lista comum do corpo 63A7274C093C1D29: Medkitx6 (minha copia sera igualada)
+[21:25:46.297] [NOLA:client] NOLA TAKEN +item@441496,577185,1269;BP_StaticItemContainer_C;SM_AK74 (total 479)
+[21:25:46.599] [NOLA:client] NOLA TAKEN +ctake@1507ADEC4439588FB4F654A092E37F1B;h247099;A012Dx2,Breadx1,Medkitx1,Vodkax1,Waterx1 (total 480)
+[21:25:46.816] NOLA b200 aggrop 10 s: aggrop=1 ativo=0 alvo_id=0xffffffff alvo_como_jogador=0 alvos=0
+[21:25:46.816] NOLA natcpdmg 10 s (cliente): natcpdmg=2 copias_vivas_max=4 golpes_nativos_nas_copias=0 descartados=0 reacao_sem_dano=0 aplicados=0 | natcphp=1 hp_espelhado=10 ok=10 falha=0 erro_max_antes=1.0
+[21:25:46.816] NOLA clinert 10 s: clinert=1 cldmgsrc=1 inertes=1 novos=2 largados=1 segurar_ok=6 falha=0 ataques_cortados inerte=0 escondido=0 | golpes_no_jogador=0 sangramento=0 fila_cheia=0 descartados_locais=0
+[21:25:46.901] [NOLA:client] NOLA TAKEN +lsc@1007E9E14F97AF872E3B7AAD95C3A855;A918Dx9,Sausagex1,Vodkax1,Waterx1 (total 481)
+[21:25:46.901] [NOLA:client] NOLA TAKEN +ctake@1007E9E14F97AF872E3B7AAD95C3A855;c202924;A918Dx9,Sausagex1,Vodkax1,Waterx1 (total 482)
+[21:25:46.901] [NOLA:client] NOLA TAKEN +lsc@EC67C7AA42626DBF8670BDB4ED49F79C;A012Dx2,Sausagex1,Vodkax1,Waterx1 (total 483)
+[21:25:46.923] [NOLA:client] NOLA framegap 10 s: frames=411 frame_gap_max=86 ms
+[21:25:46.924] [NOLA:client] NOLA pobj 10 s: thrphys=1 thrpolt=1 objects known=110 moved places kept=5 scan n=100 avg=1.20 ms max=2.56 ms | mine: moved=0 held_by_mutant=0 held_not_sent=0 client_local_held=0 mesh_found_late=47 | partner's: own_object_driven=0 body_made=0 failed=0 too_far=0 busy=0 host_kept_own=0 yielded=0 rest_only=0 catch_up=0 kept_for_later=0 put_on_load=0 held_at_host_place=0 relayed=0 gossip=410 fell_put_back=0 fall_not_applied=0 gone_sent=0 body_reused=0 body_gone=0 bodies_kept=0 errors=0 hidden_not_sent=0 dropped_items_left_to_idrop=14
+[21:25:46.948] [NOLA:client] relay stats 10s: sent=410 (239714 B, max 606 B, over 1200 B: 0) recv=605 dropped_test=0 stale=0 in.json=472 send_err=0 bad_local=0 bad_peer=0 apps_cached=31 npcs=0 | frag tx=0 rx=2060 whole=598 repaired=0 lost=0 bad=0 evicted=598 refused=0
+[21:25:46.948] [NOLA:client] relay views 10s: you=1 max=4 peer_rx=0 roster_rx=33 full_rx=0
+[21:25:46.995] [NOLA:client] NOLA nsmooth 10 s: boneco_comandos=92 comandos=385 amostras=92 erro_med=4.4 erro_max=143 cm snaps=0 criados=1 falhas=0 yaw=10Hz uro=false cmoff_religado=0 | custo med=0.00 max=0.00 ms/tick
+[21:25:46.996] [NOLA:client] NOLA TAKEN +qg@g4329,5311,1;EQ52_PuzirPDA;1;1;h.1 (total 484)
+[21:25:46.996] [NOLA:client] NOLA dmg cadeia 10s (cliente): rota=D dmgin=1 recebidos=0 novos=0 perdidos=0 desligado=0 rota_nd=0 nd_aplicados=0 hp_perdido=0.0
+[21:25:46.997] [NOLA:client] NOLA wshot 10 s (cliente): recebidos=8 tiros=17 vozes=1 (troca=1 falhou=0) sem_alvo=0 sem_evento=0 corte=0 erros=0
+[21:25:46.998] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/boxes/SM_gen_cardboard_box_02.SM_gen_cardboard_box_02
+[21:25:46.998] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_08.SM_gen_books_01_08
+[21:25:46.998] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/furniture/SM_fur_school_chairs_01_a.SM_fur_school_chairs_01_a
+[21:25:46.998] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/furniture/SM_fur_screw_chair_01_a.SM_fur_screw_chair_01_a
+[21:25:46.998] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/furniture/SM_fur_furniture_old_chair.SM_fur_furniture_old_chair
+[21:25:46.998] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/furniture/SM_fur_kitchen_furniture_01_b.SM_fur_kitchen_furniture_01_b
+[21:25:46.998] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/furniture/SM_fur_fan_02.SM_fur_fan_02
+[21:25:46.998] [NOLA:client] NOLA pobj: object class BP_DestructibleObject_Small_C had no mesh when first seen, now found: mesh=/Game/_Stalker_2/props/general/books/SM_gen_books_01_04.SM_gen_books_01_04
+[21:25:47.063] NOLA REPORT #1: the player pressed the report key here
+[21:25:47.064] [NOLA:client] NOLA report: written to reports\NOLA_report_20261129_212547.txt in the NOLA folder; completed with what follows in 20 s
+[21:25:47.065] [NOLA:client] NOLA x0 ui: top nolareport shown (viewport widget, 10 s)
