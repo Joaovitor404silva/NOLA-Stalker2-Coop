@@ -1,0 +1,1421 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FGenericCrashContext>
+	<RuntimeProperties>
+		<CrashVersion>3</CrashVersion>
+		<ExecutionGuid>784DC401445058028865AA9293D12EEC</ExecutionGuid>
+		<CrashGUID>UECC-Windows-2465E3A447AA718F68DE2FB74ED5B81C_0000</CrashGUID>
+		<IsEnsure>false</IsEnsure>
+		<IsStall>false</IsStall>
+		<IsAssert>false</IsAssert>
+		<CrashType>Crash</CrashType>
+		<ErrorMessage>Unhandled Exception: EXCEPTION_ACCESS_VIOLATION reading address 0x0000000000000090</ErrorMessage>
+		<CrashReporterMessage />
+		<CrashReporterMessage>Attended</CrashReporterMessage>
+		<ProcessId>15236</ProcessId>
+		<SecondsSinceStart>1825</SecondsSinceStart>
+		<IsInternalBuild>false</IsInternalBuild>
+		<IsPerforceBuild>false</IsPerforceBuild>
+		<IsWithDebugInfo>true</IsWithDebugInfo>
+		<IsSourceDistribution>false</IsSourceDistribution>
+		<GameName>UE-Stalker2</GameName>
+		<ExecutableName>Stalker2-Win64-Shipping</ExecutableName>
+		<BuildConfiguration>Shipping</BuildConfiguration>
+		<GameSessionID>67152dfb-b3c9-4719-9624-c15bce16f5ba</GameSessionID>
+		<PlatformName>Windows</PlatformName>
+		<PlatformFullName>Win64 [Windows 10 (22H2) [10.0.19045.7846]  64b]</PlatformFullName>
+		<PlatformNameIni>Windows</PlatformNameIni>
+		<EngineMode>Game</EngineMode>
+		<EngineModeEx>Unset</EngineModeEx>
+		<DeploymentName />
+		<EngineVersion>5.5.4-0+UE5</EngineVersion>
+		<EngineCompatibleVersion>5.5.4-0+UE5</EngineCompatibleVersion>
+		<CommandLine>Stalker2</CommandLine>
+		<LanguageLCID>9</LanguageLCID>
+		<AppDefaultLocale>en-GB</AppDefaultLocale>
+		<BuildVersion>UE5-CL-0</BuildVersion>
+		<Symbols>UE5-CL-0-Win64-Shipping</Symbols>
+		<IsUERelease>true</IsUERelease>
+		<IsRequestingExit>false</IsRequestingExit>
+		<UserName />
+		<BaseDir>F:/Steam Library/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl/Stalker2/Binaries/Win64/</BaseDir>
+		<RootDir>F:/Steam Library/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl/</RootDir>
+		<MachineId>DA4CCD0B4E5CC9A18B61DF9577D01A2B</MachineId>
+		<LoginId>da4ccd0b4e5cc9a18b61df9577d01a2b</LoginId>
+		<EpicAccountId>66b814f1f1674c559c21408d853b79dd</EpicAccountId>
+		<SourceContext />
+		<UserDescription />
+		<UserActivityHint />
+		<Vanilla>false</Vanilla>
+		<VanillaSave>false</VanillaSave>
+		<CrashDumpMode>0</CrashDumpMode>
+		<GameStateName />
+		<Misc.NumberOfCores>8</Misc.NumberOfCores>
+		<Misc.NumberOfCoresIncludingHyperthreads>16</Misc.NumberOfCoresIncludingHyperthreads>
+		<Misc.Is64bitOperatingSystem>1</Misc.Is64bitOperatingSystem>
+		<Misc.CPUVendor>AuthenticAMD</Misc.CPUVendor>
+		<Misc.CPUBrand>AMD Ryzen 7 7700X 8-Core Processor</Misc.CPUBrand>
+		<Misc.PrimaryGPUBrand>AMD Radeon RX 9070 XT</Misc.PrimaryGPUBrand>
+		<Misc.OSVersionMajor>Windows 10 (22H2) [10.0.19045.7846]</Misc.OSVersionMajor>
+		<Misc.OSVersionMinor />
+		<Misc.AnticheatProvider />
+		<MemoryStats.TotalPhysical>33454813184</MemoryStats.TotalPhysical>
+		<MemoryStats.TotalVirtual>38286651392</MemoryStats.TotalVirtual>
+		<MemoryStats.PageSize>4096</MemoryStats.PageSize>
+		<MemoryStats.TotalPhysicalGB>32</MemoryStats.TotalPhysicalGB>
+		<MemoryStats.AvailablePhysical>0</MemoryStats.AvailablePhysical>
+		<MemoryStats.AvailableVirtual>0</MemoryStats.AvailableVirtual>
+		<MemoryStats.UsedPhysical>0</MemoryStats.UsedPhysical>
+		<MemoryStats.PeakUsedPhysical>0</MemoryStats.PeakUsedPhysical>
+		<MemoryStats.UsedVirtual>0</MemoryStats.UsedVirtual>
+		<MemoryStats.PeakUsedVirtual>0</MemoryStats.PeakUsedVirtual>
+		<MemoryStats.bIsOOM>0</MemoryStats.bIsOOM>
+		<MemoryStats.OOMAllocationSize>0</MemoryStats.OOMAllocationSize>
+		<MemoryStats.OOMAllocationAlignment>0</MemoryStats.OOMAllocationAlignment>
+		<WorldMapName>WorldMap_WP</WorldMapName>
+		<GameStartedTimestamp>639316413141270000</GameStartedTimestamp>
+		<ProjectVersion>2.1.0</ProjectVersion>
+		<SendReportsAllowed>false</SendReportsAllowed>
+		<ActiveDLCs>No active DLCs</ActiveDLCs>
+		<NumMinidumpFramesToIgnore>0</NumMinidumpFramesToIgnore>
+		<CallStack>Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+user32
+user32
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+kernel32
+ntdll</CallStack>
+		<PCallStack>
+
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 5a1050 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 6d1ef9a 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 59ff50 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 6d1edff 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 59f80f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 59ab37 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 5788f5 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 574c6a 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 23426ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 1b5460 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + d91279 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 74b788 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 74b39c 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 749206 
+USER32 0x00007ffadc440000 + ef5c 
+USER32 0x00007ffadc440000 + e684 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 25144c9 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 516f3a 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d853f8 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d84d9c 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d84c97 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d84aca 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d7c44e 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</PCallStack>
+		<PCallStackHash>5058EF91BE1D743DF660BF12A13B2CE6BD95F7D1</PCallStackHash>
+		<Threads>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 41c8c4c 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 5bafa23 
+VCRUNTIME140 0x00007ffac0a20000 + 1a9c0 
+ntdll 0x00007ffaddab0000 + a29bf 
+ntdll 0x00007ffaddab0000 + 52554 
+ntdll 0x00007ffaddab0000 + a14ce 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 5a1050 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 6d1ef9a 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 59ff50 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 6d1edff 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 59f80f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 59ab37 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 5788f5 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 574c6a 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 23426ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 1b5460 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + d91279 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 74b788 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 74b39c 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 749206 
+USER32 0x00007ffadc440000 + ef5c 
+USER32 0x00007ffadc440000 + e684 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 25144c9 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 516f3a 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d853f8 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d84d9c 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d84c97 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d84aca 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d7c44e 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>true</IsCrashed>
+				<Registers />
+				<ThreadID>21940</ThreadID>
+				<ThreadName>GameThread</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>4820</ThreadID>
+				<ThreadName>BackgroundThreadPool #0</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>14348</ThreadID>
+				<ThreadName>Foreground Worker #0</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>17968</ThreadID>
+				<ThreadName>Background Worker #0</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>21208</ThreadID>
+				<ThreadName>Foreground Worker #1</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>6092</ThreadID>
+				<ThreadName>Background Worker #1</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>12616</ThreadID>
+				<ThreadName>Foreground Worker (Standby #0)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9dc74 
+KERNELBASE 0x00007ffadb1d0000 + 462de 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 41974f7 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>9888</ThreadID>
+				<ThreadName>FAsyncWriter_Stalker2</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9e144 
+KERNELBASE 0x00007ffadb1d0000 + 50d10 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 26fbcc7 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 268579d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 956cfa 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2f09dca 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2f09d9e 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>8692</ThreadID>
+				<ThreadName>HttpManagerThread</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 6f6153 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>17112</ThreadID>
+				<ThreadName>OnlineAsyncTaskThreadSteam DefaultInstance</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + a1024 
+ntdll 0x00007ffaddab0000 + 64d7d 
+ntdll 0x00007ffaddab0000 + 64c32 
+ntdll 0x00007ffaddab0000 + 64943 
+KERNELBASE 0x00007ffadb1d0000 + 6ee3f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a494a 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d8ba0a 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 1ff9437 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>23084</ThreadID>
+				<ThreadName>OutputDeviceRedirector</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>23432</ThreadID>
+				<ThreadName>IOThreadPool #0</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>3020</ThreadID>
+				<ThreadName>IOThreadPool #1</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>19924</ThreadID>
+				<ThreadName>IOThreadPool #2</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>22864</ThreadID>
+				<ThreadName>IOThreadPool #3</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2d95c86 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>17536</ThreadID>
+				<ThreadName>IoService</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2dd1d4e 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>2200</ThreadID>
+				<ThreadName>IoDispatcher</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4ef1bac 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>8684</ThreadID>
+				<ThreadName>RHIInterruptThread</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4ef1bac 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>21812</ThreadID>
+				<ThreadName>RHISubmissionThread</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>19976</ThreadID>
+				<ThreadName>Background Worker #2</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2051a5c 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 24915 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3cc2b7d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>5932</ThreadID>
+				<ThreadName>RHIThread</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2051a5c 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 24915 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3a805cf 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3a804d9 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>1100</ThreadID>
+				<ThreadName>RenderThread 0</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9dc74 
+KERNELBASE 0x00007ffadb1d0000 + 462de 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 696b03 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4fed267 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>21500</ThreadID>
+				<ThreadName>RTHeartBeat 0</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>21636</ThreadID>
+				<ThreadName>Background Worker #3</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>18124</ThreadID>
+				<ThreadName>Background Worker #4</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>3164</ThreadID>
+				<ThreadName>Background Worker #5</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>1008</ThreadID>
+				<ThreadName>Background Worker #6</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>15868</ThreadID>
+				<ThreadName>Background Worker #7</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>22344</ThreadID>
+				<ThreadName>Background Worker #8</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>2688</ThreadID>
+				<ThreadName>Background Worker #9</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>13752</ThreadID>
+				<ThreadName>Background Worker #10</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2612104 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a91f0 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f65 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>18008</ThreadID>
+				<ThreadName>Background Worker #11</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>4064</ThreadID>
+				<ThreadName>PSOPrecompilePool #11</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2611dbe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a90e7 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>18328</ThreadID>
+				<ThreadName>Background Worker (Standby #0)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>13608</ThreadID>
+				<ThreadName>PSOPrecompilePool #10</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>4344</ThreadID>
+				<ThreadName>PSOPrecompilePool #9</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>3804</ThreadID>
+				<ThreadName>PSOPrecompilePool #8</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>3756</ThreadID>
+				<ThreadName>PSOPrecompilePool #7</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>21272</ThreadID>
+				<ThreadName>PSOPrecompilePool #6</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>14920</ThreadID>
+				<ThreadName>PSOPrecompilePool #5</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>18016</ThreadID>
+				<ThreadName>PSOPrecompilePool #4</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>2192</ThreadID>
+				<ThreadName>PSOPrecompilePool #3</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>18368</ThreadID>
+				<ThreadName>PSOPrecompilePool #2</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>8020</ThreadID>
+				<ThreadName>PSOPrecompilePool #1</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + b5c9fe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>9192</ThreadID>
+				<ThreadName>PSOPrecompilePool #0</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 53b4be7 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>11576</ThreadID>
+				<ThreadName>FMediaTicker</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 402155 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 40211b 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 401e24 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>9484</ThreadID>
+				<ThreadName>FAsyncLoadingThread</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9dc74 
+KERNELBASE 0x00007ffadb1d0000 + 462de 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 696b03 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 5ae3d4e 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>5200</ThreadID>
+				<ThreadName>ScreenSaverInhibitor</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3c080f9 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>11720</ThreadID>
+				<ThreadName>AudioMixerNullCallbackThread</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3ad47c2 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3ad4620 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>8312</ThreadID>
+				<ThreadName>AudioMixerRenderThread(1)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>21316</ThreadID>
+				<ThreadName>Foreground Worker (Standby #1)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>12796</ThreadID>
+				<ThreadName>Background Worker (Standby #1)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>10044</ThreadID>
+				<ThreadName>Background Worker (Standby #2)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>20300</ThreadID>
+				<ThreadName>Background Worker (Standby #3)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>4192</ThreadID>
+				<ThreadName>Background Worker (Standby #4)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>5216</ThreadID>
+				<ThreadName>Background Worker (Standby #5)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2611dbe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a90e7 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>14732</ThreadID>
+				<ThreadName>Background Worker (Standby #6)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>4552</ThreadID>
+				<ThreadName>Background Worker (Standby #7)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>12080</ThreadID>
+				<ThreadName>Background Worker (Standby #8)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>3440</ThreadID>
+				<ThreadName>Background Worker (Standby #9)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2611dbe 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a90e7 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>18816</ThreadID>
+				<ThreadName>Background Worker (Standby #10)</ThreadName>
+			</Thread>
+			<Thread>
+				<CallStack>ntdll 0x00007ffaddab0000 + 9d674 
+KERNELBASE 0x00007ffadb1d0000 + 1b6ae 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 2454947 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + a501d 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a9091 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8f72 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 31a8e98 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 4137c0f 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108d07 
+Stalker2-Win64-Shipping 0x00007ff74e010000 + 3108c21 
+KERNEL32 0x00007ffadd7a0000 + 17124 
+</CallStack>
+				<IsCrashed>false</IsCrashed>
+				<Registers />
+				<ThreadID>10948</ThreadID>
+				<ThreadName>Background Worker (Standby #11)</ThreadName>
+			</Thread>
+		</Threads>
+		<TimeOfCrash>639316426154710000</TimeOfCrash>
+		<bAllowToBeContacted>1</bAllowToBeContacted>
+		<CPUBrand>AMD Ryzen 7 7700X 8-Core Processor</CPUBrand>
+		<CrashReportClientVersion>1.0</CrashReportClientVersion>
+		<Modules>F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\Stalker2-Win64-Shipping.exe
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\DML\DirectML.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Engine\Plugins\NNE\NNERuntimeORT\Binaries\ThirdParty\Onnxruntime\Win64\onnxruntime.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Plugins\Rendering\Intel\XeSS\Binaries\ThirdParty\Win64\libxess_fg.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Plugins\Rendering\Intel\XeSS\Binaries\ThirdParty\Win64\libxess.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\amd_fidelityfx_upscaler_dx12.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Engine\Binaries\ThirdParty\Windows\XAudio2_9\x64\xaudio2_9redist.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\D3D12\D3D12Core.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Engine\Binaries\Win64\EOSSDK-Win64-Shipping.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Engine\Binaries\ThirdParty\Vorbis\Win64\VS2015\libvorbis_64.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Engine\Binaries\ThirdParty\DbgHelp\dbghelp.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\ue4ss\Mods\NolaNative\dlls\main.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\ue4ss\UE4SS.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\OpenColorIO_2_3.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\amd_fidelityfx_framegeneration_dx12.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Plugins\Rendering\NVIDIA\StreamlineCore\Binaries\ThirdParty\Win64\sl.common.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Plugins\Rendering\NVIDIA\StreamlineCore\Binaries\ThirdParty\Win64\sl.interposer.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Plugins\Rendering\Intel\XeSS\Binaries\ThirdParty\Win64\libxell.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Plugins\Rendering\NVIDIA\StreamlineCore\Binaries\ThirdParty\Win64\sl.reflex.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Plugins\Rendering\NVIDIA\StreamlineCore\Binaries\ThirdParty\Win64\sl.pcl.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Engine\Binaries\ThirdParty\Steamworks\Steamv157\Win64\steam_api64.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Engine\Binaries\ThirdParty\NVIDIA\GPUDirect\Win64\dvp.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Engine\Binaries\ThirdParty\Ogg\Win64\VS2015\libogg_64.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\dwmapi.dll
+F:\Steam Library\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Engine\Binaries\ThirdParty\Vorbis\Win64\VS2015\libvorbisfile_64.dll</Modules>
+	</RuntimeProperties>
+	<PlatformProperties>
+		<PlatformIsRunningWindows>1</PlatformIsRunningWindows>
+		<PlatformIsRunningWine>false</PlatformIsRunningWine>
+		<IsRunningOnBattery>false</IsRunningOnBattery>
+		<DriveStats.Project.Name>F:/Steam Library/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl/Stalker2/Binaries/Win64/</DriveStats.Project.Name>
+		<DriveStats.Project.Type>NVMe</DriveStats.Project.Type>
+		<DriveStats.Project.FreeSpaceKb>290086856</DriveStats.Project.FreeSpaceKb>
+		<DriveStats.PersistentDownload.Name>C:/Users/Jamie/AppData/Local/Stalker2/Saved/PersistentDownloadDir</DriveStats.PersistentDownload.Name>
+		<DriveStats.PersistentDownload.Type>SSD</DriveStats.PersistentDownload.Type>
+		<DriveStats.PersistentDownload.FreeSpaceKb>197008036</DriveStats.PersistentDownload.FreeSpaceKb>
+		<PlatformCallbackResult>0</PlatformCallbackResult>
+		<CrashTrigger>0</CrashTrigger>
+	</PlatformProperties>
+	<EngineData>
+		<DeviceProfile.Name>Windows</DeviceProfile.Name>
+		<MatchingDPStatus>WindowsNo errors</MatchingDPStatus>
+		<RHI.IntegratedGPU>false</RHI.IntegratedGPU>
+		<RHI.DriverDenylisted>false</RHI.DriverDenylisted>
+		<RHI.D3DDebug>false</RHI.D3DDebug>
+		<RHI.DRED>false</RHI.DRED>
+		<RHI.DREDMarkersOnly>true</RHI.DREDMarkersOnly>
+		<RHI.DREDContext>false</RHI.DREDContext>
+		<RHI.Aftermath>false</RHI.Aftermath>
+		<RHI.RHIName>D3D12</RHI.RHIName>
+		<RHI.AdapterName>AMD Radeon RX 9070 XT</RHI.AdapterName>
+		<RHI.UserDriverVersion>AMD Software: Adrenalin Edition 26.11.2</RHI.UserDriverVersion>
+		<RHI.InternalDriverVersion>32.0.32029.2010</RHI.InternalDriverVersion>
+		<RHI.DriverDate>11-18-2026</RHI.DriverDate>
+		<RHI.FeatureLevel>SM6</RHI.FeatureLevel>
+		<RHI.GPUVendor>AMD</RHI.GPUVendor>
+		<RHI.DeviceId>7550</RHI.DeviceId>
+		<Platform.AppHasFocus>true</Platform.AppHasFocus>
+	</EngineData>
+	<GameData>
+</GameData>
+	<CRTProperties>
+		<GameTime />
+		<Logs>
+			<ActiveQuests>
+				<E01_MQ01 />
+				<E02_MQ03 />
+				<E02_MQ01 />
+				<E02_SQ01_C01 />
+				<SQ01 />
+				<E02_SQ02 />
+				<SQ02 />
+				<SQ03 />
+				<RSQ01 />
+				<E02_MQ02 />
+				<E02_MQ02_C01 />
+				<E02_MQ02_C03 />
+				<E02_MQ03_C01 />
+				<E03_MQ02 />
+				<E03_SQ02 />
+				<E03_MQ05 />
+				<RSQ04 />
+				<E03_MQ04 />
+				<E03_MQ03 />
+				<SQ05 />
+				<E03_MQ06 />
+				<EmissionQuest />
+				<RSQ10 />
+				<supack_SQ95 />
+				<supack_SQ96_C01 />
+				<supack_SQ97 />
+				<supack_SQ98_99 />
+				<supack_SQ96_C02 />
+				<SQ93 />
+				<RSQ09 />
+				<supack_SQ100 />
+				<supack_SQ101 />
+				<supack_SQ102 />
+				<supack_SQ96_C03 />
+			</ActiveQuests>
+			<PlayerStats>
+				<Health>100.000000</Health>
+				<Stamina>100.000000</Stamina>
+				<Bleeding>0.000000</Bleeding>
+				<Radiation>0.000000</Radiation>
+				<Drunkenness>0.000000</Drunkenness>
+				<Hunger>3.020524</Hunger>
+				<Thirst>100.000000</Thirst>
+				<Sleepiness>1.061274</Sleepiness>
+				<PoppyFieldSleepiness>0.000000</PoppyFieldSleepiness>
+				<Suppression>0.000000</Suppression>
+				<Psy>0.000000</Psy>
+				<Money>38462.000000</Money>
+			</PlayerStats>
+		</Logs>
+		<GameCoordinates>
+			<X>421318.937500</X>
+			<Y>411559.031250</Y>
+			<Z>2112.820312</Z>
+			<Pitch>350.524536</Pitch>
+			<Yaw>17.193381</Yaw>
+			<Roll>0.000000</Roll>
+			<Bookmark>ID:;Name:CrashLocation;Category:Crash;UserName:;Type:;WorldName:/Game/_Stalker_2/maps/_Stalker2_WorldMap/WorldMap_WP;CameraLocation:X=421318.938 Y=411559.031 Z=2112.820;CameraRotation:P=-9.475464 Y=17.193381 R=0.000000</Bookmark>
+		</GameCoordinates>
+		<Mods>
+			<Custom>
+				<Active>
+					<1>[Name = ArmorRebalance_P.pak]</1>
+					<2>[Name = NGR_Upgrades_x0.40_P.pak]</2>
+					<3>[Name = QuestRebalance_P.pak]</3>
+					<4>[Name = UWMoreRealisticNVG03Stalker2-Windows-NewContent.pak]</4>
+					<5>[Name = ZZZZZZZZZZZZZZZZZZ_DLC_Ambient_Combat_Global_Rotation_2_0_5_V4_P.pak]</5>
+					<6>[Name = zzzzzz_Nola_P.pak]</6>
+					<7>[Name = zzz_EnglishZoneRedux_20_P.pak]</7>
+					<8>[Name = KynesCommandsConsoleStalker2-Windows-NewContent.pak]</8>
+				</Active>
+				<History>
+					<18>[Added] [Name = ZZZZZZZZZZZZZZZZZZ_DLC_Ambient_Combat_Global_Rotation_2_0_5_V4_P.pak]</18>
+					<17>[Removed] [Name = ST2_AmbientStalker2-Windows-OverrideContent.pak]</17>
+					<16>[Added] [Name = ST2_AmbientStalker2-Windows-OverrideContent.pak]</16>
+					<15>[Removed] [Name = NoAmbientMusic_P.pak]</15>
+					<14>[Added] [Name = NoAmbientMusic_P.pak]</14>
+					<13>[Removed] [Name = LessFrequentAmbientMusic_P.pak]</13>
+					<12>[Added] [Name = UWMoreRealisticNVG03Stalker2-Windows-NewContent.pak]</12>
+					<11>[Removed] [Name = zzz_ClearNVG_P.pak]</11>
+					<10>[Removed] [Name = zzz_ClearNVG_Config_P.pak]</10>
+					<9>[Added] [Name = QuestRebalance_P.pak]</9>
+					<8>[Added] [Name = NGR_Upgrades_x0.40_P.pak]</8>
+					<7>[Added] [Name = LessFrequentAmbientMusic_P.pak]</7>
+					<6>[Added] [Name = ArmorRebalance_P.pak]</6>
+					<5>[Added] [Name = KynesCommandsConsoleStalker2-Windows-NewContent.pak]</5>
+					<4>[Added] [Name = zzz_EnglishZoneRedux_20_P.pak]</4>
+					<3>[Added] [Name = zzz_ClearNVG_P.pak]</3>
+					<2>[Added] [Name = zzz_ClearNVG_Config_P.pak]</2>
+					<1>[Added] [Name = zzzzzz_Nola_P.pak]</1>
+				</History>
+			</Custom>
+			<Managed>
+				<Active>
+					<3832939354>[Name = Map Expansion - Chemical Plant] [Version = 1794251646] [Provider = SteamWorkshop]</3832939354>
+					<3822960412>[Name = Kaimanov Prypiat Reimagined] [Version = 1792421854] [Provider = SteamWorkshop]</3822960412>
+					<3821179212>[Name = Zone Minimap] [Version = 1794704784] [Provider = SteamWorkshop]</3821179212>
+					<3791555216>[Name = UpgradeAway - All-in-One] [Version = 1788540861] [Provider = SteamWorkshop]</3791555216>
+					<3771701582>[Name = Kaimanov Lost Memories] [Version = 1794181157] [Provider = SteamWorkshop]</3771701582>
+					<3752674684>[Name = StrongLaser by sdwvit] [Version = 1788127566] [Provider = SteamWorkshop]</3752674684>
+					<3725137523>[Name = Mod Configuration Menu] [Version = 1787310576] [Provider = SteamWorkshop]</3725137523>
+					<3651554523>[Name = BloodFX Gore Overhaul] [Version = 1789218523] [Provider = SteamWorkshop]</3651554523>
+					<3606312952>[Name = Kaimanov &amp; Ace: Emission Warning System] [Version = 1789679376] [Provider = SteamWorkshop]</3606312952>
+					<3528235434>[Name = Weight [2.0]] [Version = 1787839410] [Provider = SteamWorkshop]</3528235434>
+					<3527561206>[Name = Kaimanov Terror Emission] [Version = 1787748899] [Provider = SteamWorkshop]</3527561206>
+					<3519054472>[Name = Kaimanov Over-the-Horizon Radar Station Duga] [Version = 1792851027] [Provider = SteamWorkshop]</3519054472>
+					<3513856990>[Name = Better Vaulting] [Version = 1764015747] [Provider = SteamWorkshop]</3513856990>
+				</Active>
+				<AddedAtRuntime />
+				<RemovedAtRuntime />
+				<History>
+					<36>[Removed] [Name = HK416A5&amp;CAG HK 2.0.5] [ID = 3583397555] [Version = 1789727710] [Provider = SteamWorkshop]</36>
+					<35>[Removed] [Name = HK416A5&amp;CAG HK 2.0.5] [ID = 3583397555] [Version = 1789727710] [Provider = SteamWorkshop]</35>
+					<34>[Removed] [Name = Weapon sights ++ 2.0 Testing] [ID = 3543649839] [Version = 1787882518] [Provider = SteamWorkshop]</34>
+					<33>[Added] [Name = Weapon sights ++ 2.0 Testing] [ID = 3543649839] [Version = 1787882518] [Provider = SteamWorkshop]</33>
+					<32>[Added] [Name = HK416A5&amp;CAG HK 2.0.5] [ID = 3583397555] [Version = 1789727710] [Provider = SteamWorkshop]</32>
+					<31>[Removed] [Name = X16Scopes by sdwvit] [ID = 3623489459] [Version = 1792756874] [Provider = SteamWorkshop]</31>
+					<30>[Removed] [Name = Normal Skif&apos;s Pistol] [ID = 3799839972] [Version = 1789159559] [Provider = SteamWorkshop]</30>
+					<29>[Removed] [Name = Kino&apos;s 50 round SIC Drum Mag] [ID = 3820890172] [Version = 1792167776] [Provider = SteamWorkshop]</29>
+					<28>[Removed] [Name = Normal Skif&apos;s Pistol] [ID = 3799839972] [Version = 1789159559] [Provider = SteamWorkshop]</28>
+					<27>[Removed] [Name = Kino&apos;s 50 round SIC Drum Mag] [ID = 3820890172] [Version = 1792167776] [Provider = SteamWorkshop]</27>
+					<26>[Removed] [Name = Normal Skif&apos;s Pistol] [ID = 3799839972] [Version = 1789159559] [Provider = SteamWorkshop]</26>
+					<25>[Removed] [Name = Kino&apos;s 50 round SIC Drum Mag] [ID = 3820890172] [Version = 1792167776] [Provider = SteamWorkshop]</25>
+					<24>[Removed] [Name = Normal Skif&apos;s Pistol] [ID = 3799839972] [Version = 1789159559] [Provider = SteamWorkshop]</24>
+					<23>[Removed] [Name = Kino&apos;s 50 round SIC Drum Mag] [ID = 3820890172] [Version = 1792167776] [Provider = SteamWorkshop]</23>
+					<22>[Removed] [Name = Normal Skif&apos;s Pistol] [ID = 3799839972] [Version = 1789159559] [Provider = SteamWorkshop]</22>
+					<21>[Removed] [Name = Kino&apos;s 50 round SIC Drum Mag] [ID = 3820890172] [Version = 1792167776] [Provider = SteamWorkshop]</21>
+					<20>[Removed] [Name = Normal Skif&apos;s Pistol] [ID = 3799839972] [Version = 1789159559] [Provider = SteamWorkshop]</20>
+					<19>[Removed] [Name = Kino&apos;s 50 round SIC Drum Mag] [ID = 3820890172] [Version = 1792167776] [Provider = SteamWorkshop]</19>
+					<18>[Updated] [Version = 1794652287 --- Version = 1794704784] [Name = Zone Minimap] [ID = 3821179212] [Provider = SteamWorkshop]</18>
+					<17>[Updated] [Version = 1794652287 --- Version = 1794704784] [Name = Zone Minimap] [ID = 3821179212] [Provider = SteamWorkshop]</17>
+					<16>[Added] [Name = Better Vaulting] [ID = 3513856990] [Version = 1764015747] [Provider = SteamWorkshop]</16>
+					<15>[Added] [Name = Kaimanov Over-the-Horizon Radar Station Duga] [ID = 3519054472] [Version = 1792851027] [Provider = SteamWorkshop]</15>
+					<14>[Added] [Name = Kaimanov Terror Emission] [ID = 3527561206] [Version = 1787748899] [Provider = SteamWorkshop]</14>
+					<13>[Added] [Name = Weight [2.0]] [ID = 3528235434] [Version = 1787839410] [Provider = SteamWorkshop]</13>
+					<12>[Added] [Name = Kaimanov &amp; Ace: Emission Warning System] [ID = 3606312952] [Version = 1789679376] [Provider = SteamWorkshop]</12>
+					<11>[Added] [Name = X16Scopes by sdwvit] [ID = 3623489459] [Version = 1792756874] [Provider = SteamWorkshop]</11>
+					<10>[Added] [Name = BloodFX Gore Overhaul] [ID = 3651554523] [Version = 1789218523] [Provider = SteamWorkshop]</10>
+					<9>[Added] [Name = Mod Configuration Menu] [ID = 3725137523] [Version = 1787310576] [Provider = SteamWorkshop]</9>
+					<8>[Added] [Name = StrongLaser by sdwvit] [ID = 3752674684] [Version = 1788127566] [Provider = SteamWorkshop]</8>
+					<7>[Added] [Name = Kaimanov Lost Memories] [ID = 3771701582] [Version = 1794181157] [Provider = SteamWorkshop]</7>
+					<6>[Added] [Name = UpgradeAway - All-in-One] [ID = 3791555216] [Version = 1788540861] [Provider = SteamWorkshop]</6>
+					<5>[Added] [Name = Normal Skif&apos;s Pistol] [ID = 3799839972] [Version = 1789159559] [Provider = SteamWorkshop]</5>
+					<4>[Added] [Name = Kino&apos;s 50 round SIC Drum Mag] [ID = 3820890172] [Version = 1792167776] [Provider = SteamWorkshop]</4>
+					<3>[Added] [Name = Zone Minimap] [ID = 3821179212] [Version = 1794652287] [Provider = SteamWorkshop]</3>
+					<2>[Added] [Name = Kaimanov Prypiat Reimagined] [ID = 3822960412] [Version = 1792421854] [Provider = SteamWorkshop]</2>
+					<1>[Added] [Name = Map Expansion - Chemical Plant] [ID = 3832939354] [Version = 1794251646] [Provider = SteamWorkshop]</1>
+				</History>
+			</Managed>
+		</Mods>
+		<AppliedSettings>
+			<AudioSettings>
+				<bMuteAllVolume>False</bMuteAllVolume>
+				<bPlayMusicInCombat>True</bPlayMusicInCombat>
+				<MainVolume>44.786884</MainVolume>
+				<MusicVolume>0.000000</MusicVolume>
+				<DialogueVolume>100.000000</DialogueVolume>
+				<EffectsVolume>79.704918</EffectsVolume>
+				<bForceMono>False</bForceMono>
+				<AudioOutputDeviceId>Headphones (2- WH-1000XM4 Stereo)</AudioOutputDeviceId>
+				<AudioOutputDeviceEffect>EOutputDeviceEffect::Full</AudioOutputDeviceEffect>
+				<MainPanningRule>PanningRule::PanningRule_Headphones</MainPanningRule>
+				<UseControllerSpeaker>EUseControllerSpeakerState::Experiential</UseControllerSpeaker>
+				<HazardsSoundGroup>EControllerSpeakerGroupState::Solo</HazardsSoundGroup>
+				<RadioSoundGroup>EControllerSpeakerGroupState::Solo</RadioSoundGroup>
+				<DiegeticSoundGroup>EControllerSpeakerGroupState::Solo</DiegeticSoundGroup>
+				<InterfaceSoundGroup>EControllerSpeakerGroupState::Solo</InterfaceSoundGroup>
+				<InteractiveObjectsSoundGroup>EControllerSpeakerGroupState::Solo</InteractiveObjectsSoundGroup>
+				<bEnableCriticalHitSound>True</bEnableCriticalHitSound>
+				<bEnableAnomalyDetectorSound>False</bEnableAnomalyDetectorSound>
+			</AudioSettings>
+			<GraphicsSettings>
+				<OverallQuality>-1</OverallQuality>
+				<MotionBlurScale>0.000000</MotionBlurScale>
+				<LightShaftsQuality>1</LightShaftsQuality>
+				<DLSSFGMode>0</DLSSFGMode>
+				<FFXFIMode>0</FFXFIMode>
+				<AsyncCompute>0</AsyncCompute>
+			</GraphicsSettings>
+			<DisplaySettings>
+				<Gamma>2.200000</Gamma>
+				<WindowMode>1</WindowMode>
+				<bUseVSync>False</bUseVSync>
+				<FieldOfView>115.032784</FieldOfView>
+				<ScreenshotFieldOfView>105.000000</ScreenshotFieldOfView>
+				<FrameRateLimit>60</FrameRateLimit>
+				<bUseHDR>False</bUseHDR>
+				<HDRBrightness>25.000000</HDRBrightness>
+				<HDRMaxLuminance>1000.000000</HDRMaxLuminance>
+				<HDRMinLuminance>-4.000000</HDRMinLuminance>
+				<HDRUI>1.500000</HDRUI>
+				<HDRScheme>0</HDRScheme>
+				<SelectedGPUIndex>-1</SelectedGPUIndex>
+				<SelectedMonitorIndex>0</SelectedMonitorIndex>
+				<SafeZoneOffset.X>0.000000</SafeZoneOffset.X>
+				<SafeZoneOffset.Y>0.000000</SafeZoneOffset.Y>
+				<Resolution.X>3440</Resolution.X>
+				<Resolution.Y>1440</Resolution.Y>
+				<Brightness>1.000000</Brightness>
+				<Contrast>1.000000</Contrast>
+				<HDRContrast>1.000000</HDRContrast>
+				<ReflexMode>0</ReflexMode>
+				<AspectRatio>0</AspectRatio>
+			</DisplaySettings>
+			<GameplaySettings>
+				<ALifeStreamingDistanceEffectiveConfiguration>Dynamic</ALifeStreamingDistanceEffectiveConfiguration>
+			</GameplaySettings>
+		</AppliedSettings>
+		<GameState>Game</GameState>
+		<PlayerRegion>Garbage</PlayerRegion>
+		<Save>
+			<LastSaveId />
+			<LastSaveType />
+			<LastSaveDate />
+			<LastSaveGameTime />
+			<LastSaveLocation />
+			<LastSaveQuest />
+			<LastSaveFile />
+			<TimeFromLastSave />
+		</Save>
+	</CRTProperties>
+</FGenericCrashContext>
