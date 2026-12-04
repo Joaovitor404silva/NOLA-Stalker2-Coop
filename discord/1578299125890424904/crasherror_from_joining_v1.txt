@@ -1,0 +1,22 @@
+LoginId:1a633b69476f46391e0502be45d141e8
+EpicAccountId:73e3e648d5bc49c5a4b0f5921929e35b
+
+Unhandled Exception: EXCEPTION_ACCESS_VIOLATION reading address 0x0000000000000154
+
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+UE4SS
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+Stalker2_Win64_Shipping
+kernel32
+ntdll
