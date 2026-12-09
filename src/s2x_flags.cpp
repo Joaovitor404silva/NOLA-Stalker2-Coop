@@ -233,6 +233,11 @@ namespace x0::in
         return Val::S(raw);
     }
 
+    // Flags whose text is typed by the player and can be personal: the other player's address or host name (netpeer), a
+    // folder (coopsavedir), a free tag (steamtag). Their values never go to the log; the other text flags are mod-internal
+    // names (prototype ids, slots) and keep the reference log format.
+    static bool private_flag(const std::string& k) { return k == "netpeer" || k == "coopsavedir" || k == "steamtag"; }
+
     int Flags::apply_text(std::string_view text, std::vector<std::string>* logs, bool all)
     {
         auto lines = parse_flags_text(text);
@@ -250,8 +255,9 @@ namespace x0::in
         {
             auto& v = seen[k];
             if (v.size() < 2) continue;
+            bool text = private_flag(k);  // what the player typed there is never logged
             std::string t = k + " (";
-            for (size_t j = 0; j < v.size(); ++j) t += (j ? ", " : "") + std::string("line ") + std::to_string(v[j].first) + "=" + v[j].second;
+            for (size_t j = 0; j < v.size(); ++j) t += (j ? ", " : "") + std::string("line ") + std::to_string(v[j].first) + (text ? std::string() : "=" + v[j].second);
             t += ")";
             sig += t + ";";
             duplog.push_back(t);
@@ -275,7 +281,9 @@ namespace x0::in
             tmp.v = cur;
             Val nv = coerce(&tmp, l.v);
             if (nv == cur) continue;
-            if (logs && (all || !en.lua_known)) logs->push_back("AVATAR flags: " + l.k + " " + cur.str() + " -> " + nv.str());
+            if (logs && (all || !en.lua_known))
+                logs->push_back(private_flag(l.k) ? "AVATAR flags: " + l.k + " set in flags.txt (value not logged: it can hold an address, a folder or a name)"
+                                                  : "AVATAR flags: " + l.k + " " + cur.str() + " -> " + nv.str());
             if (adopted) { own[l.k] = nv; continue; }
             if (!first.count(l.k)) first[l.k] = en.v;
             en.v = nv;

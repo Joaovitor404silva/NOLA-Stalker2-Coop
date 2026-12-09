@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -28,6 +29,29 @@ auto check(bool c, const std::string& what) -> void
     ++g_n;
     if (c) ++g_ok;
     std::printf("%s %s\n", c ? "ok  " : "FAIL", what.c_str());
+}
+auto needs_at(const std::string& b, const Parsed& P) -> size_t
+{
+    size_t p = P.unit.atU148 + 32;
+    uint16_t n = 0;
+    std::memcpy(&n, &b[p], 2);
+    return p + 2 + 4 * (size_t)n + 4;
+}
+auto getf(const std::string& b, size_t p) -> float
+{
+    float v = 0;
+    std::memcpy(&v, &b[p], 4);
+    return v;
+}
+auto putf(std::string& b, size_t p, float v) -> void
+{
+    std::memcpy(&b[p], &v, 4);
+}
+auto fs3(float a, float b, float c) -> std::string
+{
+    char t[96];
+    std::snprintf(t, sizeof t, "radiation %.2f, field %.2f, hunger %.2f", a, b, c);
+    return t;
 }
 }
 
@@ -117,6 +141,49 @@ auto main(int argc, char** argv) -> int
     catch (const std::exception& e)
     {
         check(false, std::string("be cross splice ") + e.what());
+    }
+    try
+    {
+        std::string hb = rd(hp), db = rd(dp);
+        size_t hn = needs_at(hb, parse(hb)), dn = needs_at(db, parse(db));
+        putf(hb, hn + 4, 77.f);
+        putf(hb, hn + 8, 0.5f);
+        putf(db, dn + 4, 3.f);
+        putf(db, dn + 8, 0.25f);
+        float hh = getf(hb, hn + 20), dh = getf(db, dn + 20);
+        check(hh != dh, "data: host and client hunger differ (" + std::to_string(hh) + " / " + std::to_string(dh) + ")");
+        Report r1, r2;
+        Opt own;
+        own.keepPos = false;
+        std::string o1 = splice(hb, db, own, r1);
+        size_t n1 = needs_at(o1, parse(o1));
+        check(o1.compare(n1, 56, db, dn, 56) == 0, "own position splice: the 14 need values (radiation, field, hunger, thirst, sleep...) are the client's: " +
+                                                       fs3(getf(o1, n1 + 4), getf(o1, n1 + 8), getf(o1, n1 + 20)));
+        std::string o2 = splice(hb, db, Opt{}, r2);
+        size_t n2 = needs_at(o2, parse(o2));
+        check(getf(o2, n2 + 4) == 3.f && getf(o2, n2 + 20) == dh, "host position splice: radiation and hunger are the client's: " + fs3(getf(o2, n2 + 4), getf(o2, n2 + 8), getf(o2, n2 + 20)));
+        check(getf(o2, n2 + 8) == 0.5f, "host position splice: the radiation field value stays with the host's place");
+#ifndef HL_BASE_API
+        Report r3;
+        Opt off;
+        off.needs = false;
+        std::string o3 = splice(hb, db, off, r3);
+        size_t n3 = needs_at(o3, parse(o3));
+        check(o3.compare(n3, 56, hb, hn, 56) == 0, "wsneeds=0: the 14 need values stay the host's (old behaviour): " + fs3(getf(o3, n3 + 4), getf(o3, n3 + 8), getf(o3, n3 + 20)));
+        Parsed dP = parse(db), oP = parse(o1);
+        check(oP.unit.atNeeds == n1 && dP.unit.atNeeds == dn && getf(db, dP.unit.atNeeds + 4 * kNeedDose) == 3.f, "parser: atNeeds is the need block, kNeedDose is the radiation");
+        std::string clone = hb;
+        std::string how = carry_dose(clone, db);
+        size_t nc = needs_at(clone, parse(clone));
+        check(getf(clone, nc + 4) == 3.f && getf(clone, nc + 20) == hh && clone.size() == hb.size(), "host-player clone: radiation is the client's, the rest stays the host's (" + how + ")");
+        std::string clone0 = hb;
+        how = carry_dose(clone0, std::string("junk"));
+        check(getf(clone0, needs_at(clone0, parse(clone0)) + 4) == 0.f, "host-player clone, own save unreadable: radiation 0, never the host's (" + how + ")");
+#endif
+    }
+    catch (const std::exception& e)
+    {
+        check(false, std::string("be need splice ") + e.what());
     }
     check(be >= 5 && bb >= 1, "data: " + std::to_string(be) + " be saves, " + std::to_string(bb) + " bb saves");
     std::printf("%s %d/%d\n", g_ok == g_n ? "PASS" : "FAIL", g_ok, g_n);

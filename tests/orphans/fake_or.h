@@ -22,6 +22,7 @@ namespace fo
         Obj *face = nullptr, *faceAi = nullptr, *spk = nullptr, *ev = nullptr, *animRef = nullptr;
         std::set<std::string> socks;
         bool hidden = false, listed = false;
+        double pos = 0, len = 0, blend = 0;
     };
     struct Timer
     {
@@ -52,6 +53,7 @@ namespace fo
         int nviews = 1, you = 1;
         std::string vx1[4];
         std::map<int, Obj*> pup, pupw;
+        bool hostCopy = false;
     };
     World& W();
     Obj* make(const std::string& cls, const std::string& name, bool path = false, const std::string& full = "");

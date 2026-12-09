@@ -1,0 +1,64 @@
+h LOG NOLA stash: livro do host carregado, 0 operacoes
+h BOOK 
+c1 BOOK 
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA stash: caixa real lida=false: 0 itens de 0 tipos; janela lida=false igual=false
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (1.5 s)
+c1 LOG NOLA stash: caixa fechada: nada mudou
+c1 LOG NOLA stash: tirados da caixa e fora do livro, ficam com o jogador: A762SniperSx1
+MARK t=joiner-took-unknown
+c1 MINE A762SniperS*1
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA stash: caixa real lida=false: 0 itens de 0 tipos; janela lida=false igual=false
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (1.5 s)
+c1 LOG NOLA stash: caixa fechada: +Medkitx3
+h LOG NOLA stash: mexida do pid 1 na caixa (seq 1)
+h LOG NOLA stash: o outro jogador mexeu na caixa: +Medkitx3 (tirados da minha caixa: 0, a dever: 0)
+h STUB node S2U_SA_Medkit_2
+h STUB node S2U_SA_Medkit_1
+h LOG NOLA itake: fila vazia
+c1 LOG NOLA stash: o host confirmou a minha mexida (seq 1)
+h LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+h LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA stash: caixa aberta; inventario anotado
+h LOG NOLA stash: caixa real lida=false: 0 itens de 0 tipos; janela lida=false igual=false
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 0 (primeiro a pedir)
+h LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA stash: caixa fechada: -Medkitx2
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 0 (1.5 s)
+c1 LOG NOLA stash: o outro jogador mexeu na caixa: -Medkitx2 (tirados da minha caixa: 0, a dever: 2)
+MARK t=host-took-2
+h BOOK Medkitx1
+c1 BOOK Medkitx1 | debt Medkitx2
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA stash: caixa real lida=false: 0 itens de 0 tipos; janela lida=false igual=false
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (1.5 s)
+c1 LOG NOLA itake: local P Medkit 2 nil -> true (1 nos na fila)
+c1 LOG NOLA stash: caixa fechada: -Medkitx1 | 2 itens fantasma tirados de mim
+c1 STUB node S2U_P_Medkit_2
+c1 LOG NOLA itake: fila vazia
+h LOG NOLA stash: mexida do pid 1 na caixa (seq 2)
+h LOG NOLA stash: o outro jogador mexeu na caixa: -Medkitx1 (tirados da minha caixa: 0, a dever: 1)
+c1 LOG NOLA stash: o host confirmou a minha mexida (seq 2)
+MARK t=joiner-took-3
+h BOOK  | debt Medkitx1
+c1 BOOK 
+c1 MINE A762SniperS*1 Medkit*1
+h INV BP_PlayerStash_C_1 A762SniperS*2 Medkit*1
+c1 INV BP_PlayerStash_C_1 A762SniperS*1
+h LOG NOLA stash: save mais antigo no host: 3 operacoes do livro descartadas
+h LOG NOLA stash: divida da caixa zerada (save mais antigo)
+MARK t=host-older-save
+h BOOK 

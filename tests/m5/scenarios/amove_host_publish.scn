@@ -1,0 +1,40 @@
+role host
+flag anommove 1
+flag anommoven 2
+pawn 414390 457000 1416
+obj LB1 BP_LightningBallMediumAnomaly_C LightningBallAnomaly,Anomaly anom 414390 457300 1416
+navcomp LB1 1
+obj LB2 BP_LightningBallMediumAnomaly_C LightningBallAnomaly,Anomaly anom 414345 459487 1455
+navcomp LB2 1
+obj LB3 BP_LightningBallMediumAnomaly_C LightningBallAnomaly,Anomaly anom 422761 478332 -992
+navcomp LB3 1
+obj FBX BP_FireBallAnomaly_C LightningBallAnomaly,Anomaly anom 414390 457100 1416
+navcomp FBX 1
+obj EL1 BP_ElectroAnomaly_C ElectroAnomaly,Anomaly anom 414390 457050 1416
+time 1
+tick
+expect_new OUT #AM:1;0;414390,457300,1416|2;33;414345,459487,1455
+expect_new anommove: BP_FireBallAnomaly_C at 414390,457100,1416 is in no live box of s2u_anommove.tsv: not synced
+expect_none SETLOC
+expect_none SetComponentTickEnabled
+move LB1 414440 457320 1426
+time 1.1
+tick
+expect_new OUT #AM:1;0;414440,457320,1426|2;33;414345,459487,1455
+expect_none is in no live box
+remote AM 9;0;414390,457245,1416
+time 1.2
+tick
+expect_none SETLOC
+expect_navtick LB1 1
+destroy LB1
+time 1.3
+tick
+expect_new OUT #AM:2;33;414345,459487,1455
+time 3.4
+tick
+expect_new OUT #AM:2;33;414345,459487,1455|3;20;422761,478332,-992
+flag anommove 0
+time 3.5
+tick
+expect_none OUT #AM

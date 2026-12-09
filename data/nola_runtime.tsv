@@ -1,10 +1,12 @@
 kind	name	class	where	rows	marker	note
+file	anom_dmg.tsv	a	s2m_world.cpp read_data			anomaly damage table (tools/gen_anomdmg.py)
 file	nola_runtime.tsv	a	s2x_flags.cpp release_lock			this list; release builds read the class c flag rows from the embedded copy
 file	flags_s2core.tsv	a	s2x_flags.cpp load_default_tables			flag defaults; without it every Lua-era flag reads its code default
 file	flags_s2core_tail.tsv	a	s2x_flags.cpp load_default_tables			flag defaults (tail of the old core)
 file	flags_main.tsv	a	s2x_flags.cpp load_default_tables			flag defaults (main.lua)
 file	flags_main_extra.tsv	a	s2x_flags.cpp load_default_tables			flag defaults (main.lua extra)
 file	flags_x0.tsv	a	s2x_flags.cpp load_default_tables			C++ flag defaults; without it every new fix flag is off
+file	s2u_qnote.tsv	a	s2m_solo.cpp install, s2m_quest.cpp qnRow			AddNote nodes of host-only quests: the host reports their start, clients start the _S2C copy (qnote)
 file	flags_role_host.tsv	a	s2x_flags.cpp role_defs_load			host role defaults
 file	flags_role_client.tsv	a	s2x_flags.cpp role_defs_load			client role defaults
 file	flags_dups.tsv	a	s2x_flags.cpp load_default_tables			duplicate-default audit log only
@@ -12,6 +14,8 @@ file	weapons_main.tsv	a	s2m_damage.cpp data_tsv			weapon damage parity table; re
 file	diff_weapon_mult_main.tsv	a	s2m_damage.cpp data_tsv			difficulty weapon multipliers
 file	revive_items.tsv	a	s2m_damage.cpp data_tsv			items that revive a downed player
 file	revive_heal.tsv	a	s2m_damage.cpp data_tsv			heal amount per revive item
+file	revive_dot.tsv	a	s2m_damage.cpp data_tsv			player vital bars whose mechanics deal damage; without it a downed player keeps the radiation that downed him and falls again right after a revive (downdot)
+file	revive_immune.tsv	a	s2m_damage.cpp data_tsv			damage type/source pairs of the game's hazard effects (radiation, chemical, burn, steam, psy, bleeding, anomalies); without it a revived player has no status immunity window (revimm)
 file	s2u_choice.tsv	a	s2m_lock.cpp data_tsv			dialog choice lock table; story choices are not host-locked
 file	s2u_qitems.tsv	a	s2m_items.cpp dataText, s2m_quest.cpp data			quest items given to both players
 file	s2u_qshare.tsv	a	s2m_items.cpp dataText			shared quest item list
@@ -47,11 +51,15 @@ file	s2u_dlg_header.tsv	a	-			embedded since D1, no DLL reader
 file	flags.txt	b	s2x_flags.cpp flags_poll			written by the installer and by the player
 file	taken.txt	b	s2m_items.cpp			shared taken list
 file	taken_mine.txt	b	s2m_items.cpp			own taken list
+file	taken.*.txt	b	s2m_items.cpp			per-save copies of the taken list (taken.<campaign>.<save guid>.txt), their index (.idx) and every key the campaign had (.all); without them a load keeps the current list
 file	art_taken.txt	b	s2m_items.cpp			artifacts taken
+file	ss_debt.txt	b	s2m_items.cpp			stash: items the joiner still owes the host box (ssreal)
+file	wsp_ap.txt	b	s2n_join.cpp / s2m_save.cpp			host step record that came with the spliced world (wsprec)
 file	qshare_mine.txt	b	s2m_items_qg.inc			own shared quest items
 file	ss_box.txt	b	s2m_items.cpp			shared stash box
 file	stash_ledger.txt	b	s2m_items.cpp			host stash ledger
 file	client_applied.txt	b	s2m_save.cpp, s2m_lshold.cpp, s2n_join.cpp			client applied snapshot
+file	armstyle.txt	b	s2m_bodies.cpp arm_style_load, arm_style_save			own team mark (Ctrl+F9) and whether the session-start reminder was seen; without it the mark is the yellow arm band and the reminder shows once again
 file	kit_done.txt	b	s2m_save.cpp			start kit given marker
 file	n7sv_pares.txt	b	s2m_save.cpp			save pairs
 file	n7sv_backup.txt	b	s2m_save.cpp			save pair backup
@@ -59,7 +67,7 @@ file	n7ap_*.txt	b	s2m_save.cpp			applied save per campaign
 file	quest_log.txt	b	s2m_quest.cpp, s2n_join.cpp			quest log
 file	quest_log.id	b	s2m_quest.cpp, s2n_join.cpp			quest log campaign id
 file	s2_blk_ledger.txt	b	s2m_lock.cpp			blocked object ledger
-file	farlook.txt	b	s2m_bodies.cpp			far body look captured from the live puppet
+file	farlook-v2.txt	b	s2m_bodies.cpp			far body look captured from the live puppet
 file	nola_lasthost.txt	b	s2m_menu.cpp			last host for the join menu
 file	nola_player.txt	b	s2m_pid.cpp			player id
 file	campaign.txt	b	s2m_pid.cpp			campaign id
@@ -75,6 +83,8 @@ file	wsp_backup.txt	b	s2n_join.cpp			world splice backup
 file	wsp_backup.sav	b	s2n_join.cpp			world splice backup save
 file	*.sav	b	s2n_join.cpp, s2n_save.cpp			game saves
 file	in.json	b	s2x_bridge.cpp, s2r_net.cpp, s2n_nat.cpp			relay to game state (file transport)
+file	session_*.log	b	s2x_slog.cpp open			in logs\: session log, masked (no IPs, Steam and lobby ids, user folder, PC and player names); the last 5 are kept
+file	NOLA_report_*.txt	b	s2x_slog.cpp report			in reports\: report file written by the report key (Ctrl+F10); the last 20 are kept
 file	out.json	b	s2x_bridge.cpp, s2r_net.cpp			game to relay state (file transport)
 file	in_v*.json	b	s2x_bridge.cpp, s2r_net.cpp			per-view relay state
 file	roster.json	b	s2r_net.cpp			relay roster
@@ -109,3 +119,6 @@ flag	testgod	c				dev test god
 flag	devcmd	c			a:NOLA x0 devcmd	dev command channel
 flag	netrecord	c				packet recorder
 file	s2u_lockbehind.tsv	a	s2m_lockbehind.cpp table			quest nodes that close a door behind the player, held until every connected player entered the trigger (lockbehind)
+file	nola_seeded.txt	b	s2n_save.cpp seed			co-op save store: written once after the normal saves were copied in; delete it to copy again
+file	nola_seeding.txt	b	s2n_save.cpp seed			co-op save store: a copy of the normal saves is in progress (resumes next session)
+file	s2u_anommove.tsv	a	s2m_world.cpp load_anommove			live boxes of the moving anomalies (ball lightning, fire ball) by world placeholder (anommove)

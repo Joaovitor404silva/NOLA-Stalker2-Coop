@@ -1,0 +1,69 @@
+role client
+flag downsecs 30
+flag revwait 0
+flag lifeguard 1
+flag downfreeze 1
+flag downgod 1
+flag downdie 1
+flag reviveitem 1
+flag reviveheal 1
+flag bothdie 1
+flag lifegod 1
+flag downdot 1
+flag revimm 0
+me 100 1 0 0 0
+set me uid 0
+x1 RV 0,0
+x1 L a,100,100
+remote 100 0 0 0
+t 0
+do lifeGuard
+set me rad 95
+set me psy 90
+bartick me rad 90 38.67
+bartick me rad 90 38.67
+bartick me rad 90 38.67
+t 1
+do lifeGuard
+vit me
+t 2
+bartick me rad 90 38.67
+do lifeGuard
+remote 100 0 0 2
+x1 RV 1,0,1
+t 3
+do lifeGuard
+hp me
+bartick me rad 90 38.67
+bartick me psy 85 2
+set me hp 86
+t 4
+bartick me rad 90 38.67
+bartick me psy 85 2
+do lifeGuard
+hp me
+vit me
+flag downdot 0
+set me hp 100
+set me rad 95
+t 10
+do lifeGuard
+bartick me rad 90 38.67
+bartick me rad 90 38.67
+bartick me rad 90 38.67
+t 11
+do lifeGuard
+vit me
+t 12
+bartick me rad 90 38.67
+do lifeGuard
+remote 100 0 0 12
+x1 RV 2,0,1
+t 13
+do lifeGuard
+hp me
+bartick me rad 90 38.67
+t 14
+do lifeGuard
+hp me
+vit me

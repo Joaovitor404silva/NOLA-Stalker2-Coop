@@ -1,0 +1,72 @@
+role client
+flag csave 1
+flag n7 1
+flag n7sv 1
+flag n7eq 0
+flag qsync 1
+flag qrollback 1
+flag joinport 0
+flag kit 0
+flag n7early 1
+flag n7always 1
+flag leashown 1
+flag sxjoin 1
+flag wpkg 0
+t 1
+pawn 1000
+money 500
+inv A012A 30
+inv A545A 2
+peer up 1 1
+file B/client_applied.txt #S2CA 1 c6ad219ea28b4\nW\tc6ad219ea28b4\n3\tJ,q1,n1,go,s1\n
+file saved/STEAM/SaveGames/Data/11111111111111111111111111111111.sav AAAAAAAAAAAAAAAAAAAAAAAA-one
+file saved/STEAM/SaveGames/Data/22222222222222222222222222222222.sav BBBBBBBBBBBBBBBBBBBBBBBB-two
+part B 5,3,c6ad219ea28b4,0,0,3,abc
+part HLD 0,3,none,none
+part HSV 0,none
+tick
+t 3
+part B 5,3,c6ad219ea28b4,0,1,3,abc
+part HSV 1,AAAAAAAA00000000s30h111
+tick
+t 22
+tick
+stamp STEAM=2:2;NULL=-
+file saved/STEAM/SaveGames/Data/11111111111111111111111111111111.sav DDDDDDDDDDDDDDDDDDDDDDDDDDDD-one-shelter
+t 24
+tick
+t 30
+tick
+t 40
+inv A012A 4
+money 120
+part B 5,3,c6ad219ea28b4,0,2,3,abc
+part HSV 2,BBBBBBBB00000000s31h222
+tick
+t 51
+tick
+stamp STEAM=3:3;NULL=-
+file saved/STEAM/SaveGames/Data/22222222222222222222222222222222.sav EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE-two-after-blowout
+t 52
+diefollow
+part HLD 1,3,AAAAAAAA000000000000000000000000,AAAAAAAA00000000s30h111
+tick
+t 53
+tick
+t 58
+tick
+t 59
+tick
+t 61
+pawn 2000
+inv A012A 30
+money 500
+tick
+rbdone
+t 62
+tick
+t 70
+part B 5,3,c6ad219ea28b4,1,2,3,abc
+tick
+t 71
+tick

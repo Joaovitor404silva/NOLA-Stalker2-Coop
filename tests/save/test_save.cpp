@@ -439,6 +439,8 @@ int main(int argc, char** argv)
         else if (c == "go") n7Go(rest(is));
         else if (c == "hostload") { is >> w.loadGuid; w.loadN += 1; }
         else if (c == "hld") { logf << "OUT HLD=" << n7HL() << "\n"; }
+        else if (c == "hsv") { logf << "OUT HSV=" << n7HS() << "\n"; }
+        else if (c == "follow") n7Follow();
         else if (c == "ticks")
         {
             int n; double dt;

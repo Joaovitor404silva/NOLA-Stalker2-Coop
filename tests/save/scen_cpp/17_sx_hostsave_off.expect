@@ -84,6 +84,7 @@ STUB sxHost -1 -> recusado: o host precisa salvar
 STUB sxHost -1 -> recusado: o host precisa salvar
 STUB sxHost -1 -> recusado: o host precisa salvar
 LOG NOLA n7: host salvou (#1): kh=3
+LOG NOLA n7: host save #1 is the file 33333333: told to the clients (#HSV); their paired save is the one a later load of this file brings back
 LOG NOLA wpkg: host save #1 (kh=3) NOT frozen: unsupported; clients get no world package for it
 STUB sxHost 3 -> recusado: o host precisa salvar
 STUB sxHost 3 -> recusado: o host precisa salvar

@@ -1,0 +1,23 @@
+# 3 players: the host's drop is mirrored on both clients; one client reloads its world (the copy is in it) and binds it again, the other client is not touched; nobody gets a second copy
+nodes 3
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv Medkit 1
+@h vis 1
+run 1
+@h dropitem drop1 Medkit 1 5100 100 0
+run 3.5
+mark mirrored
+@c1 newworld
+run 8
+mark reloaded
+@h ncont Medkit
+@c1 ncont Medkit
+@c2 ncont Medkit
+@c1 dstat
+@c2 dstat

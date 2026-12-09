@@ -2,7 +2,10 @@
 #include "s2m_session.h"
 #include "s2m_travel.h"
 #include "s2m_damage.h"
+#include "s2r_x0.h"
 
+#include <cstring>
+#include <excpt.h>
 #include <map>
 #include <memory>
 #include <string>
@@ -17,6 +20,35 @@ std::wstring W(const char* s)
     std::wstring r;
     while (*s) r += (wchar_t)(unsigned char)*s++;
     return r;
+}
+
+const uintptr_t kEmMgrSeq = 0xb0;
+const uintptr_t kEmMgrStart = 0x138;
+const uintptr_t kEmMgrOn = 0x13c;
+const uintptr_t kEmSeqStart = 0x4;
+const double kEmSeqSpan = 24 * 150.0;
+
+bool em_rd(const void* p, void* out, size_t n)
+{
+    __try { std::memcpy(out, p, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+bool em_wr(void* p, const void* in, size_t n)
+{
+    __try { std::memcpy(p, in, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
+bool em_raw(uint8_t*& mgr, uint64_t& seq, float& start, double& gs)
+{
+    Ref m = x0::first_of(L"EmissionManager");
+    Ref tm = x0::first_of(L"TimeManager");
+    if (!m || !tm || !x0::prop(tm, "GameTimeSeconds", gs)) return false;
+    mgr = reinterpret_cast<uint8_t*>(m.address());
+    seq = 0;
+    start = 0;
+    if (!em_rd(mgr + kEmMgrSeq, &seq, sizeof seq)) return false;
+    if (seq && !em_rd(reinterpret_cast<const void*>(seq + kEmSeqStart), &start, sizeof start)) return false;
+    return true;
 }
 
 class XEnv : public Env
@@ -142,7 +174,8 @@ class XEnv : public Env
     std::string myNonce() override { return x0::my_nonce(); }
     std::string modVer() override { return x0::fs("main_ver", "v37-b53"); }
     std::string coreVer() override { return x0::fs("core_ver", "b205"); }
-    std::string buildMd5() override { return x0::fs("build_md5", ""); }
+    std::string buildMd5() override { return s2r::x0_build_id(); }
+    std::string netVerBad() override { return s2r::x0_ver_bad(); }
 
     bool readClock(Clock& c) override
     {
@@ -225,6 +258,40 @@ class XEnv : public Env
         if (!med) return -1;
         x0::Call c(med, L"IsEmissionActive");
         return c.run() ? (c.rb() ? 1 : 0) : -1;
+    }
+    int emSeq(double& elapsed) override
+    {
+        elapsed = 0;
+        uint8_t* mgr = nullptr;
+        uint64_t seq = 0;
+        float start = 0;
+        double gs = 0;
+        if (!em_raw(mgr, seq, start, gs)) return -1;
+        if (!seq) return 0;
+        double el = gs - start;
+        if (!(el > -kEmSeqSpan && el < kEmSeqSpan)) return -1;
+        elapsed = el;
+        return 1;
+    }
+    bool emSeqShift(double delta) override
+    {
+        uint8_t* mgr = nullptr;
+        uint64_t seq = 0;
+        float start = 0;
+        double gs = 0;
+        if (!em_raw(mgr, seq, start, gs) || !seq) return false;
+        float moved = static_cast<float>(start + delta);
+        double el = gs - moved;
+        if (!(el > -kEmSeqSpan && el < kEmSeqSpan)) return false;
+        if (!em_wr(reinterpret_cast<void*>(seq + kEmSeqStart), &moved, sizeof moved)) return false;
+        uint8_t on = 0;
+        float since = 0;
+        if (em_rd(mgr + kEmMgrOn, &on, sizeof on) && on && em_rd(mgr + kEmMgrStart, &since, sizeof since))
+        {
+            float sinceMoved = static_cast<float>(since + delta);
+            em_wr(mgr + kEmMgrStart, &sinceMoved, sizeof sinceMoved);
+        }
+        return true;
     }
 
     Ref ioRef() { return x0::first_of(L"BP_Stalker2Character_C"); }

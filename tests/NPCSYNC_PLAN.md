@@ -1,7 +1,7 @@
 # NPC sync audit + plan (worker A1, 2026-10-17)
 
 Build under test: S2CoopPort DLL md5 6d2395a1fe0bd7aaf658b7e14c22c905 (host A port 27061, client B port 27060), pair 1.
-Logs: client C:\S2DevRoot\Stalker2\Binaries\Win64\ue4ss\UE4SS.log, host C:\S2DevRootHost\...\UE4SS.log, 19:01-19:22.
+Logs: client D:\S2DevRoot\Stalker2\Binaries\Win64\ue4ss\UE4SS.log, host D:\S2DevRootHost\...\UE4SS.log, 19:01-19:22.
 Probes: D:\modding\offline\a1cover\probes (pairs.js, covts.js, stuck.js, audit.js) and their .txt outputs.
 Rule: "unknown" / "not verified" where nothing was measured.
 

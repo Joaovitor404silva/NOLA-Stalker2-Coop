@@ -168,6 +168,7 @@ int main(int argc, char** argv)
     int rc = 0;
     stub::flags["joinmenu"] = "0";
     stub::flags["cpp_net"] = "0";
+    stub::flags["netver"] = "0";
     for (auto f : stub::inits) f();
     pump();
     if (s2r::x0_active())

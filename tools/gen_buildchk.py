@@ -6,7 +6,7 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-EXE_DEFAULT = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\Stalker2-Win64-Shipping.exe"
+EXE_DEFAULT = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\Stalker2-Win64-Shipping.exe"
 MANIFEST = os.path.join(ROOT, "data", "hooks.tsv")
 SRC = os.path.join(ROOT, "src")
 OUT_TSV = os.path.join(ROOT, "data", "buildchk.tsv")

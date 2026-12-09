@@ -1,0 +1,38 @@
+role client
+flag downsecs 30
+views 1 1 0 1
+flag meleesync 1
+flag shotclaim 1
+me 100 1 0 0 0
+set me uid 7
+vpeer 0 up - h 1
+vremote 0 100 0 0 0 1
+t 0
+do md
+do shotClaim
+do scStr
+mdcap 3001 25 0.5 None 6 2
+mdcap 3001 25 0.5 jnt_head 6 24
+mdcap 3002 40 5 spine_02 6 11
+t 0.1
+do md
+do scStr
+do mdStr
+t 0.6
+mdcap 3003 25 0.5 jnt_l_up_leg 6 23
+do md
+do scStr
+t 1.2
+do scStr
+t 1.7
+do scStr
+flag shotclaim 0
+t 2
+mdcap 3001 25 0.5 None 6 2
+do md
+do shotClaim
+do scStr
+flag shotclaim 1
+t 12
+do md
+do shotClaim

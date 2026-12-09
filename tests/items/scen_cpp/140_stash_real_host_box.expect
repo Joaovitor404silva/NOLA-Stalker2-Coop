@@ -1,0 +1,58 @@
+h LOG NOLA stash: livro do host carregado, 0 operacoes
+h LOG NOLA stash: livro do host igualado a caixa real (itens que o livro nao conhecia): +A762SniperSx2.+Bandagex5.+CArtifactKryptonitex2
+MARK t=based
+h BOOK A762SniperSx2,Bandagex5,CArtifactKryptonitex2 | based
+c1 BOOK A762SniperSx2,Bandagex5,CArtifactKryptonitex2 | host based
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA stash: caixa real lida=true: 9 itens de 3 tipos; janela lida=true igual=true
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (1.5 s)
+c1 LOG NOLA stash: caixa fechada: -A762SniperSx2
+h LOG NOLA stash: mexida do pid 1 na caixa (seq 1)
+h STUB srm A762SniperS 2
+h LOG NOLA stash: o outro jogador mexeu na caixa: -A762SniperSx2 (tirados da minha caixa: 2, a dever: 0)
+c1 LOG NOLA stash: o host confirmou a minha mexida (seq 1)
+MARK t=joiner-took
+h BOOK Bandagex5,CArtifactKryptonitex2 | based
+c1 BOOK Bandagex5,CArtifactKryptonitex2 | host based
+h INV BP_PlayerStash_C_1 Bandage*5 CArtifactKryptonite*2
+c1 INV BP_PlayerStash_C_1 Bandage*5 CArtifactKryptonite*2
+c1 MINE A762SniperS*2
+h LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+h LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA stash: caixa aberta; inventario anotado
+h LOG NOLA stash: caixa real lida=true: 7 itens de 2 tipos; janela lida=true igual=true
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 0 (primeiro a pedir)
+h LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA stash: caixa fechada: -CArtifactKryptonitex2
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 0 (1.5 s)
+c1 STUB srm CArtifactKryptonite 2
+c1 LOG NOLA stash: o outro jogador mexeu na caixa: -CArtifactKryptonitex2 (tirados da minha caixa: 2, a dever: 0)
+MARK t=host-took
+h BOOK Bandagex5 | based
+c1 BOOK Bandagex5 | host based
+h INV BP_PlayerStash_C_1 Bandage*5
+c1 INV BP_PlayerStash_C_1 Bandage*5
+h MINE CArtifactKryptonite*2
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA stash: caixa real lida=true: 5 itens de 1 tipos; janela lida=true igual=true
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (1.5 s)
+c1 LOG NOLA stash: caixa fechada: +Medkitx3
+h LOG NOLA stash: mexida do pid 1 na caixa (seq 2)
+h LOG NOLA stash: o outro jogador mexeu na caixa: +Medkitx3 (tirados da minha caixa: 0, a dever: 0)
+h STUB node S2U_SA_Medkit_2
+h STUB node S2U_SA_Medkit_1
+h LOG NOLA itake: fila vazia
+c1 LOG NOLA stash: o host confirmou a minha mexida (seq 2)
+MARK t=joiner-put
+h BOOK Bandagex5,Medkitx3 | based
+c1 BOOK Bandagex5,Medkitx3 | host based
+h INV BP_PlayerStash_C_1 Bandage*5 Medkit*3
+c1 INV BP_PlayerStash_C_1 Bandage*5 Medkit*3

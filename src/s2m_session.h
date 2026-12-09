@@ -79,6 +79,7 @@ public:
     virtual std::string modVer() = 0;
     virtual std::string coreVer() = 0;
     virtual std::string buildMd5() = 0;
+    virtual std::string netVerBad() { return ""; }
 
     virtual bool readClock(Clock& c) = 0;
     virtual int targetWeather() = 0;
@@ -91,6 +92,8 @@ public:
     virtual bool cmdSkipHours(int h) = 0;
     virtual bool cmdUnkillable(const std::string& uid, bool on) = 0;
     virtual int emissionActive() = 0;
+    virtual int emSeq(double& elapsed) { elapsed = 0; return -1; }
+    virtual bool emSeqShift(double delta) { (void)delta; return false; }
 
     virtual bool ioPawn(uintptr_t& addr) = 0;
     virtual bool anyPawn(uintptr_t& addr) = 0;
@@ -246,6 +249,21 @@ private:
         int seenK = -1;
         int chkK = -1;
         int startedN = -1;
+        int sq = -1;
+        double sqEl = 0;
+        double sqAt = 0;
+        int logH = -2, logM = -2;
+        bool held = false;
+        int aligns = 0;
+        int seqAligns = 0;  // aligns on the current own sequence (cap emalignmax, reset when it ends)
+        double alignAt = 0;
+    };
+    struct HostEm {
+        bool have = false;
+        bool on = false;
+        int n = 0;
+        int seq = -1;
+        double el = 0;
     };
     struct Sl {
         int seq = 0;
@@ -272,7 +290,8 @@ private:
     };
     struct Hc {
         std::map<std::string, Val> own, ad;
-        std::string sumKey, mdKey, noLog;
+        std::string sumKey, mdKey, noLog, verBad;
+        double verAt = -1e9;
         std::optional<double> noAt;
         std::string outS;
         double outAt = 0;
@@ -302,9 +321,14 @@ private:
     void slTick();
     void sleepStep();
     void hcTick();
+    void verTick();
 
     void emRelease(const std::string& why);
     bool emReset(const std::string& why);
+    bool emMirrorOn();
+    HostEm hostEm();
+    int emMine(double& el);
+    void emMirror(double now, const HostEm& h, int mine, double mineEl);
     void wxLock(double now, const std::string& why);
 
     std::optional<Clock> slClock();

@@ -176,8 +176,25 @@ def load_baseline():
     return out
 
 
+def out_dir():
+    own = os.path.join(REPO, "cppbuild", "Output")
+    if os.path.exists(os.path.join(own, "_deps", "polyhook2-src")):
+        return own
+    rec = os.path.join(REPO, "cppbuild", "deps_root.txt")
+    if os.path.exists(rec):
+        with open(rec, encoding="utf-8-sig") as f:
+            d = f.read().strip()
+        if d and os.path.isdir(d):
+            return d
+    return own
+
+
+OUT = out_dir()
+os.environ["NOLA_OUT"] = OUT
+
+
 def expand(p):
-    return p.replace("{repo}", REPO).replace("{tests}", HERE)
+    return p.replace("{repo}", REPO).replace("{tests}", HERE).replace("{out}", OUT)
 
 
 def step_cmd(step):
@@ -235,6 +252,9 @@ def run_suite(s, timeout):
         except subprocess.TimeoutExpired:
             text, rc = "", -999
             res["crash"] = "timeout %ds in step: %s" % (timeout, step)
+        except OSError as e:
+            text, rc = "", -998
+            res["crash"] = "could not start step: %s (%s)" % (step, e.strerror or e)
         log.append(text)
         if rc == SKIP_RC:
             why = [m.group(1).strip() for m in map(SKIP_RE.match, text.splitlines()) if m]

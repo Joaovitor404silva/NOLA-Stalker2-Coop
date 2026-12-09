@@ -12,6 +12,8 @@ namespace x0::in::uiq
             int prio;
         };
         constexpr PrioRow kPrio[] = {
+            {"s2m_rescue", 80},
+            {"s2m_revive", 75},
             {"s2m_session_role", 70},
             {"s2m_session_ver", 70},
             {"s2m_save_", 60},
@@ -87,6 +89,17 @@ namespace x0::in::uiq
     {
         expire(now);
         render(now, queue, max_lines);
+    }
+
+    int Board::where(const std::string& id, double now) const
+    {
+        auto it = L_.find(id);
+        if (it == L_.end() || it->second.text.empty() || (it->second.until > 0 && it->second.until <= now)) return 0;
+        if (!h_ || mode_ != 1) return 1;
+        const std::string& t = it->second.text;
+        for (size_t p = txt_.find(t); p != std::string::npos; p = txt_.find(t, p + 1))
+            if ((p == 0 || txt_[p - 1] == '\n') && (p + t.size() == txt_.size() || txt_[p + t.size()] == '\n')) return 2;
+        return 1;
     }
 
     void Board::expire(double now)

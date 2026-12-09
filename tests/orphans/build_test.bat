@@ -9,3 +9,8 @@ cl /nologo /std:c++20 /EHsc /W4 /O2 /DS2M_CONSOLE_PURE /I..\..\src /I. /Fo:out\p
 if errorlevel 1 exit /b 1
 out\test_ply.exe
 if errorlevel 1 exit /b 1
+if not exist out\voice mkdir out\voice
+cl /nologo /std:c++20 /EHsc /W4 /O2 /DS2M_CONSOLE_PURE /I..\..\src /I. /Fo:out\voice\ /Fe:out\test_voice.exe test_voice.cpp fake_or.cpp ..\..\src\s2m_wshot.cpp
+if errorlevel 1 exit /b 1
+out\test_voice.exe
+if errorlevel 1 exit /b 1

@@ -1,0 +1,21 @@
+CALL md_cfg on
+LOG NOLA md: golpes corpo a corpo e explosivos do cliente em NPCs do host ligados
+CALL sc_cfg on
+LOG NOLA shotclaim: the guest's own bullet hits on NPC copies are sent to the host (shotclaim: a shot the host ray missed is applied to the NPC whose copy the bullet hit)
+OUT 
+LOG NOLA shotclaim: my bullet hit the copy of host NPC uid=3001 bone=None (sent to the host #1)
+LOG NOLA shotclaim: my bullet hit the copy of host NPC uid=3001 bone=jnt_head (sent to the host #2)
+LOG NOLA md: golpe meu em copia de NPC uid=3002 dano=40.00 armadura=5.00 perfuracao=0.50 sangra=0.00/0.00 osso=spine_02 tipo=6 fonte=11 (enviado ao host #1)
+OUT #SC:1,3001,None;2,3001,jnt_head
+OUT #MD:1,3002,40,5,0.5,0,0,6,11,1,0,0,0,0,0,0,0,0,spine_02
+LOG NOLA shotclaim: my bullet hit the copy of host NPC uid=3003 bone=jnt_l_up_leg (sent to the host #3)
+OUT #SC:1,3001,None;2,3001,jnt_head;3,3003,jnt_l_up_leg
+OUT #SC:3,3003,jnt_l_up_leg
+OUT 
+CALL sc_cfg off
+LOG NOLA shotclaim: the guest's own bullet hits on NPC copies are not sent (shotclaim: a shot the host ray missed is applied to the NPC whose copy the bullet hit)
+OUT 
+LOG NOLA md 10 s: meleesync=1 enviados=1 descartados_no_envio=0 recebidos=0 aplicados=0 mortes=0 dano=0.0 hp_perdido=0.0 recusados=0 mal_formados=0
+CALL sc_cfg on
+LOG NOLA shotclaim: the guest's own bullet hits on NPC copies are sent to the host (shotclaim: a shot the host ray missed is applied to the NPC whose copy the bullet hit)
+LOG NOLA shotclaim 10 s: shotclaim=1 sent=3 dropped_before_send=1 | host: host_ray_hits=0 host_ray_misses=0 claims=0 applied=0 already_counted_by_the_ray=0 kills=0 not_applied=0 malformed=0

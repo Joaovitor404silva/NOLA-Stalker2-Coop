@@ -45,6 +45,11 @@ namespace x0
     const std::string& role() { return stub::role; }
     bool is_host() { return stub::role == "host"; }
     bool is_client() { return stub::role == "client"; }
+    Iface& iface()
+    {
+        static Iface i;
+        return i;
+    }
     bool set_session_role(std::string_view r, std::string_view)
     {
         std::string w = r.empty() ? stub::boot : std::string(r);
@@ -301,6 +306,42 @@ int main()
     bool closed = wait_for([&] { return notes.find(s2r::SteamNote::Kind::closed) && st_is("ready"); }, 3);
     check("end co-op (x0_session 0) -> lobby closed, Steam back to ready, relay dormant", closed && !w.lobbies.count(lobby) && s2r::x0_dormant() && !s2r::x0_active(),
           s2r::steam_status());
+
+    {
+        // A release game always boots as host (no role.txt); a Steam invite accepted at the main menu
+        // switches it to client only inside x0_session(2). The Steam link must then feed the client
+        // relay port (7778), not the boot host port (7779), or no packet crosses in either direction.
+        stub::role = "host";
+        stub::boot = "host";
+        std::string keepListen = stub::flags["netlisten"];
+        stub::flags.erase("netlisten");  // stock ports: host 7779, client 7778 (a fixed netlisten hides the bug)
+        uint64_t rl = w.be.create_lobby(&w, S_ID, 2, 4);
+        w.be.set_data(&w, S_ID, rl, "nola", "2");
+        w.be.set_data(&w, S_ID, rl, "host", std::to_string(S_ID).c_str());
+        w.be.set_data(&w, S_ID, rl, "name", "HostPal");
+        w.be.set_data(&w, S_ID, rl, "nola_dev", "glue");
+        notes.clear();
+        {
+            std::string d(16, '\0');
+            std::memcpy(d.data(), &rl, 8);
+            std::memcpy(d.data() + 8, &S_ID, 8);
+            A.post(333, d.data(), 16);
+        }
+        s2r::SteamNote rn;
+        bool rj = wait_for([&] { return notes.find(s2r::SteamNote::Kind::joined, &rn); }, 3);
+        std::string rs0 = s2r::steam_status();
+        check("invite accepted on a host-booted game -> Steam link already feeds the client relay port 7778", rj && rs0.find(" relay=7778 ") != std::string::npos, rs0);
+        bool rjs = rj && s2r::x0_session(2, "127.0.0.1", rn.port, why);
+        std::string rs1 = s2r::steam_status();
+        check("x0_session(2) on a host-booted game -> role client, relay listens 7778 and the Steam link feeds 7778",
+              rjs && stub::role == "client" && s2r::x0_status().find("listen=7778 ") != std::string::npos && rs1.find(" relay=7778 ") != std::string::npos,
+              s2r::x0_status() + " | " + rs1 + " | " + why);
+        s2r::x0_session(0, "", 0, why);
+        wait_for([&] { return !w.member_of(rl, A_ID) && st_is("ready"); }, 3);
+        stub::flags["netlisten"] = keepListen;
+        std::lock_guard<std::recursive_mutex> g(w.mu);
+        w.lobbies.erase(rl);
+    }
 
     stub::role = "client";
     stub::boot = "client";

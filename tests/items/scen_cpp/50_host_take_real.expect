@@ -3,6 +3,8 @@ LOG NOLA cloot: corpo BP_AI_Human_C_7 listado para o cliente (uid=0) lista=A012A
 MARK t=full
 STUB remove A012A BP_AI_Human_C_7 30
 LOG NOLA cloot: retirada do cliente em BP_AI_Human_C_7 feita no corpo real (clnat): tirados=30 criados=0 ver=2 lista=Sausage*1
+STUB lootmark BP_AI_Human_C_7 1
+LOG NOLA cloot: marca de saque de BP_AI_Human_C_7 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=Sausage*1
 MARK t=taken
 INV BP_AI_Human_C_7 Sausage*1
 OUT #K:||

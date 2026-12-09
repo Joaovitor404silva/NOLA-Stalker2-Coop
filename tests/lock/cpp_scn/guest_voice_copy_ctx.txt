@@ -1,0 +1,54 @@
+role client
+flag lead 1
+flag ldblk 1
+flag vendtrade 1
+flag ldhold 10
+flag ldown 1
+pawn 1000 432400 531600 187
+run 300
+copyctx
+scene on
+run 300
+copyctx
+scene recent
+run 300
+copyctx
+scene off
+run 300
+copyctx
+scene on
+view on
+interact 432508 531624 187
+run 500
+copyctx
+scene off
+run 500
+copyctx
+view off
+run 300
+copyctx
+view on
+interact 432508 531624 187
+run 500
+state
+copyctx
+view off
+run 12000
+copyctx
+peer h,20,1700000002,dlg,432508,531624,187
+view on
+interact none
+dlgnpc 632
+dlg E02_A1 E02_A2
+run 2500
+copyctx
+dspeer 0,1700000000,1,632
+run 300
+copyctx
+flag qscene 0
+view off
+dspeer -
+run 300
+scene on
+run 300
+copyctx

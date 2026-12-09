@@ -5,6 +5,8 @@ LOG NOLA cloot: s2u_equip.tsv ausente ou vazio: pentes das armas nao previstos (
 STUB remove Bread BP_AI_Human_C_8 2
 STUB create A012A 801 20
 LOG NOLA cloot: BP_AI_Human_C_7: o corpo nativo BP_AI_Human_C_8 (uid=801) vira o corpo de saque, sem corpo extra (clnat): tirados=2 criados=20 lista=A012A*30
+STUB lootmark BP_AI_Human_C_8 1
+LOG NOLA cloot: marca de saque de BP_AI_Human_C_7 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=A012A*30
 STUB inter BP_AI_Human_C_8 0
 STUB inter BP_AI_Human_C_8 0
 LOG NOLA cloot: corpo nativo de BP_AI_Human_C_7 pronto (BP_AI_Human_C_8) lista=A012A*30

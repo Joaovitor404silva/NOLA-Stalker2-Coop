@@ -1,0 +1,32 @@
+# The Dude 2026-11-11 host 21:33:38-21:34:01: 21 mirrors streamed out, each respawned 3 times at its far spot, none showed up (A-Life keeps a spawn made out of range and brings it in later = extra copies)
+# a streamed-out mirror whose copy the game does not bring back: no spawn while out of range, one spawn 3 s after the spot is in range again
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all offline 3000
+@all me 5000 100 0
+@h myinv Medkit 1
+@h vis 1
+run 1
+@h dropitem drop1 Medkit 1 5100 100 0
+run 3.5
+mark mirrored
+@c1 dstat
+@c1 ncont Medkit
+@c1 me 40000 100 0
+@c1 gone BP_StaticItemContainer_C_s1
+run 25
+mark far
+@c1 dstat
+@c1 me 5000 100 0
+run 3
+mark waiting
+@c1 ncont Medkit
+run 5
+mark back
+@c1 dstat
+@c1 ncont Medkit

@@ -2,7 +2,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\offline\b87qitem\qitems_report.tsv"
+SRC = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\offline\b87qitem\qitems_report.tsv"
 OUT = os.path.join(ROOT, "data", "s2u_qshare.tsv")
 NEED = {"OnPlayerGetItemEvent", "Condition", "If", "ItemRemove"}
 

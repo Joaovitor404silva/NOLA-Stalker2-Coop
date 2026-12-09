@@ -1,0 +1,19 @@
+role client
+flag lead 1
+flag ldhold 10
+flag ldown 1
+pawn 1000 432400 531600 187
+peer h,21,1700000002,dlg,432508,531624,187
+scene on
+view on
+interact 432508 531624 187
+dlgnpc 700
+dlg E02_A1
+run 500
+scene off
+dspeer 0,1700000000,1,632
+run 2000
+dlgnpc 632
+run 500
+dspeer 0,1700000000,1,632,1:E02_A1:0
+run 300

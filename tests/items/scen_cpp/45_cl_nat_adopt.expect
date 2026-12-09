@@ -6,6 +6,8 @@ STUB remove Bread BP_AI_Human_C_8 2
 STUB create A012A 801 20
 STUB create Sausage 801 1
 LOG NOLA cloot: BP_AI_Human_C_7: o corpo nativo BP_AI_Human_C_8 (uid=801) vira o corpo de saque, sem corpo extra (clnat): tirados=2 criados=21 lista=A012A*30.Sausage*1
+STUB lootmark BP_AI_Human_C_8 1
+LOG NOLA cloot: marca de saque de BP_AI_Human_C_7 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=A012A*30.Sausage*1
 STUB inter BP_AI_Human_C_8 0
 STUB inter BP_AI_Human_C_8 0
 LOG NOLA cloot: corpo nativo de BP_AI_Human_C_7 pronto (BP_AI_Human_C_8) lista=A012A*30.Sausage*1
@@ -28,6 +30,8 @@ INV BP_AI_Human_C_8 A012A*30 Sausage*1
 STUB inter BP_AI_Human_C_8 0
 STUB remove Sausage BP_AI_Human_C_8 1
 LOG NOLA cloot: corpo nativo de BP_AI_Human_C_7 acompanha a lista nova do host: tirados=1 criados=0 lista=A012A*30
+STUB lootmark BP_AI_Human_C_8 1
+LOG NOLA cloot: marca de saque de BP_AI_Human_C_7 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=A012A*30
 STUB inter BP_AI_Human_C_8 0
 STUB inter BP_AI_Human_C_8 0
 LOG NOLA cloot: corpo nativo de BP_AI_Human_C_7 pronto (BP_AI_Human_C_8) lista=A012A*30
@@ -37,6 +41,8 @@ INV BP_AI_Human_C_8 A012A*30
 STUB inter BP_AI_Human_C_8 0
 STUB remove A012A BP_AI_Human_C_8 30
 LOG NOLA cloot: corpo nativo de BP_AI_Human_C_7 esvaziado como no host: fica no mundo sem interacao
+STUB lootmark BP_AI_Human_C_8 0
+LOG NOLA cloot: marca de saque de BP_AI_Human_C_7 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=-
 STUB inter BP_AI_Human_C_8 0
 STUB inter BP_AI_Human_C_8 0
 STUB inter BP_AI_Human_C_8 0

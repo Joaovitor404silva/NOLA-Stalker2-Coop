@@ -1,0 +1,24 @@
+h LOG NOLA stash: livro do host carregado, 0 operacoes
+h LOG NOLA stash: livro do host igualado a caixa real (itens que o livro nao conhecia): +Bandagex5
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA stash: caixa real lida=true: 5 itens de 1 tipos; janela lida=true igual=true
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+c1 LOG NOLA stash: caixa fechada: +Medkitx3
+MARK t=link-down
+h BOOK Bandagex5 | based
+c1 BOOK Bandagex5,Medkitx3 | host based
+h LOG NOLA stash: mexida do pid 1 na caixa (seq 1)
+h LOG NOLA stash: o outro jogador mexeu na caixa: +Medkitx3 (tirados da minha caixa: 0, a dever: 0)
+h STUB node S2U_SA_Medkit_2
+h STUB node S2U_SA_Medkit_1
+h LOG NOLA itake: fila vazia
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (7.5 s)
+c1 LOG NOLA stash: o host confirmou a minha mexida (seq 1)
+MARK t=link-back
+h BOOK Bandagex5,Medkitx3 | based
+c1 BOOK Bandagex5,Medkitx3 | host based
+h INV BP_PlayerStash_C_1 Bandage*5 Medkit*3
+c1 INV BP_PlayerStash_C_1 Bandage*5 Medkit*3

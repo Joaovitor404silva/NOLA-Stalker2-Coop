@@ -1,0 +1,71 @@
+CALL build XSetEntityUnkillableByUID 0 true
+CALL gm_keep 1
+LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
+LOG NOLA LIFE: vivo protegido Unkillable (lifegod: nenhum golpe mata, golpe letal = caido) uid=0 ok=true
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: pawn novo de pe: efeito Nola_DownedBlock retirado por garantia (save feito caido) ok=true
+OUT bartick me rad=95.000 hit 38.67 hp=61.3
+OUT bartick me rad=95.000 hit 38.67 hp=22.7
+OUT bartick me rad=95.000 hit 38.67 hp=0.0
+CALL me ForceSetHP 15
+CALL me SetCurrentPsyPoints 60.000
+LOG NOLA LIFE: downdot: PsyPoints 90.0 -> 60.0 while downed (first damage tier of the game starts at 85.0) ok=true, 1 times
+CALL me ForceSetRadiation 0.001
+LOG NOLA LIFE: downdot: Radiation 95.0 -> 0.001 while downed (first damage tier of the game starts at 1.0) ok=true, 1 times
+CALL me.cm DisableMovement
+LOG NOLA LIFE: CAIDO #1 (hp 0.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
+CALL rk XApplyEffectOnPlayer Nola_DownedBlock
+LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
+OUT me rad=0.001 psy=60.000 bleed=0.00
+OUT bartick me rad=0.001 no damage hp=15.0
+LOG NOLA LIFE: itens de reanimar (Item.WoundedHeal): 3
+LOG NOLA LIFE: cura dos itens de reanimar lida da tabela: 3 itens
+CALL me ForceSetHP 16
+CALL rk XApplyEffectOnPlayer MedkitHealing3
+CALL rk XApplyEffectOnPlayer MedkitBleeding2
+CALL rk XApplyEffectOnPlayer MedkitPostProcess
+LOG NOLA LIFE: reviveheal: Medkit aplicou os efeitos do item MedkitHealing3,MedkitBleeding2,MedkitPostProcess (hp 15.0 -> base 16.0, cura de estoque +70.0)
+CALL me.cm SetMovementMode 1 0
+LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #1 a 100 cm) depois de 2.0 s, com a cura do item
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
+OUT me hp=16.0 alive=true
+OUT bartick me rad=0.001 no damage hp=16.0
+OUT bartick me psy=60.000 no damage hp=16.0
+OUT bartick me rad=0.001 no damage hp=86.0
+OUT bartick me psy=60.000 no damage hp=86.0
+OUT me hp=86.0 alive=true
+OUT me rad=0.001 psy=60.000 bleed=0.00
+LOG NOLA LIFE: downshield OFF after 9.0 s: 0 hits blocked (hp, gear and status untouched)
+OUT bartick me rad=95.000 hit 38.67 hp=61.3
+OUT bartick me rad=95.000 hit 38.67 hp=22.7
+OUT bartick me rad=95.000 hit 38.67 hp=0.0
+CALL me ForceSetHP 15
+CALL me.cm DisableMovement
+LOG NOLA LIFE: CAIDO #2 (hp 0.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
+CALL rk XApplyEffectOnPlayer Nola_DownedBlock
+LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
+OUT me rad=95.000 psy=60.000 bleed=0.00
+OUT bartick me rad=95.000 hit 38.67 hp=0.0
+LOG NOLA LIFE: golpe letal segurado pelo Unkillable (hp 0.0, caido ha 1.0 s, 1 vezes)
+CALL me ForceSetHP 15
+CALL me ForceSetHP 16
+CALL rk XApplyEffectOnPlayer MedkitHealing3
+CALL rk XApplyEffectOnPlayer MedkitBleeding2
+CALL rk XApplyEffectOnPlayer MedkitPostProcess
+LOG NOLA LIFE: reviveheal: Medkit aplicou os efeitos do item MedkitHealing3,MedkitBleeding2,MedkitPostProcess (hp 15.0 -> base 16.0, cura de estoque +70.0)
+CALL me.cm SetMovementMode 1 0
+LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #2 a 100 cm) depois de 2.0 s, com a cura do item
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
+OUT me hp=16.0 alive=true
+OUT bartick me rad=95.000 hit 38.67 hp=0.0
+CALL me ForceSetHP 15
+CALL me.cm DisableMovement
+LOG NOLA LIFE: CAIDO #3 (hp 0.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+CALL rk XApplyEffectOnPlayer Nola_DownedBlock
+LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
+OUT me hp=15.0 alive=true
+OUT me rad=95.000 psy=60.000 bleed=0.00

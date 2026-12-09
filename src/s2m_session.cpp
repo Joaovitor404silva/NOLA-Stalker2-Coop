@@ -146,6 +146,7 @@ std::string Session::headTimeFields() {
 
 void Session::tick1000() {
     double now = env_.clock();
+    verTick();
     if (now - clkAt_ >= 5) {
         clkAt_ = now;
         refreshClock();
@@ -432,6 +433,17 @@ void Session::wxTick() {
     }
     wxAt_ = now + 60;
     if (rwx == 8) rwx = mine;
+    if (rwx != 7) em_.held = false;
+    else if (mine != 7 && emMirrorOn()) {
+        HostEm h = hostEm();
+        if (h.have && h.seq == 0) {
+            if (!em_.held) {
+                em_.held = true;
+                log(fmt("NOLA emission: mirror: host weather 7 with no running emission sequence -> my weather stays %d until the host's sequence starts", mine));
+            }
+            rwx = mine;
+        } else em_.held = false;
+    }
     if (rwx == 7 && mine != 7) W.instant = true;
     bool hard = (mine == 7) != (rwx == 7);
     if (mine != rwx && now >= W.next && (!W.done || (hard && now >= W.retryAt))) {
@@ -462,7 +474,64 @@ void Session::emRelease(const std::string& why) {
 
 std::string Session::outEm() {
     if (F("emsync", 0) != 1 || !env_.host() || !em_.on) return "";
-    return fmt("#E:%d,%d", *em_.on ? 1 : 0, em_.n);
+    std::string o = fmt("#E:%d,%d", *em_.on ? 1 : 0, em_.n);
+    if (emMirrorOn() && em_.sq == 1) o += fmt(",1,%.1f", em_.sqEl + std::max(0.0, env_.clock() - em_.sqAt));
+    else if (emMirrorOn() && em_.sq == 0) o += ",0";
+    return o;
+}
+
+bool Session::emMirrorOn() { return F("emmirror", 1) == 1 && F("emsync", 0) == 1; }
+
+Session::HostEm Session::hostEm() {
+    HostEm h;
+    std::string e;
+    if (!env_.x1part("E", e) || e.size() < 3 || !isdigit((unsigned char)e[0]) || e[1] != ',') return h;
+    size_t i = 2;
+    while (i < e.size() && isdigit((unsigned char)e[i])) i++;
+    if (i == 2) return h;
+    h.have = true;
+    h.on = e[0] == '1';
+    h.n = atoi(e.substr(2, i - 2).c_str());
+    if (i + 1 < e.size() && e[i] == ',' && (e[i + 1] == '0' || e[i + 1] == '1')) {
+        h.seq = e[i + 1] - '0';
+        if (i + 3 < e.size() && e[i + 2] == ',') h.el = atof(e.c_str() + i + 3);
+    }
+    return h;
+}
+
+int Session::emMine(double& el) {
+    el = 0;
+    if (emMirrorOn()) {
+        int s = env_.emSeq(el);
+        if (s >= 0) return s;
+        el = 0;
+    }
+    return -1;
+}
+
+void Session::emMirror(double now, const HostEm& h, int mine, double mineEl) {
+    Em& E = em_;
+    if (h.seq != E.logH || mine != E.logM) {
+        E.logH = h.seq;
+        E.logM = mine;
+        auto st = [](int s, double el) { return s == 1 ? fmt("running %.1f s", el) : std::string(s == 0 ? "none" : "unknown"); };
+        log(fmt("NOLA emission: mirror: host sequence %s; mine %s (weather host %d, mine %d)", st(h.seq, h.el).c_str(), st(mine, mineEl).c_str(), env_.remoteWx(), env_.targetWeather()));
+    }
+    if (mine != 1) { E.alignAt = 0; E.seqAligns = 0; return; }
+    if (h.seq != 1) return;
+    double tol = F("emalign", 3);
+    if (tol <= 0 || E.alignAt < 0 || E.seqAligns >= 4) return;  // 4 = load jump + clock sync + slack; stops a per-second loop if the game ignores the write
+    RemoteInfo ri;
+    double age = env_.remote(ri) ? now - ri.recv : 0;
+    double hostEl = h.el + std::max(0.0, age);
+    double behind = hostEl - mineEl;
+    if (std::fabs(behind) <= tol) return;
+    bool ok = env_.emSeqShift(-behind);
+    E.aligns++;
+    E.seqAligns++;
+    if (!ok) E.alignAt = -1;
+    log(fmt("NOLA emission: mirror: mine is %.1f s %s the host's (host %.1f s, mine %.1f s) -> my sequence start moved ok=%s (align #%d)", std::fabs(behind),
+        behind > 0 ? "behind" : "ahead of", hostEl, mineEl, tb(ok).c_str(), E.aligns));
 }
 
 bool Session::emReset(const std::string& why) {
@@ -491,15 +560,28 @@ void Session::emTick() {
         }
         return;
     }
+    bool host = env_.host();
+    bool mir = emMirrorOn();
+    if (host) {
+        double el = 0;
+        int sq = mir ? env_.emSeq(el) : -1;
+        if (sq != E.sq && (sq == 1 || E.sq == 1))
+            log(fmt("NOLA emission: mirror: host emission sequence %s (elapsed %.1f s, IsEmissionActive=%d, weather %d)", sq == 1 ? "running" : "over", sq == 1 ? el : E.sqEl,
+                env_.emissionActive(), env_.targetWeather()));
+        E.sq = sq;
+        E.sqEl = el;
+        E.sqAt = now;
+    }
     if (now < E.at) return;
     E.at = now + 1;
-    bool host = env_.host();
     if (host) {
         int on = env_.emissionActive();
         if (on >= 0 && (!E.on || *E.on != (on == 1))) {
             bool o = on == 1;
             if (o) E.n++;
-            if (E.on || o) log("NOLA emission: host " + (o ? ("EMISSAO #" + std::to_string(E.n) + " comecou") : std::string("emissao terminou")));
+            if (E.on || o)
+                log("NOLA emission: host " + (o ? ("EMISSAO #" + std::to_string(E.n) + " comecou") : std::string("emissao terminou")) +
+                    (mir ? " (native sequence " + (E.sq == 1 ? fmt("running %.1f s", E.sqEl) : std::string(E.sq == 0 ? "none" : "unknown")) + ")" : std::string()));
             E.on = o;
         }
         if (F("emtest", 0) != 1) return;
@@ -518,30 +600,29 @@ void Session::emTick() {
         else E.paused = env_.cmdEm("XPauseScheduledEmission");
         log("NOLA emission: agenda propria de emissoes em pausa ok=" + tb(E.paused));
     }
-    std::string c;
-    int n = 0;
-    bool haveC = false;
-    if (host) { c = (E.on && *E.on) ? "1" : "0"; n = E.n; haveC = true; }
-    else {
-        std::string e;
-        if (env_.x1part("E", e) && e.size() >= 3 && isdigit((unsigned char)e[0]) && e[1] == ',') {
-            size_t i = 2;
-            while (i < e.size() && isdigit((unsigned char)e[i])) i++;
-            if (i > 2) { c = e.substr(0, 1); n = atoi(e.substr(2, i - 2).c_str()); haveC = true; }
-        }
-    }
+    HostEm h;
+    if (host) { h.have = true; h.on = E.on && *E.on; h.n = E.n; h.seq = E.sq; h.el = E.sqEl; }
+    else h = hostEm();
+    int n = h.n;
+    bool haveC = h.have;
+    double mineEl = 0;
+    int mineSq = emMine(mineEl);
+    int mineI = mineSq >= 0 ? mineSq : env_.emissionActive();
+    // mirror: the host's native sequence decides; a host emission without a readable sequence (on, seq 0) still counts as on
+    bool hon = haveC && ((mir && h.seq >= 0) ? (h.seq == 1 || h.on) : h.on);
+    if (mir && haveC && !host) emMirror(now, h, mineSq, mineEl);
     {
-        int m = env_.emissionActive();
+        int m = mineI;
         if (m == 1) E.calmAt = now + F("emprotect", 120);
-        E.noSave = (m == 1) || now < E.calmAt || (haveC && c == "1");
-        if (haveC && c == "1") E.hostOnAt = now;
+        E.noSave = (m == 1) || now < E.calmAt || hon;
+        if (hon) E.hostOnAt = now;
         if (m == 1) { if (!E.mineOn) E.mineOn = now; } else E.mineOn.reset();
         if (E.newAt && !E.ran) {
             if (gameSecs_ && E.gs0 && *gameSecs_ != *E.gs0) E.ran = true; else E.newAt = now;
             if (gameSecs_ && !E.gs0) E.gs0 = gameSecs_;
         }
         bool loadCase = m == 1 && E.newAt && now - *E.newAt <= 10;
-        bool cNot1 = !(haveC && c == "1");
+        bool cNot1 = !hon;
         bool alone = m == 1 && cNot1 && E.mineOn && now - std::max(*E.mineOn, E.hostOnAt ? *E.hostOnAt : -1e9) > F("emskew", 15);
         if ((loadCase || alone) && !E.armed && !host) {
             E.armed = true;
@@ -575,8 +656,7 @@ void Session::emTick() {
         }
     }
     if (!haveC) return;
-    bool ron = c == "1";
-    int mineI = env_.emissionActive();
+    bool ron = hon;
     bool mineKnown = mineI >= 0;
     bool mine = mineI == 1;
     if (ron && !E.ron && F("emreset", 0) == 1 && !host) emReset("emissao do host #" + std::to_string(n));
@@ -604,7 +684,8 @@ void Session::emTick() {
             }
         } else if (mine) {
             if (!E.offAt) E.offAt = now;
-            if (now - *E.offAt >= F("emgrace", 10) && now >= E.stopAt && E.stops < 3) {
+            double grace = (mir && !host && h.seq >= 0 && mineSq >= 0) ? 0 : F("emgrace", 10);
+            if (now - *E.offAt >= grace && now >= E.stopAt && E.stops < 3) {
                 E.stops++;
                 E.stopAt = now + F("emstopgap", 60);
                 int rwx = env_.remoteWx();
@@ -1294,6 +1375,22 @@ void Session::onFlagChanged(const std::string& key, const Val& after) {
     if (it == hc_.ad.end() || after == it->second) return;
     hc_.own[key] = after;
     env_.fset(key.c_str(), it->second);
+}
+
+void Session::verTick() {
+    Hc& H = hc_;
+    std::string vb = env_.netVerBad();
+    double t = env_.clock();
+    if (vb.empty()) {
+        H.verBad.clear();
+        return;
+    }
+    if (vb == H.verBad && t - H.verAt < 30) return;
+    if (vb != H.verBad)
+        log("NOLA netver: co-op refused: the other game runs NOLA build " + vb + ", this game " + env_.buildMd5() + ": install the same NOLA version on every PC");
+    H.verBad = vb;
+    H.verAt = t;
+    env_.screen("s2m_session_ver", tx(T::sess_version), 20);
 }
 
 void Session::hcTick() {

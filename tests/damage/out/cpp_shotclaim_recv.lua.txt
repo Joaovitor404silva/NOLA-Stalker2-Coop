@@ -1,0 +1,36 @@
+LOG SHOT seq=1 hit=nenhum (testados=3) de PLAYER 1
+OUT dog hp=63.0 alive=true
+CALL dog RDS dmg=25.00 ap=0.50 uid=- bone=None type=6 src=2
+LOG SHOT(core) seq=1 hit=BP_AI_Blinddog_C_dog dist=11.4m altura=0 osso=None dano=25.0 hp 63.0 -> 38.0 ok=true  de PLAYER 1 (shotclaim: the host ray missed, the guest's own bullet hit this NPC's copy)
+OUT dog hp=38.0 alive=true
+OUT dog hp=38.0 alive=true
+OUT dog hp=38.0 alive=true
+LOG NOLA shotclaim: bullet of PLAYER 1 on uid=3001 not applied (no missed shot left for it)
+OUT dog hp=38.0 alive=true
+CALL dog RDS dmg=25.00 ap=0.50 uid=- bone=None type=6 src=2
+LOG SHOT(core) seq=2 hit=BP_AI_Blinddog_C_dog dist=10.0m altura=0 osso=None dano=25.0 hp 38.0 -> 13.0 ok=true  de PLAYER 1
+OUT dog hp=13.0 alive=true
+OUT dog hp=13.0 alive=true
+LOG SHOT seq=3 hit=nenhum (testados=3) de PLAYER 1
+LOG SHOT seq=4 hit=nenhum (testados=3) de PLAYER 1
+CALL h RDS dmg=144.20 ap=0.50 uid=- bone=jnt_head type=6 src=2
+LOG SHOT(core) seq=3 hit=BP_AI_Human_C_h dist=21.9m altura=61 osso=jnt_head dano=144.2 hp 100.0 -> 0.0 ok=true  de PLAYER 1 (shotclaim: the host ray missed, the guest's own bullet hit this NPC's copy)
+LOG NOLA shotclaim: bullet of PLAYER 1 on uid=3004 not applied (npc dead)
+LOG NOLA shotclaim: bullet of PLAYER 1 on uid=3999 not applied (npc not found on the host)
+CALL far RDS dmg=10.00 ap=0.50 uid=- bone=None type=6 src=2
+LOG SHOT(core) seq=4 hit=BP_AI_Blinddog_C_far dist=50.0m altura=0 osso=None dano=10.0 hp 63.0 -> 53.0 ok=true  de PLAYER 1 (shotclaim: the host ray missed, the guest's own bullet hit this NPC's copy)
+OUT h hp=0.0 alive=false
+OUT far hp=53.0 alive=true
+OUT dog hp=13.0 alive=true
+LOG SHOT seq=1 hit=nenhum (testados=2) de PLAYER 2
+CALL dog RDS dmg=25.00 ap=0.50 uid=- bone=None type=6 src=2
+LOG SHOT(core) seq=1 hit=BP_AI_Blinddog_C_dog dist=11.4m altura=0 osso=None dano=25.0 hp 13.0 -> 0.0 ok=true  de PLAYER 2 (shotclaim: the host ray missed, the guest's own bullet hit this NPC's copy)
+OUT dog hp=0.0 alive=false
+LOG SHOT seq=5 hit=nenhum (testados=1) de PLAYER 1
+OUT far hp=53.0 alive=true
+LOG NOLA shotclaim: bullet of PLAYER 1 on uid=3003 not applied (no missed shot left for it)
+OUT far hp=53.0 alive=true
+LOG SHOT seq=6 hit=nenhum (testados=1) de PLAYER 1
+LOG NOLA shotclaim: bullet of PLAYER 1 on uid=3003 not applied (shotclaim 0)
+OUT far hp=53.0 alive=true
+LOG NOLA shotclaim 10 s: shotclaim=1 sent=0 dropped_before_send=0 | host: host_ray_hits=1 host_ray_misses=5 claims=10 applied=4 already_counted_by_the_ray=1 kills=2 not_applied=5 no missed shot left for it=2 npc dead=1 npc not found on the host=1 shotclaim 0=1 malformed=3

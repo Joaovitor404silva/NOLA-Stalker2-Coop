@@ -1,0 +1,25 @@
+CALL build XSetEntityUnkillableByUID 0 true
+CALL gm_keep 1
+LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
+LOG NOLA testgod: LIGADO uid=0: Unkillable + hp de volta ao maximo a cada tick, dano roteado e queda ignorados
+CALL build XSetEntityUnkillableByUID 0 true
+GAME load begins #1
+GAME Unkillable bit lost
+OUT god_held=true bit=false
+CALL build XSetEntityUnkillableByUID 0 true
+LOG NOLA godkeep: Unkillable uid=0 PERDIDO (bit 0x2 lido 0) -> re-armado ok=true bit=1 (testgod, janela pos-carga 1 s, 1 perda(s))
+OUT god_held=true bit=true
+GAME hit me 200.0 -> hp=0.0 alive=true god=true
+OUT me hp=0.0 alive=true
+CALL build XSetEntityUnkillableByUID 0 false
+CALL gm_keep 0
+LOG NOLA LIFE: GameManager god off volta a limpar o bit 0x2 do jogador (ok=true)
+LOG NOLA testgod: DESLIGADO uid=0 (pawn trocado) ok=true; 0 recargas, 0 danos roteados ignorados
+CALL build XSetEntityUnkillableByUID 0 true
+CALL gm_keep 1
+LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
+LOG NOLA testgod: LIGADO uid=0: Unkillable + hp de volta ao maximo a cada tick, dano roteado e queda ignorados
+GAME Unkillable bit lost
+CALL build XSetEntityUnkillableByUID 0 true
+LOG NOLA godkeep: Unkillable uid=0 PERDIDO (bit 0x2 lido 0) -> re-armado ok=true bit=1 (testgod, janela pos-carga 1 s, 1 perda(s))
+OUT god_held=true bit=true

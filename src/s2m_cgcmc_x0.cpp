@@ -2,6 +2,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -68,6 +69,27 @@ namespace
             p.y = *reinterpret_cast<volatile float*>(u + 0x2c);
             p.z = *reinterpret_cast<volatile float*>(u + 0x30);
             return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
+
+    volatile LONG g_cl = 0;
+
+    // Local player position as the A-Life distance test sees it: entity [exe+0x9eda140] in the
+    // chunked table at exe+0xa2f80c0 (0x400 per chunk, 0x700 per entity, position at +0x38).
+    bool ref_pos_seh(cgcmc::P& p)
+    {
+        __try
+        {
+            uint32_t idx = *reinterpret_cast<volatile uint32_t*>(exe() + 0x9eda140) & 0x7ffffff;
+            uint8_t* c = exe() + 0xa2f80c0;
+            for (; idx > 0x3ff; idx -= 0x400) c = *reinterpret_cast<uint8_t* volatile*>(c);
+            if (!c) return false;
+            const volatile float* f = reinterpret_cast<const volatile float*>(c + (size_t)idx * 0x700 + 0x38);
+            p.x = f[0];
+            p.y = f[1];
+            p.z = f[2];
+            return std::isfinite(p.x) && std::isfinite(p.y) && (p.x != 0.f || p.y != 0.f);
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
@@ -200,7 +222,7 @@ namespace
     void __fastcall grid_detour(int64_t out, float* c, float r, int64_t ctx)
     {
         reinterpret_cast<GridFn>(g_gtramp)(out, c, r, ctx);
-        if (!g_aon || !out || !ctx) return;
+        if (!g_aon || g_cl || !out || !ctx) return;
         cgcmc::P cs[kMax];
         int n = centres(cs);
         int passes = cgcmc::online_passes(true, (size_t)n);
@@ -302,16 +324,25 @@ namespace
             });
             cs = cgcmc::extra_centres(vs, kAge);
         }
+        bool cl = false;
+        if (!host && x0::coop() && F_al.on())
+        {
+            cgcmc::P me;
+            cl = cgcmc::client_hold(true, host, ref_pos_seh(me));
+            if (cl) cs.push_back(me);
+        }
         int n = (int)cs.size() < kMax ? (int)cs.size() : kMax;
         if ((on || al) && n > 0 && !install()) on = false;
         if (al && cgcmc::wants_unit(al, host, (size_t)n) && !install_alife()) al = false;
-        if (!on && !al) n = 0;
+        if (cl && !install_alife()) cl = false;
+        if (!on && !al && !cl) n = 0;
         AcquireSRWLockExclusive(&g_lk);
         for (int i = 0; i < n; i++) g_cs[i] = cs[i];
         g_n = n;
         ReleaseSRWLockExclusive(&g_lk);
         InterlockedExchange(&g_on, on && n > 0 ? 1 : 0);
-        InterlockedExchange(&g_aon, cgcmc::wants_unit(al, host, (size_t)n) ? 1 : 0);
+        InterlockedExchange(&g_cl, cl ? 1 : 0);
+        InterlockedExchange(&g_aon, (cgcmc::wants_unit(al, host, (size_t)n) || cl) ? 1 : 0);
     }
 
     void cap_log()
@@ -372,3 +403,5 @@ namespace
 }
 
 bool cgcmc::online_radius(float& r, float& k) { return raw_seh(r, k) && cgcmc::live_ok(r, k); }
+
+bool cgcmc::holds_remote() { return g_fdet != nullptr && g_aon != 0 && g_cl == 0; }

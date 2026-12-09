@@ -3,13 +3,18 @@
 #include <windows.h>
 
 #include "s2m_bodies.h"
+#include "s2m_armband_logic.h"
 #include "s2m_bodies_logic.h"
 #include "s2m_bodies_ro.h"
 #include "s2m_avbones_logic.h"
+#include "s2m_cgcmc_logic.h"
 #include "s2m_ixtap.h"
+#include "s2n_puplook.h"
+
 
 #include <polyhook2/Detour/x64Detour.hpp>
 #include "s2x_hot.h"
+#include "s2x_ui.h"
 #include "s2m_damage.h"
 #include "s2m_items.h"
 
@@ -255,6 +260,7 @@ namespace
     struct Body
     {
         Ref pawn;
+        std::optional<std::string> mvD;  // avanimd: MV of the snapshot the body is drawn at (pa_clips uses it instead of the newest)
         std::optional<std::string> path;
         bool setup = false;
         std::optional<double> ref;
@@ -262,6 +268,15 @@ namespace
         lg::PupPos pos;
         std::vector<Ref> wcomps;
         std::vector<Ref> oldW;
+        std::vector<Ref> arms;
+        Ref armFor, armAt;  // armFor: the body the marks were made for; armAt: the body pup_arm last checked
+        std::string armKey, armPaint;
+        std::vector<int> armCol;
+        int armFails = 0;
+        int armStyleIn = -1;  // the style last read from the peer's tag AS (-1 none yet)
+        m01::arm::Gate armGate;
+        uint64_t armMeshSig = 0;  // mesh components of the body when the decal marks were made (0 = not read yet)
+        bool armDecal = false;
         std::optional<std::string> wstr;
         std::optional<std::string> det;
         std::optional<double> spawnAt;
@@ -281,6 +296,7 @@ namespace
         std::optional<double> lastSpawn;
         std::optional<int> ses;
         bool force = false;
+        bool farHeld = false;
         std::optional<int64_t> uid;
         bool hidden = false;
         Ref abpFor, naFor, uroFor;
@@ -376,6 +392,7 @@ namespace
         std::string path;
         std::vector<std::string> mats;
         bool main = false;
+        bool visible = false;
     };
     struct Far
     {
@@ -385,6 +402,8 @@ namespace
         std::optional<std::string> state;
         lg::FarPos fp;
         double retryAt = 0;
+        bool hasLook = false, stale = false;
+        std::vector<LookE> look;
     };
     struct Gate
     {
@@ -393,6 +412,11 @@ namespace
         std::optional<std::pair<double, double>> lp;
         bool open = false;
         lg::Hold hold;
+        std::vector<Ref> gone;
+        double goneUntil = 0;
+        struct Late { std::unordered_set<std::string> before; double sx, sy, hp, until, cap; const char* what; };
+        std::vector<Late> late;
+        double lateAt = 0;
     };
     struct Cmo
     {
@@ -472,6 +496,8 @@ namespace
         int kzN = 0;
         int pid = -1;
         bool gone = false;
+        Ref lkFor;
+        int lkCode = -1;
     };
     struct St
     {
@@ -660,6 +686,7 @@ namespace
         T.cycN++;
         if (T.cycN <= 20 || T.cycN % 50 == 0) LOG(fmt("NOLA tgtcyc: %s hp=%.1f (#%d)", why, hp, T.cycN));
     }
+    bool tgt_far_on(const Pl& s) { return cgcmc::far_target(FL("tgtfar", 1) == 1, x0::is_host(), s.far.on, cgcmc::holds_remote()); }
     void tg_park(const char* why)
     {
         Body& T = V().tgt;
@@ -695,6 +722,7 @@ namespace
     {
         B.pawn.reset();
         B.path.reset();
+        B.uid.reset();
         B.setup = false;
         B.ref.reset();
         B.state.reset();
@@ -727,6 +755,8 @@ namespace
         return *reinterpret_cast<const int32_t*>(p + 0x588) - *reinterpret_cast<const int32_t*>(p + 0x5b4);
     }
 
+    bool max_hp(const Ref& o, double& mh);
+
     bool body_gate()
     {
         St& s = S();
@@ -736,24 +766,58 @@ namespace
         std::optional<std::string> key;
         Ref pw = local_pawn();
         if (valid(pw)) key = lg::inum((int64_t)pw.address()) + "|" + x0::full_name(pw);
-        auto drop = [&](const std::string& why) {
+        auto drop = [&](const std::string& why, lg::DropWhy dw) {
             bool had = false;
+            bool keep = FL("tpkill", 1) == 1;
+            int killed = 0;
+            if (dw == lg::DropWhy::load) { G.gone.clear(); G.late.clear(); }
+            // jump: the old body would stay standing where it was (a faceless dummy). It is destroyed now, while its uid
+            // surely still names it (the game may rebuild an NPC actor within seconds), and it is never adopted again
+            auto kill = [&](const Ref& a, std::optional<int64_t> uid, const char* what, std::unordered_set<std::string>* bad) {
+                if (!lg::orphan_keep(dw, keep, has(a)) || !valid(a)) return;
+                std::string name = x0::obj_name(a);
+                if (bad)
+                {
+                    std::string full = x0::full_name(a);
+                    if (!full.empty()) bad->insert(strip_full(full));
+                }
+                hide_actor(a, true);
+                std::string how = "nada";
+                bool ok = false;
+                if (uid && *uid > 0) { how = "XDestroyModel(" + lg::inum(*uid) + ")"; ok = destroy_model(*uid); }
+                if (!ok) { how = "K2_DestroyActor"; ok = destroy_actor(a); }
+                LOG(std::string("NOLA corpos: ") + what + " antigo " + name + " (salto do jogador local) -> escondido + " + how + " ok=" + tf(ok));
+                killed++;
+                if (valid(a)) G.gone.push_back(a);
+                G.goneUntil = now + FL("bodywait", 5) + 2;
+            };
+            // a spawn asked before the jump is dropped like the rest, but the NPC it brings later would stand at the old
+            // spot: its spot is watched and that NPC destroyed when it shows up
+            // (the mod's bodies have exactly 100000 / 5000 max hp; the watch waits while new requests run, at most 5 min)
+            auto drop_watch = [&](Body& B, const char* what, double hp) {
+                if (lg::spawn_keep(dw, keep, B.spawnAt.has_value(), B.adoptOnly) && B.hasBefore && B.hasSx)
+                    G.late.push_back({std::move(B.before), B.sx, B.sy, hp, now + FL("pupwin", 60), now + 300, what});
+                drop_body(B);
+            };
             for (Pl& p : s.pl)
             {
                 Body& P = p.pup;
                 Body& T = p.tgt;
                 Far& F = p.far;
                 had = had || has(P.pawn) || has(T.pawn) || P.spawnAt || T.spawnAt || has(F.actor);
-                drop_body(P);
-                drop_body(T);
+                kill(P.pawn, P.uid, "boneco", &P.bad);
+                kill(T.pawn, T.uid, "alvo", &T.bad);
+                kill(F.actor, std::nullopt, "corpo distante", nullptr);
+                drop_watch(P, "boneco", 100000);
+                drop_watch(T, "alvo", 5000);
                 F.actor.reset();
                 F.hidden.reset();
             }
-            LOG("NOLA corpos: " + why + " -> referencias de boneco/alvo largadas sem tocar (havia=" + tf(had) + "); corpos parados");
+            LOG("NOLA corpos: " + why + " -> referencias de boneco/alvo largadas (havia=" + tf(had) + ", destruidos=" + lg::inum(killed) + "); corpos parados");
         };
         if (key != G.key)
         {
-            if (G.key) drop(std::string("jogador local ") + (key ? "trocado" : "sumiu") + " (load?)");
+            if (G.key) drop(std::string("jogador local ") + (key ? "trocado" : "sumiu") + " (load?)", lg::DropWhy::load);
             G.key = key;
             if (key) G.since = now;
             else G.since.reset();
@@ -771,7 +835,7 @@ namespace
                     double dx = q.x - G.lp->first, dy = q.y - G.lp->second;
                     if (dx * dx + dy * dy > tp * tp)
                     {
-                        drop(fmt("jogador local saltou %.0f m (teleporte)", std::sqrt(dx * dx + dy * dy) / 100));
+                        drop(fmt("jogador local saltou %.0f m (teleporte)", std::sqrt(dx * dx + dy * dy) / 100), lg::DropWhy::jump);
                         G.since = now;
                     }
                 }
@@ -785,6 +849,62 @@ namespace
             if (!m.empty()) LOG(m);
         }
         bool open = stable && !G.hold.held;
+        if (!G.gone.empty())
+        {
+            int alive = 0;
+            for (const Ref& r : G.gone) alive += valid(r) ? 1 : 0;
+            if (lg::gone_wait(alive, now, G.goneUntil)) open = false;
+            else
+            {
+                LOG(fmt("NOLA corpos: corpos antigos destruidos sumiram (ainda validos=%d)", alive));
+                G.gone.clear();
+            }
+        }
+        if (!G.late.empty() && now >= G.lateAt)
+        {
+            G.lateAt = now + 1;
+            // a new request may be about to adopt a new NPC near the old spot, or a loot body may be on its way: wait for it
+            bool asking = loot_pending();
+            for (const Pl& p : s.pl) asking = asking || p.pup.spawnAt || p.tgt.spawnAt;
+            for (size_t i = 0; i < G.late.size();)
+            {
+                Gate::Late& L = G.late[i];
+                Ref found;
+                if (asking) L.until = std::min(std::max(L.until, now + 2), L.cap);  // the wait does not eat the watch window
+                else
+                    for (const Ref& o : x0::all_of(L"Pawn"))
+                    {
+                        if (!valid(o) || is_body(o) || loot_body(o)) continue;
+                        std::string full = x0::full_name(o);
+                        if (L.before.count(full) || full.find("BP_AI_Human_C") == std::string::npos) continue;
+                        double mh;
+                        if (!max_hp(o, mh) || mh != L.hp) continue;
+                        Vec3 q;
+                        if (!loc(o, q) || (q.x - L.sx) * (q.x - L.sx) + (q.y - L.sy) * (q.y - L.sy) > 800.0 * 800.0) continue;
+                        found = o;
+                        break;
+                    }
+                if (has(found))
+                {
+                    std::string name = x0::obj_name(found), how = "K2_DestroyActor";
+                    hide_actor(found, true);
+                    std::optional<int64_t> uid = guid_of(found);
+                    bool ok = false;
+                    if (uid && *uid > 0) { how = "XDestroyModel(" + lg::inum(*uid) + ")"; ok = destroy_model(*uid); }
+                    if (!ok) { how = "K2_DestroyActor"; ok = destroy_actor(found); }
+                    LOG(std::string("NOLA corpos: ") + L.what + " pedido antes do salto chegou tarde (" + name + ") -> escondido + " + how + " ok=" + tf(ok));
+                    G.late.erase(G.late.begin() + (std::ptrdiff_t)i);
+                    continue;
+                }
+                if (now >= L.until)
+                {
+                    LOG(std::string("NOLA corpos: ") + L.what + " pedido antes do salto nao chegou; vigia encerrada");
+                    G.late.erase(G.late.begin() + (std::ptrdiff_t)i);
+                    continue;
+                }
+                ++i;
+            }
+        }
         if (open && !G.open) LOG(fmt("NOLA corpos: jogador local estavel ha %d s -> corpos liberados", (int)FL("bodywait", 5)));
         G.open = open;
         return open;
@@ -832,6 +952,7 @@ namespace
         return best;
     }
 
+    void pup_look_tick();
     void pup_spawn(Body& P, const lg::RSnap& r, const Vec3& lp, double now, const char* sid, double lo, double hi, const char* tag)
     {
         bool isPup = std::string(tag) == "puppet";
@@ -881,6 +1002,7 @@ namespace
             P.gaveUp = false;
             P.rounds.reset();
             std::string full = x0::full_name(best);
+            for (Gate::Late& L : S().wg.late) L.before.insert(full);  // adopted after a jump: never taken for a late NPC later
             P.path = strip_full(full);
             P.pawn = best;
             P.state.reset();
@@ -916,6 +1038,7 @@ namespace
             bool col = false;
             std::string cols = bcall(best, L"GetActorEnableCollision", col) ? tf(col) : "nil";
             LOG(std::string("NOLA ") + tag + ": adotado " + leaf_dot(full) + " uid=" + ostr(P.uid) + " maxhp=" + mhs + " colisao=" + cols + extra);
+            if (isPup) pup_look_tick();
             return;
         }
         int ses = x0::peer(g_cv).sessions;
@@ -994,7 +1117,49 @@ namespace
         P.gaveUp = false;
     }
 
-    std::wstring far_file() { return x0::bridge_file(L"farlook.txt"); }
+    bool look_on() { return FL("puplook", 1) == 1 && S().ext.pup_look; }
+    bool look_wait(const Pl& s) { return s2npl::look_wait(look_on(), s.lkFor.same(s.pup.pawn), s.lkCode); }
+    bool look_pending(const Pl& s) { return look_wait(s) || (look_on() && s.lkCode == 3); }
+    void pup_look_tick()
+    {
+        Pl& s = V();
+        Body& P = s.pup;
+        auto& f = S().ext.pup_look;
+        if (FL("puplook", 1) != 1 || !f || !body_ok(P)) return;
+        if (!s.lkFor.same(P.pawn))
+        {
+            s.lkFor = P.pawn;
+            s.far.stale = true;
+        }
+        std::string info;
+        int c = f(x0::view_pid(g_cv), P.pawn, rpart("PG").value_or(""), info);
+        if (!info.empty()) LOG("NOLA puplook: " + info);
+        if (c == 1 || c == 2)
+        {
+            P.state.reset();
+            P.pm.clip.reset();
+            P.wstr.reset();
+        }
+        if (c == 1 || c == 2 || c == 4 || c == 5) s.far.stale = true;
+        if (c != s.lkCode && c < 0) LOG(fmt("NOLA puplook: body look not handled (code %d: -1 = no mesh generator on the body or pick detour off, -2 = the game redress failed, -3 = gave up on this body)", c));
+        s.lkCode = c;
+    }
+    std::string g_gear;
+    std::string gear_str() { return FL("puplook", 1) == 1 ? g_gear : std::string(); }
+    void gear_tick()
+    {
+        auto& f = S().ext.worn;
+        if (FL("puplook", 1) != 1 || !f) return;
+        Ref pawn = local_pawn();
+        std::string worn;
+        if (!valid(pawn) || !f(pawn, worn)) return;
+        std::string sid = s2npl::body_sid(worn);
+        if (sid.empty()) sid = "-";
+        if (sid != g_gear) LOG("NOLA puplook: my body armor is " + sid + " (sent to the other players as PG, their copy of me wears its NPC version)");
+        g_gear = sid;
+    }
+
+    std::wstring far_file() { return x0::bridge_file(L"farlook-v2.txt"); }
     bool far_capture(const Ref& pawn)
     {
         St& s = S();
@@ -1004,7 +1169,11 @@ namespace
             if (!valid(c)) continue;
             Ref a = ocall(c, L"GetSkeletalMeshAsset");
             if (!valid(a)) continue;
+            bool visible = false, hidden = false;
+            if (!bcall(c, L"IsVisible", visible)) return false;
+            x0::prop<bool>(c, "bHiddenInGame", hidden);
             LookE e;
+            e.visible = visible && !hidden;
             for (int i = 0; i <= 15; i++)
             {
                 Call g(c, L"GetMaterial");
@@ -1018,19 +1187,23 @@ namespace
             e.main = x0::obj_name(c) == "CharacterMesh0";
             list.push_back(e);
         }
-        if (list.empty()) return false;
+        if (std::none_of(list.begin(), list.end(), [](const LookE& e) { return e.visible; })) return false;
         std::stable_sort(list.begin(), list.end(), [](const LookE& x, const LookE& y) { return x.main && !y.main; });
         std::string text;
         for (size_t i = 0; i < list.size(); i++)
         {
             if (i) text += "\n";
-            text += list[i].path + "|";
+            text += s2npl::far_mesh_row(list[i].path, list[i].visible);
             for (size_t j = 0; j < list[i].mats.size(); j++) text += (j ? "," : "") + list[i].mats[j];
         }
         x0::write_text(far_file(), text, false);
         LOG(fmt("NOLA farbody: aparencia capturada do boneco: %d malhas", (int)list.size()));
         s.farLook = list;
         s.hasFarLook = true;
+        Far& F = V().far;
+        F.look = list;
+        F.hasLook = true;
+        F.stale = false;
         return true;
     }
     bool far_load()
@@ -1042,14 +1215,15 @@ namespace
         for (std::string ln : x0::split(t, '\n', true))
         {
             if (!ln.empty() && ln.back() == '\r') ln.pop_back();
-            if (ln.empty() || ln[0] == '|') continue;
-            size_t k = ln.find('|');
+            auto row = s2npl::far_mesh_row(ln);
+            if (!row) continue;
             LookE e;
-            e.path = ln.substr(0, k);
-            if (k != std::string::npos) e.mats = lg::split_nonempty(ln.substr(k + 1), ',');
-            list.push_back(e);
+            e.path = row->path;
+            e.mats = lg::split_nonempty(std::string(row->materials), ',');
+            e.visible = row->visible;
+            list.push_back(std::move(e));
         }
-        if (list.empty()) return false;
+        if (std::none_of(list.begin(), list.end(), [](const LookE& e) { return e.visible; })) return false;
         s.farLook = list;
         s.hasFarLook = true;
         return true;
@@ -1061,13 +1235,18 @@ namespace
         Ref a = p ? Ref::addr(p) : Ref{};
         if (!valid(a)) return false;
         Ref main;
-        for (const LookE& e : s.farLook)
+        bool hasVisibleMesh = false;
+        const std::vector<LookE>& look = FL("puplook", 1) == 1 && F.hasLook ? F.look : s.farLook;
+        for (const LookE& e : look)
         {
             Ref sk = asset(e.path);
             if (!valid(sk)) continue;
             Ref c = add_comp(a, L"/Script/Engine.SkeletalMeshComponent", false);
             if (!valid(c)) continue;
-            Call(c, L"SetSkinnedAssetAndUpdate").o(L"NewMesh", sk).b(L"bReinitPose", true).run();
+            // A hidden base mesh may still drive the pose of the visible meshes.
+            if (!e.visible && !Call(c, L"SetVisibility").b(L"bNewVisibility", false).b(L"bPropagateToChildren", false).run()) continue;
+            if (!Call(c, L"SetSkinnedAssetAndUpdate").o(L"NewMesh", sk).b(L"bReinitPose", true).run()) continue;
+            hasVisibleMesh |= e.visible;
             for (size_t mi = 0; mi < e.mats.size(); mi++)
             {
                 Ref m = asset(e.mats[mi]);
@@ -1078,12 +1257,12 @@ namespace
             if (!has(main)) main = c;
             else Call(c, L"SetLeaderPoseComponent").o(L"NewLeaderBoneComponent", main).b(L"bForceUpdate", true).b(L"bInFollowerShouldTickPose", true).run();
         }
-        if (!has(main)) { destroy_actor(a); return false; }
+        if (!hasVisibleMesh) { destroy_actor(a); return false; }
         F.actor = a;
         F.main = main;
         F.state.reset();
         F.fp.has = false;
-        LOG(fmt("NOLA farbody: corpo distante criado (%d malhas)", (int)s.farLook.size()));
+        LOG(fmt("NOLA farbody: corpo distante criado (%d malhas)", (int)look.size()));
         return true;
     }
     void far_tick(Far& F, const lg::RSnap& r, const Vec3& lp, double now)
@@ -1093,21 +1272,36 @@ namespace
         Body& P = s.pup;
         if (body_ok(P))
         {
-            if (!g.hasFarLook) far_capture(P.pawn);
+            bool lk = FL("puplook", 1) == 1;
+            if (lk && look_pending(s))
+            {
+                if (!P.hidden) { P.hidden = true; hide_actor(P.pawn, true); }
+                return;
+            }
+            if (s2npl::far_fresh(lk, lk ? F.hasLook : g.hasFarLook, F.stale) && far_capture(P.pawn) && lk && valid(F.actor))
+            {
+                destroy_actor(F.actor);
+                F.actor.reset();
+                F.hidden.reset();
+            }
             if (!P.hidden) { P.hidden = true; hide_actor(P.pawn, true); }
             P.pawn.reset();
             P.path.reset();
             P.state.reset();
             P.hidden = false;
             Body& T = s.tgt;
-            T.pawn.reset();
-            T.path.reset();
-            T.setup = false;
-            LOG("NOLA farbody: referencias do boneco e do alvo largadas (corpo escondido)");
+            if (tgt_far_on(s)) LOG("NOLA farbody: puppet reference dropped (body hidden); the hidden target stays with the far player (tgtfar)");
+            else
+            {
+                T.pawn.reset();
+                T.path.reset();
+                T.setup = false;
+                LOG("NOLA farbody: referencias do boneco e do alvo largadas (corpo escondido)");
+            }
         }
         if (!g.hasFarLook)
         {
-            if (far_load()) LOG("NOLA farbody: aparencia lida de farlook.txt");
+            if (far_load()) LOG("NOLA farbody: aparencia lida de farlook-v2.txt");
         }
         if (!g.hasFarLook)
         {
@@ -1777,7 +1971,7 @@ namespace
         double now = x0::now();
         lg::pa_turn_feed(C, Q.pa, r.yaw, r.t, r.recv, now);
         auto turn = lg::yaw_hold_turn(C, P.yh, lg::pa_turn_now(Q.pa, now));
-        lg::Mv mv = lg::mv_parse(rpart("MV").value_or(""));
+        lg::Mv mv = lg::mv_parse(P.mvD ? *P.mvD : rpart("MV").value_or(""));
         std::string sec = lg::pa_sector(r.yaw, vx, vy, speed);
         std::string fam = lg::pa_famc(C, P.wstr.value_or(""));
         auto pk = lg::pa_pick(C, speed, sec, mv.c && *mv.c == "1", lg::pa_aim_mv(C, mv.a, fam, speed), mv.f && *mv.f == "1", turn, mv.l && *mv.l == "1");
@@ -2464,7 +2658,7 @@ namespace
     }
     bool yaw_frame(const Body& P, double now) { return FL("avframe", 0) == 1 && FL("avyawf", 0) > 0 && FL("nsmooth", 0) == 1 && now - P.hbAt <= 0.25; }
 
-    void pup_move(Body& P, double vx, double vy, double speed, double now, const lg::RSnap& r)
+    void pup_move(Body& P, double vx, double vy, double speed, double now, const lg::RSnap& r, const lg::RSnap* ra = nullptr)
     {
         St& s = S();
         double mv = FL("pupmove", 0);
@@ -2511,7 +2705,7 @@ namespace
         pa_lean(P, now);
         if (clips && valid(ai) && !P.wd)
         {
-            if (FL("pupanim", 0) == 1) pa_clips(P, Q, ai, speed, vx, vy, r);
+            if (FL("pupanim", 0) == 1) pa_clips(P, Q, ai, speed, vx, vy, ra ? *ra : r);
         }
         else if (Q.clip) pm_clip_stop(Q, ai);
     }
@@ -2954,7 +3148,7 @@ namespace
         knife_place(P);
         if (FL("pwsnap", 0) == 1) pw_snap(P);
         std::string x1;
-        x0::rpart("@W", x1);
+        x0::rpart("@W", x1, g_cv);
         size_t h = x1.find('#');
         if (h != std::string::npos) x1 = x1.substr(0, h);
         if (x1.compare(0, 3, "W2~") == 0)
@@ -2989,6 +3183,658 @@ namespace
         pup_gun(P, x1);
         if (wnow < P.wrlUntil) wrl_play(P, wnow - P.wrlT0);
         if (hasDet) pup_det(P, det);
+    }
+
+    // Identification marks on the remote player (cosmetic, local only): a blue and yellow patch on the outside of
+    // each upper arm and a yellow band around the head with two knot tails. The parts are engine basic shapes
+    // attached to jnt_l_arm / jnt_r_arm / jnt_head at fixed offsets in the bone's own frame, so the pose the body
+    // has when they are made does not matter. Bone frames, found in live sessions: upper arm X runs along the
+    // arm (away from the elbow on the left, towards it on the right), the outside of the sleeve is -Y on the
+    // right arm and +Y on the left, and +-Z is the back of the arm (armbtw turns the patch around the arm);
+    // head X is up, Y is back, Z is sideways. The default sizes were set by eye on a leather jacket.
+    // Every arm* flag is read live; a change rebuilds the parts.
+    //
+    // The cooked game has no material on the engine shapes (they show the grey default), so the parts need a
+    // material of their own. armbmat=auto tries the engine materials below and takes the first one the game has;
+    // armbmat=<object path> forces one, armbmat=none keeps the mesh default. armbparam=auto sets every usual
+    // colour parameter name, armbparam=<name> only that one.
+    static Vec3 a_add(const Vec3& a, const Vec3& b, double k = 1) { return Vec3{a.x + b.x * k, a.y + b.y * k, a.z + b.z * k}; }
+    static double a_dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+    static Vec3 a_cross(const Vec3& a, const Vec3& b) { return Vec3{a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
+    static bool a_norm(Vec3& v)
+    {
+        double l = std::sqrt(a_dot(v, v));
+        if (l < 1e-6) return false;
+        v = Vec3{v.x / l, v.y / l, v.z / l};
+        return true;
+    }
+    // Rotator of the frame whose X axis is x and whose Z axis is as close to z as possible.
+    static bool a_rot(Vec3 x, Vec3 z, Rot& out)
+    {
+        if (!a_norm(x)) return false;
+        z = a_add(z, x, -a_dot(z, x));
+        if (!a_norm(z)) return false;
+        Vec3 y = a_cross(z, x);
+        const double k = 180.0 / 3.14159265358979;
+        double yaw = std::atan2(x.y, x.x);
+        Vec3 sy{-std::sin(yaw), std::cos(yaw), 0};
+        out = Rot{std::atan2(x.z, std::sqrt(x.x * x.x + x.y * x.y)) * k, yaw * k, std::atan2(a_dot(z, sy), a_dot(y, sy)) * k};
+        return true;
+    }
+    bool g_armMiss = false;
+    // Team mark styles (Ctrl+F9 cycles them; the choice is kept in armstyle.txt in the bridge folder and sent to the
+    // other player as tag AS, so each player picks how the OTHERS see him). 0-3 arm band only, 4-7 arm and head band, 8 no mark at all.
+    static const char* const kArmStyleName[4] = {"Yellow", "Blue", "Orange", "Red"};
+    static const float kArmStyleCol[4][4] = {{1.0f, 0.78f, 0.0f, 1.0f}, {0.0f, 0.22f, 1.0f, 1.0f}, {1.0f, 0.33f, 0.0f, 1.0f}, {0.85f, 0.02f, 0.02f, 1.0f}};
+    int g_armStyle = 0;           // this player's own choice
+    bool g_armSeen = false;       // the player has had the session-start reminder once (or pressed Ctrl+F9); kept in armstyle.txt
+    // armbside: which sleeves get a band. 1 = right arm only (owner's choice 2026-11-28), 2 = left only, 0 = both.
+    bool arm_side_on(int side)
+    {
+        const int s = (int)FL("armbside", 1);
+        return s == 0 || (s == 1 && side == 1) || (s == 2 && side == 0);
+    }
+    // Show "a new player joined" reminders once the joining player's body is in the world (see pup_arm).
+    bool g_armHello[x0::kMaxClients] = {};
+    double g_armHelloAt[x0::kMaxClients] = {};
+    float g_armRGBA[4] = {1.0f, 0.78f, 0.0f, 1.0f};
+    bool g_armHead = false;       // set by pup_arm for the body being marked
+    void arm_style_load()
+    {
+        FILE* f = _wfopen(x0::bridge_file(L"armstyle.txt").c_str(), L"rb");
+        std::string t;
+        if (f)
+        {
+            char b[64];
+            size_t n = fread(b, 1, sizeof b - 1, f);
+            t.assign(b, n);
+            fclose(f);
+        }
+        const m01::arm::Saved sv = m01::arm::parse_saved(t, f != nullptr);
+        g_armStyle = sv.style;
+        g_armSeen = sv.seen;
+    }
+    void arm_style_save()
+    {
+        FILE* f = _wfopen(x0::bridge_file(L"armstyle.txt").c_str(), L"wb");
+        if (!f) return;
+        const std::string t = m01::arm::format_saved(m01::arm::Saved{g_armStyle, g_armSeen});
+        fwrite(t.data(), 1, t.size(), f);
+        fclose(f);
+    }
+    std::string arm_style_label(int s) { if (s == 8) return "All bands off"; return std::string(kArmStyleName[s & 3]) + (s >= 4 ? " arm and head band" : " arm band"); }
+    // A small figure for the chosen mark: grey head, body and arms, the arm bands (and the head band) in the colour.
+    void arm_style_icon(int s, double secs)
+    {
+        const float u = (float)FL("armbics", 2), ox = (float)FL("armbicx", -40), oy = (float)FL("armbicy", 40);
+        const float bg[4] = {0, 0, 0, 0.55f}, skin[4] = {0.3f, 0.27f, 0.24f, 1}, cloth[4] = {0.15f, 0.16f, 0.14f, 1};
+        const float* col = kArmStyleCol[s & 3];
+        std::vector<x0::UiBox> v;
+        auto box = [&](float x, float y, float w, float h, const float* c) { v.push_back(x0::UiBox{ox + x * u, oy + y * u, w * u, h * u, {c[0], c[1], c[2], c[3]}}); };
+        if (FL("armbicin", 1) != 1) box(-2, -2, 24, 28, bg);  // dark backing only when the icon floats over the game
+        box(7, 0, 6, 7, skin);                 // head
+        box(5, 8, 10, 13, cloth);              // body
+        box(1, 8, 3.5f, 12, cloth);            // arms
+        box(15.5f, 8, 3.5f, 12, cloth);
+        box(6, 21, 3.5f, 3, cloth);            // legs (short)
+        box(10.5f, 21, 3.5f, 3, cloth);
+        if (s != 8)
+        {
+            // the bands stick out a little past the arm / head and are thicker, so they read at this small size
+            if (arm_side_on(1)) box(0.25f, 10.5f, 5, 3.5f, col);    // arm bands (right arm drawn on the left)
+            if (arm_side_on(0)) box(14.75f, 10.5f, 5, 3.5f, col);
+            if (s >= 4) box(6, 1.2f, 8, 2.6f, col);    // head band
+        }
+        if (FL("armbicin", 1) == 1) x0::ui_boxes_title("s2m_armstyle_icon", v, secs, "s2m_armstyle");
+        else x0::ui_boxes("s2m_armstyle_icon", v, secs);
+    }
+    void arm_style_show(const char* lead)
+    {
+        x0::ui_msg("s2m_armstyle", fmt("%sYour team mark (how the others see you): %s\n\x01Yellow\x02" "Ctrl+F9 to change\x01/\x02        %d/9", lead, arm_style_label(g_armStyle).c_str(), g_armStyle + 1),
+                   FL("armbmsgs", 12));
+        arm_style_icon(g_armStyle, FL("armbmsgs", 12));
+    }
+    void arm_style_next()
+    {
+        if (FL("armband", 1) != 1) return;  // the team mark is off on this PC: Ctrl+F9 does nothing
+        g_armSeen = true;
+        g_armStyle = (g_armStyle + 1) % m01::arm::kStyles;
+        arm_style_save();
+        LOG(fmt("NOLA armband: own team mark is now %d (%s)", g_armStyle, arm_style_label(g_armStyle).c_str()));
+        arm_style_show("");
+    }
+    void arm_free(Body& P)
+    {
+        for (const Ref& c : P.arms)
+            if (valid(c)) Call(c, L"K2_DestroyComponent").o(L"Object", c).run();
+        P.arms.clear();
+        P.armCol.clear();
+        P.armFor.reset();
+        P.armKey.clear();
+        P.armPaint.clear();
+        P.armDecal = false;
+    }
+    void arm_paint(Body& P)
+    {
+        static const char* const kMat[] = {"/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial",
+                                           "/Engine/EngineMaterials/Widget3DPassThrough_Opaque.Widget3DPassThrough_Opaque",
+                                           "/Engine/EngineMaterials/EmissiveMeshMaterial.EmissiveMeshMaterial",
+                                           "/Engine/EngineDebugMaterials/DebugMeshMaterial.DebugMeshMaterial"};
+        static const wchar_t* const kPar[] = {L"Color", L"TintColorAndOpacity", L"BaseColor", L"Base Color", L"Tint", L"Emissive", L"EmissiveColor"};
+        static const float kCol[2][4] = {{0.0f, 0.22f, 1.0f, 1.0f}, {1.0f, 0.78f, 0.0f, 1.0f}};
+        std::string wm = x0::fs("armbmat", "auto"), wp = x0::fs("armbparam", "auto");
+        std::string key = wm + "|" + wp;
+        if (P.armDecal || P.armPaint == key || P.arms.empty()) return;
+        P.armPaint = key;
+        std::string was;
+        {
+            Call g(P.arms[0], L"GetMaterial");
+            g.i(L"ElementIndex", 0);
+            Ref m0 = g.run() ? g.ro() : Ref{};
+            was = valid(m0) ? sfull(m0) : std::string("none");
+        }
+        Ref mat;
+        std::string used = "mesh default", tried;
+        if (wm == "auto")
+        {
+            for (const char* c : kMat)
+            {
+                Ref m = asset(c);
+                tried += std::string(tried.empty() ? "" : ", ") + c + (valid(m) ? "=yes" : "=no");
+                if (valid(m) && !valid(mat))
+                {
+                    mat = m;
+                    used = c;
+                }
+            }
+        }
+        else if (wm != "none")
+        {
+            mat = asset(wm);
+            tried = wm + (valid(mat) ? "=yes" : "=no");
+            if (valid(mat)) used = wm;
+        }
+        std::wstring one = W(wp);
+        int mids = 0;
+        for (size_t i = 0; i < P.arms.size(); i++)
+        {
+            const Ref& sc = P.arms[i];
+            if (!valid(sc)) continue;
+            const float* col = kCol[i < P.armCol.size() && P.armCol[i] == 0 ? 0 : 1];
+            if (valid(mat)) Call(sc, L"SetMaterial").i(L"ElementIndex", 0).o(L"Material", mat).run();
+            Call cm(sc, L"CreateAndSetMaterialInstanceDynamic");
+            cm.i(L"ElementIndex", 0);
+            Ref mid = cm.run() ? cm.ro() : Ref{};
+            if (!valid(mid)) continue;
+            mids++;
+            if (wp == "auto")
+                for (const wchar_t* n : kPar) Call(mid, L"SetVectorParameterValue").n(L"ParameterName", n).raw(L"Value", col, 16).run();
+            else
+                Call(mid, L"SetVectorParameterValue").n(L"ParameterName", one.c_str()).raw(L"Value", col, 16).run();
+        }
+        LOG(fmt("NOLA armband: paint armbmat=%s armbparam=%s: the shape had %s; tried %s; using %s; %d of %d material instances", wm.c_str(), wp.c_str(), was.c_str(),
+                tried.empty() ? "nothing" : tried.c_str(), used.c_str(), mids, (int)P.arms.size()));
+    }
+    // One part: a shape at position at in the bone's frame, its X axis along x, its Z axis along z, size in cm along its own axes.
+    bool arm_part(Body& P, const Ref& mesh, const wchar_t* bone, const Ref& shape, const Vec3& at, const Vec3& x, const Vec3& z, const Vec3& cm, int col)
+    {
+        Rot r;
+        if (!valid(shape) || !a_rot(x, z, r)) return false;
+        Ref sc = add_comp(P.pawn, L"/Script/Engine.StaticMeshComponent", true);
+        if (!valid(sc)) return false;
+        Call(sc, L"SetStaticMesh").o(L"NewMesh", shape).run();
+        Call(sc, L"SetCollisionEnabled").i(L"NewType", 0).run();
+        Call(sc, L"SetCastShadow").b(L"NewCastShadow", false).run();
+        Call(sc, L"K2_AttachToComponent").o(L"Parent", mesh).n(L"SocketName", bone).i(L"LocationRule", 2).i(L"RotationRule", 2).i(L"ScaleRule", 2).b(L"bWeldSimulatedBodies", false).run();
+        Call(sc, L"K2_SetRelativeLocationAndRotation").v(L"NewLocation", at).r(L"NewRotation", r).b(L"bSweep", false).b(L"bTeleport", true).run();
+        Call(sc, L"SetRelativeScale3D").v(L"NewScale3D", Vec3{cm.x / 100.0, cm.y / 100.0, cm.z / 100.0}).run();
+        P.arms.push_back(sc);
+        P.armCol.push_back(col);
+        return true;
+    }
+    // Decal mode (armbdecal=1, default): the patch as projected decals instead of plates, so it lies on the cloth itself.
+    // The game has no decal material of ours, so this borrows one of its own M_MasterDecals instances, swaps its
+    // mask and diffuse for the game's plain white texture and tints it through the Color parameter. Character
+    // meshes do not take decals in this game, so armbrecv=1 switches that on for the remote body's meshes.
+    Ref arm_mid(const Ref& ctx, const Ref& parent)
+    {
+        Ref lib = x0::find_path(L"/Script/Engine.Default__KismetMaterialLibrary");
+        if (!valid(lib) || !valid(parent)) return Ref{};
+        Call c(lib, L"CreateDynamicMaterialInstance");
+        c.o(L"WorldContextObject", ctx).o(L"Parent", parent);
+        return c.run() ? c.ro() : Ref{};
+    }
+    Ref arm_tex(const Ref& mid, const wchar_t* name)
+    {
+        if (!valid(mid)) return Ref{};
+        Call g(mid, L"K2_GetTextureParameterValue");
+        g.n(L"ParameterName", name);
+        return g.run() ? g.ro() : Ref{};
+    }
+    // the remote player wears a suit with a wide hood: its armour id (sent as tag PG) contains one of the comma separated
+    // words of armbsvlist (default SEVA and the SSP "Anomaly" suits)
+    bool arm_seva()
+    {
+        auto pg = rpart("PG");
+        if (!pg || pg->empty()) return false;
+        const std::string list = x0::fs("armbsvlist", "SEVA,Anomaly");
+        size_t b = 0;
+        while (b <= list.size())
+        {
+            size_t e = list.find(',', b);
+            if (e == std::string::npos) e = list.size();
+            if (e > b && pg->find(list.substr(b, e - b)) != std::string::npos) return true;
+            b = e + 1;
+        }
+        return false;
+    }
+    void arm_decals(Body& P, const Ref& mesh, double pos, double rad, double tw, double pw, double ph, double dep, bool recv)
+    {
+        static const float kCol[2][4] = {{0.0f, 0.22f, 1.0f, 1.0f}, {1.0f, 0.78f, 0.0f, 1.0f}};
+        // armbroll=1: hang the decals on the upper-arm twist bone (jnt_*_arm_roll); the sleeve is skinned to it, so when the arm
+        // is raised (crouch, aiming) the band turns with the cloth instead of with the arm bone and does not slide onto the chest
+        static const wchar_t* const kArmBone[2] = {L"jnt_l_arm", L"jnt_r_arm"};
+        static const wchar_t* const kRollBone[2] = {L"jnt_l_arm_roll", L"jnt_r_arm_roll"};
+        const wchar_t* const* kBone = FL("armbroll", 1) == 1 ? kRollBone : kArmBone;
+        static const wchar_t* const kPlain[] = {L"Opacity ", L"Opacity", L"Diffuse", L"Diffuse + Height"};
+        static const wchar_t* const kVT[] = {L"Opacity_VT", L"Diffuse_VT"};
+        P.armDecal = true;
+        // armbdtex: 1 = put plain white into the plain texture slots, 2 = into the virtual-texture slots (3 = both, 0 = keep the material's own)
+        const int texm = (int)FL("armbdtex", 0);
+        std::string wm = x0::fs("armbdmat", "auto");
+        // flags.txt values cannot hold '/', so armbdmat takes a short name: auto/master (the plain one), water, dolg, volia, wet.
+        // Swapping textures into these materials (armbdtex) made a random subset of the decals vanish, so the default keeps
+        // the master's own textures, which give a solid rectangle tinted through Color.
+        std::string path = "/Game/_Stalker_2/Materials/Material_Decals/Instance/MI_MasterDecals.MI_MasterDecals";
+        if (wm == "water") path = "/Game/_Stalker_2/textures/decals/water_leaks/Materials/MI_dec_water_02_a.MI_dec_water_02_a";
+        else if (wm == "dolg") path = "/Game/_Stalker_2/textures/decals/signs/Materials/MI_dec_dolg_01.MI_dec_dolg_01";
+        else if (wm == "volia") path = "/Game/_Stalker_2/textures/decals/signs/Materials/MI_dec_volia_01.MI_dec_volia_01";
+        else if (wm == "wet") path = "/Game/_Stalker_2/textures/decals/wet/Material/MI_dec_wet_stains_48_a.MI_dec_wet_stains_48_a";
+        Ref parent = asset(path);
+        Ref sign = asset("/Game/_Stalker_2/textures/decals/signs/Materials/MI_dec_dolg_01.MI_dec_dolg_01");
+        // the game's own white textures: a plain one and one that sits in a virtual-texture slot
+        Ref probeA = arm_mid(P.pawn, parent), probeB = arm_mid(P.pawn, sign);
+        Ref white = arm_tex(probeA, L"Diffuse + Height"), whiteVT = arm_tex(probeB, L"Diffuse_VT");
+        if (!valid(white)) white = whiteVT;
+        if (!valid(whiteVT)) whiteVT = white;
+        int nrecv = 0, nmesh = 0;
+        std::string mnames;
+        if (recv)
+        {
+            Ref k = x0::find_path(L"/Script/Engine.SkeletalMeshComponent");
+            Call gc(P.pawn, L"K2_GetComponentsByClass");
+            gc.o(L"ComponentClass", k);
+            if (valid(k) && gc.run())
+                for (const Ref& c : gc.rarr())
+                {
+                    if (!valid(c)) continue;
+                    nmesh++;
+                    {
+                        Ref sm = pref(c, "SkeletalMesh");
+                        if (!valid(sm)) sm = pref(c, "SkeletalMeshAsset");
+                        std::string cn = sfull(c), an = valid(sm) ? sfull(sm) : std::string("?");
+                        size_t d = cn.rfind('.'), e = an.rfind('.');
+                        mnames += " [" + (d == std::string::npos ? cn : cn.substr(d + 1)) + "=" + (e == std::string::npos ? an : an.substr(e + 1)) + "]";
+                    }
+                    if (Call(c, L"SetReceivesDecals").b(L"bNewReceivesDecals", true).run()) nrecv++;
+                }
+        }
+        Ref dk = x0::find_path(L"/Script/Engine.DecalComponent");
+        const double a = tw * 3.14159265358979 / 180;
+        int made = 0, mids = 0, tinted = 0;
+        std::string back, world;
+        for (int side = 0; side < 2 && valid(parent) && valid(dk); side++)
+        {
+            if (!arm_side_on(side)) continue;
+            const double sg = side == 0 ? -1.0 : 1.0;
+            // armbwrap: the material fades where the sleeve turns away from the projection, so one decal covers only the
+            // outer side of the sleeve; armbwrap decals turned armbwstep degrees apart around the arm (centred on armbtw) carry
+            // the band further round it.
+            const int nw = std::max(1, std::min(6, (int)FL("armbwrap", 6)));
+            const double wstep = FL("armbwstep", 48) * 3.14159265358979 / 180;
+            for (int w = 0; w < nw; w++)
+            {
+                const double aw = a + (w - (nw - 1) / 2.0) * wstep;
+                Vec3 out{0, -sg * std::cos(aw), sg * std::sin(aw)}, tow{-sg, 0, 0}, in{-out.x, -out.y, -out.z};
+                Vec3 c = a_add(Vec3{sg * pos, 0, 0}, out, rad - 1.0);
+                for (int half = 0; half < 2; half++)
+                {
+                    Rot r;
+                    if (!a_rot(in, tow, r)) continue;
+                    Ref dc = add_comp(P.pawn, L"/Script/Engine.DecalComponent", true);
+                    if (!valid(dc)) continue;
+                    Vec3 at = a_add(c, tow, (half == 0 ? 0.5 : -0.5) * ph);
+                    Call(dc, L"K2_AttachToComponent").o(L"Parent", mesh).n(L"SocketName", kBone[side]).i(L"LocationRule", 2).i(L"RotationRule", 2).i(L"ScaleRule", 2).b(L"bWeldSimulatedBodies", false).run();
+                    Call(dc, L"K2_SetRelativeLocationAndRotation").v(L"NewLocation", at).r(L"NewRotation", r).b(L"bSweep", false).b(L"bTeleport", true).run();
+                    // a decal component's own box is 128 x 256 x 256 (half sizes): depth along X, then width and height
+                    Call(dc, L"SetRelativeScale3D")
+                        .v(L"NewScale3D", Vec3{dep / 128.0, (pw / 2) / 256.0, (ph / 2) / 256.0})
+                        .run();
+                    if (half == 0 && w == 0)
+                    {
+                        Vec3 ws;
+                        Rot wr;
+                        Call gs(dc, L"K2_GetComponentScale"), gr(dc, L"K2_GetComponentRotation");
+                        bool okS = gs.run() && gs.rv(ws), okR = gr.run() && gr.rr(wr);
+                        world += fmt(" %s scale=%.3f,%.3f,%.3f rot=%.0f,%.0f,%.0f", side == 0 ? "L" : "R", okS ? ws.x : 0, okS ? ws.y : 0, okS ? ws.z : 0, okR ? wr.pitch : 0, okR ? wr.yaw : 0,
+                                     okR ? wr.roll : 0);
+                    }
+                    Call(dc, L"SetFadeScreenSize").f(L"NewFadeScreenSize", 0.0f).run();
+                    Call(dc, L"SetSortOrder").i(L"Value", 100).run();
+                    Ref mid = arm_mid(P.pawn, parent);
+                    if (valid(mid))
+                    {
+                        mids++;
+                        for (const wchar_t* n : kPlain)
+                            if (valid(white) && (texm & 1)) Call(mid, L"SetTextureParameterValue").n(L"ParameterName", n).o(L"Value", white).run();
+                        for (const wchar_t* n : kVT)
+                            if (valid(whiteVT) && (texm & 2)) Call(mid, L"SetTextureParameterValue").n(L"ParameterName", n).o(L"Value", whiteVT).run();
+                        // armbmono=1 (default, owner's choice 2026-11-26): the whole patch yellow; 0 = blue above, yellow below
+                        const float* col = FL("armbmono", 1) == 1 ? g_armRGBA : kCol[half];
+                        if (Call(mid, L"SetVectorParameterValue").n(L"ParameterName", L"Color").raw(L"Value", col, 16).run()) tinted++;
+                        Call(dc, L"SetDecalMaterial").o(L"NewDecalMaterial", mid).run();
+                        if (back.empty())
+                            back = "Opacity_VT=" + (valid(arm_tex(mid, L"Opacity_VT")) ? sfull(arm_tex(mid, L"Opacity_VT")) : std::string("none")) +
+                                   " 'Opacity '=" + (valid(arm_tex(mid, L"Opacity ")) ? sfull(arm_tex(mid, L"Opacity ")) : std::string("none"));
+                    }
+                    else
+                        Call(dc, L"SetDecalMaterial").o(L"NewDecalMaterial", parent).run();
+                    P.arms.push_back(dc);
+                    P.armCol.push_back(half);
+                    made++;
+                }
+            }
+        }
+        // Head band (armbhead=1 together with armbdecal=1): flat boxes through the head at band height, each one a thin
+        // slab, so whatever lies in that slab (skin, hood, helmet) gets a yellow stripe all the way round. armbhdn says how
+        // many slabs: 1 = front-to-back only, 2 = also side-to-side (in case the material fades on surfaces it hits at an angle).
+        int hmade = 0;
+        if ((g_armHead || FL("armbhead", 0) == 1) && valid(parent) && valid(dk))
+        {
+            const double hup = FL("armbhup", 14.5), hfwd = FL("armbhfwd", 1.5), hdia = FL("armbhdia", 19), hwid = FL("armbhwid", 3);
+            const int hdn = std::max(1, std::min(4, (int)FL("armbhdn", 4)));
+            const double hrad = FL("armbhrad", 9), hdep = FL("armbhdep", 5), hwf = FL("armbhwf", 1);
+            const Vec3 up{1, 0, 0}, fwd{0, FL("armbhflip", 0) == 1 ? 1.0 : -1.0, 0}, side{0, 0, 1};
+            Vec3 c = a_add(a_add(Vec3{}, up, hup), fwd, hfwd);
+            const double half = hdia / 2 + 4;
+            for (int k = 0; k < (hdn == 3 ? 2 : hdn); k++)
+            {
+                Rot r;
+                // 4 boxes: k 0..3 = front, back, one side, other side; each sits hrad out from the centre, hdep deep each way
+                const Vec3 dir = k == 0 ? fwd : k == 1 ? Vec3{-fwd.x, -fwd.y, -fwd.z} : k == 2 ? side : Vec3{-side.x, -side.y, -side.z};
+                if (!a_rot(hdn == 4 ? Vec3{-dir.x, -dir.y, -dir.z} : (k == 0 ? fwd : side), up, r)) continue;
+                Ref dc = add_comp(P.pawn, L"/Script/Engine.DecalComponent", true);
+                if (!valid(dc)) continue;
+                Call(dc, L"K2_AttachToComponent").o(L"Parent", mesh).n(L"SocketName", L"jnt_head").i(L"LocationRule", 2).i(L"RotationRule", 2).i(L"ScaleRule", 2).b(L"bWeldSimulatedBodies", false).run();
+                if (hdn == 4)
+                {
+                    Call(dc, L"K2_SetRelativeLocationAndRotation").v(L"NewLocation", a_add(c, dir, hrad)).r(L"NewRotation", r).b(L"bSweep", false).b(L"bTeleport", true).run();
+                    Call(dc, L"SetRelativeScale3D").v(L"NewScale3D", Vec3{hdep / 128.0, (hrad * hwf) / 256.0, (hwid / 2) / 256.0}).run();
+                }
+                else
+                {
+                    Call(dc, L"K2_SetRelativeLocationAndRotation").v(L"NewLocation", c).r(L"NewRotation", r).b(L"bSweep", false).b(L"bTeleport", true).run();
+                    Call(dc, L"SetRelativeScale3D").v(L"NewScale3D", Vec3{half / 128.0, half / 256.0, (hwid / 2) / 256.0}).run();
+                }
+                Call(dc, L"SetFadeScreenSize").f(L"NewFadeScreenSize", 0.0f).run();
+                Call(dc, L"SetSortOrder").i(L"Value", 101).run();
+                Ref mid = arm_mid(P.pawn, parent);
+                if (valid(mid))
+                {
+                    for (const wchar_t* n : kPlain)
+                        if (valid(white) && (texm & 1)) Call(mid, L"SetTextureParameterValue").n(L"ParameterName", n).o(L"Value", white).run();
+                    for (const wchar_t* n : kVT)
+                        if (valid(whiteVT) && (texm & 2)) Call(mid, L"SetTextureParameterValue").n(L"ParameterName", n).o(L"Value", whiteVT).run();
+                    Call(mid, L"SetVectorParameterValue").n(L"ParameterName", L"Color").raw(L"Value", g_armRGBA, 16).run();
+                    Call(dc, L"SetDecalMaterial").o(L"NewDecalMaterial", mid).run();
+                }
+                P.arms.push_back(dc);
+                P.armCol.push_back(1);
+                hmade++;
+            }
+            // knot at the back of the head (armbknot=1): one more decal, a little taller than the band, in the middle of
+            // the back; the two hanging tails are thin plates (a decal needs a surface), armbtoff cm out from the head centre
+            if (FL("armbknot", 1) == 1)
+            {
+                const Vec3 back{-fwd.x, -fwd.y, -fwd.z};
+                // SEVA suits have a wide hood: armbsvtoff / armbsvtlift (when >= 0) give their own knot distance and tail tilt
+                const bool seva = arm_seva();
+                const double knw = FL("armbknw", 4), knh = FL("armbknh", 3), tail = FL("armbtail", 12),
+                             toff = seva && FL("armbsvtoff", 14.75) >= 0 ? FL("armbsvtoff", 14.75) : FL("armbtoff", 13);
+                Rot r;
+                Ref dc = a_rot(fwd, up, r) ? add_comp(P.pawn, L"/Script/Engine.DecalComponent", true) : Ref{};
+                if (valid(dc))
+                {
+                    Call(dc, L"K2_AttachToComponent").o(L"Parent", mesh).n(L"SocketName", L"jnt_head").i(L"LocationRule", 2).i(L"RotationRule", 2).i(L"ScaleRule", 2).b(L"bWeldSimulatedBodies", false).run();
+                    Call(dc, L"K2_SetRelativeLocationAndRotation").v(L"NewLocation", a_add(c, back, hrad)).r(L"NewRotation", r).b(L"bSweep", false).b(L"bTeleport", true).run();
+                    Call(dc, L"SetRelativeScale3D").v(L"NewScale3D", Vec3{hdep / 128.0, (knw / 2) / 256.0, (knh / 2) / 256.0}).run();
+                    Call(dc, L"SetFadeScreenSize").f(L"NewFadeScreenSize", 0.0f).run();
+                    Call(dc, L"SetSortOrder").i(L"Value", 102).run();
+                    Ref mid = arm_mid(P.pawn, parent);
+                    if (valid(mid))
+                    {
+                        Call(mid, L"SetVectorParameterValue").n(L"ParameterName", L"Color").raw(L"Value", g_armRGBA, 16).run();
+                        Call(dc, L"SetDecalMaterial").o(L"NewDecalMaterial", mid).run();
+                    }
+                    P.arms.push_back(dc);
+                    P.armCol.push_back(1);
+                    hmade++;
+                }
+                Ref cube = asset("/Engine/BasicShapes/Cube.Cube"), bmat = asset("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial");
+                for (int k = 0; k < 2 && tail > 0 && valid(cube); k++)
+                {
+                    // armbtlift: the tails hang from the knot tilted this many degrees back (away from the head), so on a wide
+                    // hood (suits) they stand out of it instead of sinking in; 0 = straight down as before
+                    const double tl = (seva && FL("armbsvtlift", 14) >= 0 ? FL("armbsvtlift", 14) : FL("armbtlift", 8)) * 3.14159265358979 / 180;
+                    const Vec3 down{-up.x * std::cos(tl) + back.x * std::sin(tl), -up.y * std::cos(tl) + back.y * std::sin(tl), -up.z * std::cos(tl) + back.z * std::sin(tl)};
+                    const Vec3 nrm{back.x * std::cos(tl) + up.x * std::sin(tl), back.y * std::cos(tl) + up.y * std::sin(tl), back.z * std::cos(tl) + up.z * std::sin(tl)};
+                    Vec3 at = a_add(a_add(a_add(c, back, toff), side, k == 0 ? -1.2 : 1.2), down, tail / 2);
+                    Vec3 lean = a_add(Vec3{-down.x, -down.y, -down.z}, side, k == 0 ? 0.15 : -0.15);
+                    if (!arm_part(P, mesh, L"jnt_head", cube, at, nrm, lean, Vec3{0.25, 2.2, tail}, 1)) continue;
+                    const Ref& sc = P.arms.back();
+                    if (valid(bmat)) Call(sc, L"SetMaterial").i(L"ElementIndex", 0).o(L"Material", bmat).run();
+                    Call cm(sc, L"CreateAndSetMaterialInstanceDynamic");
+                    cm.i(L"ElementIndex", 0);
+                    Ref m = cm.run() ? cm.ro() : Ref{};
+                    if (valid(m)) Call(m, L"SetVectorParameterValue").n(L"ParameterName", L"Color").raw(L"Value", g_armRGBA, 16).run();
+                    hmade++;
+                }
+                // a round knot where the tails start (armbknd cm across, 0 = none), so they look tied rather than floating
+                const double knd = FL("armbknd", 4.5);
+                Ref ball = asset("/Engine/BasicShapes/Sphere.Sphere");
+                if (!valid(ball)) ball = cube;
+                if (knd > 0 && valid(ball) && arm_part(P, mesh, L"jnt_head", ball, a_add(c, back, toff - knd / 3), back, up, Vec3{knd, knd, knd}, 1))
+                {
+                    const Ref& sc = P.arms.back();
+                    if (valid(bmat)) Call(sc, L"SetMaterial").i(L"ElementIndex", 0).o(L"Material", bmat).run();
+                    Call cm(sc, L"CreateAndSetMaterialInstanceDynamic");
+                    cm.i(L"ElementIndex", 0);
+                    Ref m = cm.run() ? cm.ro() : Ref{};
+                    if (valid(m)) Call(m, L"SetVectorParameterValue").n(L"ParameterName", L"Color").raw(L"Value", g_armRGBA, 16).run();
+                    hmade++;
+                }
+            }
+        }
+        LOG(fmt("NOLA armband: DECAL mode: style colour %.2f,%.2f,%.2f head %d; %d head band decals; body meshes:%s", g_armRGBA[0], g_armRGBA[1], g_armRGBA[2], (int)g_armHead, hmade, mnames.c_str()));
+        LOG(fmt("NOLA armband: DECAL mode: parent %s=%s, white=%s, whiteVT=%s, decal class=%d; %d decals, %d material instances, %d tinted; receive decals set on %d of %d body meshes; "
+                "read back %s; world%s",
+                path.c_str(), valid(parent) ? "yes" : "no", valid(white) ? sfull(white).c_str() : "none", valid(whiteVT) ? sfull(whiteVT).c_str() : "none", (int)valid(dk), made, mids,
+                tinted, nrecv, nmesh, back.empty() ? "nothing" : back.c_str(), world.c_str()));
+    }
+    // The game switches decals off again on some of the body's meshes now and then (seen: the patch went away from
+    // the sleeve but stayed on a strap), so with the decal patch on, check every second (pup_arm's check gate) and
+    // switch it back on. That alone does not rebuild the marks; only a changed set of mesh components (the body was
+    // redressed) does, and pup_arm rate-limits that rebuild.
+    void arm_recv(Body& P)
+    {
+        static Ref k;
+        if (!valid(k)) k = x0::find_path(L"/Script/Engine.SkeletalMeshComponent");
+        Call gc(P.pawn, L"K2_GetComponentsByClass");
+        gc.o(L"ComponentClass", k);
+        if (!valid(k) || !gc.run()) return;
+        int off = 0, n = 0;
+        std::string names;
+        std::vector<uint64_t> addrs;
+        for (const Ref& c : gc.rarr())
+        {
+            if (!valid(c)) continue;
+            n++;
+            addrs.push_back(c.address());
+            bool rd = true;
+            if (x0::prop<bool>(c, "bReceivesDecals", rd) && !rd)
+            {
+                off++;
+                if (names.size() < 300) names += " " + sfull(c);
+                Call(c, L"SetReceivesDecals").b(L"bNewReceivesDecals", true).run();
+            }
+        }
+        static int logged = 0;
+        if (off > 0 && logged < 40)
+        {
+            logged++;
+            LOG(fmt("NOLA armband: decals had been switched off again on %d of %d body meshes, switched back on:%s", off, n, names.c_str()));
+        }
+        // new meshes mean the body was redressed (armour change): build the marks again so nothing of the old set stays
+        const uint64_t sig = m01::arm::mesh_sig(addrs);
+        if (P.armMeshSig == 0) P.armMeshSig = sig;
+        else if (sig != P.armMeshSig)
+        {
+            static int rlogged = 0;
+            if (rlogged++ < 20) LOG(fmt("NOLA armband: the body's mesh components changed (%d now, redressed?), the marks are made again", n));
+            P.armKey.clear();
+        }
+    }
+    void pup_arm(Body& P)
+    {
+        if (FL("armband", 1) != 1)
+        {
+            if (!P.arms.empty() || has(P.armFor)) arm_free(P);
+            return;
+        }
+        if (!valid(P.pawn)) return;
+        const double t = x0::now();
+        if (g_cv >= 0 && g_cv < x0::kMaxClients && g_armHello[g_cv])
+        {
+            if (g_armHelloAt[g_cv] <= 0) g_armHelloAt[g_cv] = t + FL("armbhello", 5);
+            else if (t >= g_armHelloAt[g_cv])
+            {
+                g_armHello[g_cv] = false;
+                // shown until the player has had it once (or pressed Ctrl+F9): kept in armstyle.txt
+                if (!g_armSeen)
+                {
+                    g_armSeen = true;
+                    arm_style_save();
+                    LOG(fmt("NOLA armband: a player joined, showing my own team mark %d (%s) once", g_armStyle, arm_style_label(g_armStyle).c_str()));
+                    arm_style_show("A player joined. ");
+                }
+            }
+        }
+        if (!P.armAt.same(P.pawn))
+        {
+            P.armAt = P.pawn;
+            P.armGate = m01::arm::Gate{};
+        }
+        const bool same = P.armFor.same(P.pawn);
+        if (!m01::arm::check_due(P.armGate, t, false)) return;
+        P.armGate.next = t + m01::arm::kCheckGap;
+        Ref mesh = pref(P.pawn, "Mesh");
+        if (!valid(mesh)) return;
+        const double pos = FL("armbpos", 11), rad = FL("armbrad", 6.5), tw = FL("armbtw", 26), pw = FL("armbpw", 9), ph = FL("armbph", 4), th = FL("armbth", 0.25);
+        const double head = FL("armbhead", 0), hup = FL("armbhup", 14.5), hfwd = FL("armbhfwd", 1.5), hdia = FL("armbhdia", 19), hwid = FL("armbhwid", 3), tail = FL("armbtail", 12),
+                     hflip = FL("armbhflip", 0);
+        std::string key = fmt("%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%.0f|%.2f|%.2f|%.2f|%.2f|%.2f|%.0f|%.0f", pos, rad, tw, pw, ph, th, head, hup, hfwd, hdia, hwid, tail, hflip,
+                              FL("armbseg", 5));
+        const double dec = FL("armbdecal", 1), dep = FL("armbdep", 5), recv = FL("armbrecv", 1);
+        const int style = m01::arm::tag_in(rpart("AS"), P.armStyleIn);
+        P.armStyleIn = style;
+        if (style == m01::arm::kOff)
+        {
+            if (!P.arms.empty() || has(P.armFor)) arm_free(P);
+            return;
+        }
+        g_armHead = style >= 4;
+        for (int i = 0; i < 4; i++) g_armRGBA[i] = kArmStyleCol[style & 3][i];
+        key += fmt("|s%d|a%.0f|", style, FL("armbside", 1));
+        key += fmt("|%.0f|%.2f|%.0f|%.0f|", dec, dep, recv, FL("armbhdn", 2)) + fmt("%.0f|%.1f|%.0f|", FL("armbwrap", 6), FL("armbwstep", 48), FL("armbroll", 1)) + fmt("%.0f|%.0f|%.2f|%.2f|%.2f|", FL("armbmono", 1), FL("armbdtex", 0), FL("armbhrad", 9), FL("armbhdep", 5), FL("armbhwf", 1)) + fmt("%.0f|%.2f|%.2f|%.2f|", FL("armbknot", 1), FL("armbknw", 4), FL("armbknh", 3), FL("armbtoff", 13)) + fmt("%.2f|%.1f|%d|%.1f|%.1f|", FL("armbknd", 4.5), FL("armbtlift", 8), (int)arm_seva(), FL("armbsvtoff", 14.75), FL("armbsvtlift", 14)) + x0::fs("armbdmat", "auto");
+        if (same && P.armKey == key)
+        {
+            if (P.armDecal && recv == 1) arm_recv(P);
+            arm_paint(P);
+            return;
+        }
+        // a full rebuild destroys and makes again every part and material instance: not more than once per kRebuildGap on the same body
+        if (!m01::arm::rebuild_ok(P.armGate, t, !same))
+        {
+            P.armGate.next = P.armGate.buildOk;
+            return;
+        }
+        arm_free(P);
+        P.armFor = P.pawn;
+        P.armKey = key;
+        P.armMeshSig = 0;
+        P.armGate.buildOk = t + m01::arm::kRebuildGap;
+        if (dec == 1)
+        {
+            arm_decals(P, mesh, pos, rad, tw, pw, ph, dep, recv == 1);
+            return;
+        }
+        if (g_armMiss) return;
+        Ref cyl = asset("/Engine/BasicShapes/Cylinder.Cylinder"), cube = asset("/Engine/BasicShapes/Cube.Cube");
+        if (!valid(cyl) && !valid(cube))
+        {
+            g_armMiss = true;
+            LOG("NOLA armband: no engine basic shape is available, the marks are off");
+            return;
+        }
+        int patches = 0, bands = 0;
+        static const wchar_t* const kBone[2] = {L"jnt_l_arm", L"jnt_r_arm"};
+        const double a = tw * 3.14159265358979 / 180;
+        // The patch is bent around the sleeve: armbseg narrow strips side by side on a circle of radius armbrad
+        // around the arm axis, each one facing outwards, so it follows the arm instead of standing off as a plate.
+        const int seg = std::max(1, std::min(9, (int)FL("armbseg", 5)));
+        const double sw = pw / seg, step = rad > 0.5 ? sw / rad : 0;
+        for (int side = 0; side < 2; side++)
+        {
+            if (!arm_side_on(side)) continue;
+            const double sg = side == 0 ? -1.0 : 1.0;
+            Vec3 tow{-sg, 0, 0};
+            for (int j = 0; j < seg; j++)
+            {
+                const double aj = a + (j - (seg - 1) / 2.0) * step;
+                Vec3 out{0, -sg * std::cos(aj), sg * std::sin(aj)};
+                Vec3 c = a_add(Vec3{sg * pos, 0, 0}, out, rad);
+                for (int half = 0; half < 2; half++)
+                {
+                    Vec3 at = a_add(c, tow, (half == 0 ? 0.5 : -0.5) * ph);
+                    bool ok = valid(cube) ? arm_part(P, mesh, kBone[side], cube, at, out, tow, Vec3{th, sw * 1.06, ph}, half)
+                                          : arm_part(P, mesh, kBone[side], cyl, at, tow, out, Vec3{ph, sw * 1.06, th}, half);
+                    if (ok) patches++;
+                }
+            }
+        }
+        if (head == 1)
+        {
+            const Vec3 up{1, 0, 0}, fwd{0, hflip == 1 ? 1.0 : -1.0, 0}, right{0, 0, 1};
+            Vec3 c = a_add(a_add(Vec3{}, up, hup), fwd, hfwd);
+            if (valid(cyl) && arm_part(P, mesh, L"jnt_head", cyl, c, fwd, up, Vec3{hdia * 1.08, hdia, hwid}, 1)) bands++;
+            for (int k = 0; k < 2 && valid(cube) && tail > 0; k++)
+            {
+                Vec3 at = a_add(a_add(a_add(c, fwd, -(hdia * 1.08 / 2 + 0.3)), right, k == 0 ? -1.6 : 1.6), up, -tail / 2);
+                Vec3 lean = a_add(up, right, k == 0 ? 0.18 : -0.18);
+                if (arm_part(P, mesh, L"jnt_head", cube, at, fwd, lean, Vec3{th, 2.2, tail}, 1)) bands++;
+            }
+        }
+        if (P.arms.empty())
+        {
+            P.armKey.clear();
+            P.armGate.buildOk = P.armGate.next = t + m01::arm::kRetryGap;
+            if (P.armFails++ == 0) LOG("NOLA armband: no part could be added to the body yet, trying again every second");
+            return;
+        }
+        P.armFails = 0;
+        LOG(fmt("NOLA armband: shapes cylinder=%d cube=%d: %d patch parts, %d head band parts (pos %.1f rad %.1f twist %.0f; head up %.1f fwd %.1f)", (int)valid(cyl), (int)valid(cube),
+                patches, bands, pos, rad, tw, hup, hfwd));
+        arm_paint(P);
     }
 
     void pup_det(Body& P, const std::string& det)
@@ -3295,6 +4141,28 @@ namespace
         }
     }
 
+    // avanimd: the received snapshot at the time the avatar's body is drawn (now - clock offset - playout delay), and the
+    // velocity of the path around it (for rvder)
+    struct AnimRec { const x0::PosRec* r = nullptr; double dvx = 0, dvy = 0; };
+    AnimRec anim_rec(Body& P, double now)
+    {
+        AnimRec o;
+        Ns& N = ns_st();
+        auto it = N.k.find(pup_key(g_cv));
+        if (it == N.k.end() || it->second.addr != P.pawn.address()) return o;
+        const lg::Mover& K = it->second.k;
+        const auto& H = x0::remote_hist(g_cv);
+        if (!K.off || K.d <= 0 || H.size() < 2) return o;
+        double rt = now - *K.off - K.d;
+        size_t i = H.size() - 1;
+        while (i > 0 && H[i].t > rt) --i;
+        o.r = &H[i];
+        size_t a = i >= 3 ? i - 3 : 0, b = std::min(H.size() - 1, a + 3);
+        double dt = H[b].t - H[a].t;
+        if (dt >= 0.03 && dt <= 1) { o.dvx = (H[b].x - H[a].x) / dt; o.dvy = (H[b].y - H[a].y) / dt; }
+        return o;
+    }
+
     void pup_tick()
     {
         Pl& s = V();
@@ -3362,11 +4230,12 @@ namespace
         double age = now - r.recv;
         auto life = remote_life();
         bool away = age > 5 || FL("avatar", 1) != 1 || (life && *life == "d") || remote_cine();
-        if (away != P.hidden)
+        bool dress = !away && look_wait(s);
+        if ((away || dress) != P.hidden)
         {
-            P.hidden = away;
-            bool ok = hide_actor(P.pawn, away);
-            LOG(std::string("NOLA puppet: escondido=") + tf(away) + " ok=" + tf(ok));
+            P.hidden = away || dress;
+            bool ok = hide_actor(P.pawn, P.hidden);
+            LOG(std::string("NOLA puppet: escondido=") + tf(P.hidden) + " ok=" + tf(ok) + (dress ? " (puplook: until the saved look is on the new body)" : ""));
         }
         {
             bool dn = life && *life == "w";
@@ -3376,12 +4245,30 @@ namespace
         if (away) return;
         ab_tick(P);
         auto v = lg::r_vel(C, s.rvel, r, now);
+        // avanimd: animation, facing and the clip's speed come from the snapshot the body is drawn at (now - offset -
+        // playout delay), not the newest one, so the walk/idle clip and the yaw stop leading the body by 100-250 ms
+        std::optional<lg::RSnap> ra;
+        P.mvD.reset();
+        if (FL("avanimd", 0) == 1)
+            if (AnimRec d = anim_rec(P, now); d.r)
+            {
+                lg::RSnap q = r;
+                const x0::PosRec& h = *d.r;
+                q.seq = (1ull << 40) + h.n;
+                q.x = h.x; q.y = h.y; q.z = h.z; q.vx = h.vx; q.vy = h.vy; q.yaw = h.yaw; q.t = h.t; q.recv = h.recv;
+                ra = q;
+                P.mvD = h.mv;
+                // the same rule as r_vel: the sent velocity, or (rvder) the path's own when the sent one is ~0 while moving
+                if (h.vx * h.vx + h.vy * h.vy < 25 && FL("rvder", 0) == 1 && d.dvx * d.dvx + d.dvy * d.dvy >= 900) v = {d.dvx, d.dvy};
+                else v = {h.vx, h.vy};
+            }
+        const lg::RSnap& rs = ra ? *ra : r;
         lg::PupStepIn in;
         in.now = now;
         in.recv = r.recv;
         in.rx = r.x;
         in.ry = r.y;
-        in.ryaw = r.yaw;
+        in.ryaw = rs.yaw;
         in.vx = v.first;
         in.vy = v.second;
         in.tz = pf_z(P, r);
@@ -3394,7 +4281,7 @@ namespace
         }
         lg::sm_stat(C, s.sm, r.recv, now, o.step);
         if (FL("pupfix", 0) == 1 && pfx_tick(P, o.speed, now)) return;
-        if (FL("pupmove", 0) > 0 && FL("pupanimbp", 0) == 1) pup_move(P, o.vx, o.vy, o.speed, now, r);
+        if (FL("pupmove", 0) > 0 && FL("pupanimbp", 0) == 1) pup_move(P, o.vx, o.vy, o.speed, now, r, ra ? &*ra : nullptr);
         else
         {
             if (P.pm.on) pm_off(P);
@@ -3407,6 +4294,7 @@ namespace
         }
         vault_lift(P, now);
         pup_weapon(P);
+        pup_arm(P);
     }
 
     int g_hitN = 0;
@@ -3548,7 +4436,14 @@ namespace
         if (hr && FL("kzsafe", 0) == 1 && !remote_in(r, "alvo")) { tg_park("kz"); return; }
         if (!(hr && hl)) return;
         double now = x0::now();
-        if (s.far.on) { tg_park("longe"); return; }
+        bool farT = tgt_far_on(s);
+        if (farT != T.farHeld)
+        {
+            T.farHeld = farT;
+            if (farT) LOG("NOLA target: partner beyond pupfar: the hidden target follows it, host NPCs near it fight it (tgtfar; the host keeps that area online, alifemc)");
+            else if (s.far.on) LOG("NOLA target: partner beyond pupfar and the host no longer keeps its area online: target parked (tgtfar)");
+        }
+        if (s.far.on && !farT) { tg_park("longe"); return; }
         tg_back();
         if (!body_ok(T))
         {
@@ -3562,7 +4457,8 @@ namespace
                 T.retryAt = now + 2;
                 body_lost();
             }
-            if (P.spawnAt || !body_ok(P)) return;
+            if (P.spawnAt || (!body_ok(P) && !farT)) return;
+            T.force = farT;
             if (FL("avatar", 1) == 1 && now - r.recv < 5) pup_spawn(T, r, lp, now, "Nola_RemoteTarget", 4000, 6000, "target");
             return;
         }
@@ -3593,7 +4489,7 @@ namespace
         tgt_walk(T);
         tgt_cmc(T);
         lg::PupPos pos = P.pos;
-        if (!pos.has) { pos.x = r.x; pos.y = r.y; pos.z = r.z; }
+        if (!pos.has || farT) { pos.x = r.x; pos.y = r.y; pos.z = r.z; }
         if (!set_loc(T.pawn, Vec3{pos.x, pos.y, pos.z})) return;
         float hpf = 0;
         if (!fcall(T.pawn, L"GetHP", hpf)) return;
@@ -3839,6 +4735,43 @@ namespace
         }
     }
 
+    // avsmpf: every frame, put a new partner snapshot into the avatar's path as soon as the bridge has it (iohz, up to 60/s),
+    // instead of only the newest one on the 10 Hz tick. The path gap then reads the real snapshot gap and the playout delay
+    // drops from ~300 ms to ~100-150 ms (issue NOLA-Stalker2-Coop#107).
+    void ns_feed(Ns& N, Body& P, GM& g, double now)
+    {
+        lg::RSnap r;
+        if (!remote_snap(r)) return;
+        // netring: feed every snapshot that arrived since the last frame (two can land in one frame), each with the arrival
+        // time the net thread stamped, so none is lost and the jitter estimate does not see io-tick quantization
+        const auto& H = x0::remote_hist(g_cv);
+        if (FL("netring", 1) == 1 && !H.empty())
+        {
+            if (H.back().n < g.k.fedN) g.k.fedN = 0;
+            bool fed = false;
+            for (const auto& h : H)
+            {
+                if (h.n <= g.k.fedN) continue;
+                g.k.fedN = h.n;
+                if (now - h.recv > 1) continue;
+                lg::RSnap q = r;
+                q.seq = (1ull << 40) + h.n;
+                q.x = h.x; q.y = h.y; q.z = h.z; q.vx = h.vx; q.vy = h.vy; q.yaw = h.yaw; q.t = h.t; q.recv = h.recv;
+                auto v = lg::r_vel(C, V().rvel, q, now);
+                N.s.smp++;
+                lg::ns_sample(C, g.k, q.x + FL("avoffx", 0), q.y, pf_z(P, q), std::nullopt, q.t, q.recv, v.first, v.second, 0.0, false);
+                fed = true;
+            }
+            if (fed) g.k.rt = r.recv;
+            if (g.k.fedN) return;
+        }
+        if ((g.k.rt && *g.k.rt == r.recv) || now - r.recv > 1) return;
+        auto v = lg::r_vel(C, V().rvel, r, now);
+        g.k.rt = r.recv;
+        N.s.smp++;
+        lg::ns_sample(C, g.k, r.x + FL("avoffx", 0), r.y, pf_z(P, r), std::nullopt, r.t, r.recv, v.first, v.second, 0.0, false);
+    }
+
     void pup_frame()
     {
         if (FL("avframe", 0) != 1 || FL("nsmooth", 0) != 1) return;
@@ -3854,6 +4787,7 @@ namespace
             if (it != N.k.end())
             {
                 GM& g = it->second;
+                if (FL("avsmpf", 0) == 1 && g.addr == P.pawn.address()) ns_feed(N, P, g, now);
                 if (g.addr == P.pawn.address() && g.k.has && !g.k.stopped && g.k.at && now - *g.k.at <= 0.15) ns_drive(N, g, P.pawn, now);
             }
             if (yaw_frame(P, now) && P.yaw && !P.nsYaw)
@@ -4303,7 +5237,9 @@ namespace
             if (V().gone) continue;
             pup_ctl();
             pup_ai();
+            pup_look_tick();
         }
+        gear_tick();
         anim_fix();
         off_tick();
     }
@@ -4562,7 +5498,9 @@ namespace
                 else if (bcall(pawn, L"IsJumping", b)) { f = b ? 1 : 0; got = true; }
             }
             if (!got && bcall(cm, L"IsFalling", b)) f = b ? 1 : 0;
-            std::string at = ac_poll(pawn);
+            // a pawn rebuilt by a load is not stable yet: IsVaulting on it read 0xa00 inside the game (1.6.1 live,
+            // client, world package load); action, vault and hit polling wait for the body gate like the bodies do
+            std::string at = (FL("bodysafe", 1) != 1 || S().wg.open) ? ac_poll(pawn) : std::string();
             int ln = 0;
             if (FL("palean", 1) == 1)
             {
@@ -4606,21 +5544,43 @@ namespace m01
         return !w.empty() && w[0].valid() ? w[0] : x0::Ref{};
     }
     x0::Ref target(int view) { return VW(view).tgt.pawn; }
-    void ff_flinch(int view, double amount, const std::string& bone)
+    void flinch_from(int view, double amount, const std::string& bone, const Vec3* src)
     {
-        if (FL("pahitff", 1) != 1) return;
         CvScope cv(view);
         Pl& s = V();
         lg::RSnap r;
-        Vec3 lp, tp;
+        Vec3 tp;
         Rot tr;
-        if (!remote_snap(r) || !body_ok(s.pup) || !body_ok(s.tgt) || !local_pos(lp) || !loc(s.tgt.pawn, tp) || !rot(s.tgt.pawn, tr)) return;
-        double bearing = std::atan2(lp.y - tp.y, lp.x - tp.x) * 180.0 / 3.14159265358979323846;
+        if (!remote_snap(r) || !body_ok(s.pup) || !body_ok(s.tgt)) return;
+        if (!src)
+        {
+            hit_tgt(s.pup, s.tgt, r, amount, x0::now());
+            return;
+        }
+        if (!loc(s.tgt.pawn, tp) || !rot(s.tgt.pawn, tr)) return;
+        double bearing = std::atan2(src->y - tp.y, src->x - tp.x) * 180.0 / 3.14159265358979323846;
         double rel = lg::ang_diff(bearing, tr.yaw);
         int zone = bone.find("head") != std::string::npos || bone.find("neck") != std::string::npos ? 0
                    : (bone.find("spine_01") != std::string::npos || bone.find("pelvis") != std::string::npos || bone.find("thigh") != std::string::npos || bone.find("calf") != std::string::npos || bone.find("foot") != std::string::npos) ? 3
                    : (rel > 0 ? 2 : 1);
         hit_tgt(s.pup, s.tgt, r, amount, x0::now(), rel, zone);
+    }
+    void ff_flinch(int view, double amount, const std::string& bone)
+    {
+        if (FL("pahitff", 1) != 1) return;
+        Vec3 lp;
+        if (!local_pos(lp)) return;
+        flinch_from(view, amount, bone, &lp);
+    }
+    bool nd_flinch(int view, double amount, const std::string& bone, const std::function<bool(Vec3&)>& src)
+    {
+        if (view < 0 || view >= x0::kMaxClients) return false;
+        double at = VW(view).pup.hitAt;
+        if (!lg::hit_gate(C, at, amount, x0::now(), lg::hit_big(C, amount) ? -1 : FL("pahitltcd", 0.4))) return false;
+        Vec3 q;
+        bool has = src && src(q);
+        flinch_from(view, amount, bone, has ? &q : nullptr);
+        return true;
     }
     void note_throw()
     {
@@ -4680,13 +5640,16 @@ namespace m01
             }
         return false;
     }
-    bool is_own_body(const x0::Ref& r)
+    bool is_own_body(const x0::Ref& r) { return is_own_body_except(r, nullptr); }
+    // skip = a module whose own check is left out: a module that asks from inside its own check (pop vendSet ->
+    // ownBodyBase -> the pop check -> vendSkip -> vendSet) recursed until the stack overflowed (1.6.1 live, host).
+    bool is_own_body_except(const x0::Ref& r, const x0::Mod* skip)
     {
         if (is_m1_body(r)) return true;
         if (pawn_out(r)) return true;
         if (pend_body(r)) return true;
         for (auto& c : S().own)
-            if (c.second && c.second(r)) return true;
+            if ((!skip || c.first != *skip) && c.second && c.second(r)) return true;
         return false;
     }
     bool body_gate() { return FL("bodysafe", 1) != 1 || S().wg.open; }
@@ -4717,10 +5680,12 @@ namespace m01
             if (p.pup.hasBefore || p.tgt.hasBefore) return true;
         return false;
     }
-    std::optional<int64_t> puppet_uid() { return S().pl[0].pup.uid; }
-    std::optional<int64_t> target_uid() { return S().pl[0].tgt.uid; }
-    std::optional<int64_t> puppet_uid(int view) { return VW(view).pup.uid; }
-    std::optional<int64_t> target_uid(int view) { return VW(view).tgt.uid; }
+    // a uid only while its body is alive: A-Life reuses uids within seconds, a stale one would name another entity
+    static std::optional<int64_t> live_uid(const Body& B) { return valid(B.pawn) ? B.uid : std::nullopt; }
+    std::optional<int64_t> puppet_uid() { return live_uid(S().pl[0].pup); }
+    std::optional<int64_t> target_uid() { return live_uid(S().pl[0].tgt); }
+    std::optional<int64_t> puppet_uid(int view) { return live_uid(VW(view).pup); }
+    std::optional<int64_t> target_uid(int view) { return live_uid(VW(view).tgt); }
     std::string puppet_state() { return S().pl[0].pup.state ? *S().pl[0].pup.state : std::string("nil"); }
     bool target_parked() { return S().pl[0].tgt.parkOn.has_value(); }
     bool target_parked(int view) { return VW(view).tgt.parkOn.has_value(); }
@@ -4751,6 +5716,17 @@ X0_MODULE(bodies)
     x0::own_tag(MOD, "MV", [] { return mv_str(); });
     x0::own_tag(MOD, "FH", [] { return fh_str(); });
     x0::own_tag(MOD, "AB", [] { return ab_str(); });
+    x0::own_tag(MOD, "PG", [] { return gear_str(); });
+    arm_style_load();
+    // always sent: with armband=0 an explicit "no mark" (8), so the others do not fall back to a default band
+    x0::own_tag(MOD, "AS", [] { return m01::arm::tag_out(FL("armband", 1) == 1, g_armStyle); });
+    x0::key(MOD, VK_F9, [] { arm_style_next(); }, {VK_CONTROL});
+    // a new co-op session with another player (they joined me, or I joined them): remind of my team mark
+    x0::on_view_session(MOD, [](int v, const x0::Peer&) {
+        if (v < 0 || v >= x0::kMaxClients || FL("armband", 1) != 1 || FL("armbhello", 5) <= 0 || g_armSeen) return;
+        g_armHello[v] = true;
+        g_armHelloAt[v] = 0;
+    });
     x0::every(MOD, "bodies100", x0::Rate::t100, [] { tick100(); });
     x0::every(MOD, "bodies1000", x0::Rate::t1000, [] { tick1000(); });
     x0::every(MOD, "bodiesFrame", x0::Rate::frame, [] { tick_frame(); pup_frame(); vz_frame(); });

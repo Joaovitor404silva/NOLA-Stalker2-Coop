@@ -562,13 +562,13 @@ function Install {
     }
 
     # An earlier install is undone first, so its backup keeps the true originals.
-    if ([System.IO.File]::Exists((Join-Path (OldBackupDir $g) 'state.txt'))) {
-        Say 'An install from before the NOLA rename was found: restoring the original files first.'
-        [void](Uninstall-From (OldBackupDir $g))
-    }
     if ([System.IO.File]::Exists((Join-Path (BackupDir $g) 'state.txt'))) {
         Say 'An earlier NOLA install was found: restoring the original files first.'
         [void](Uninstall-From (BackupDir $g))
+    }
+    if ([System.IO.File]::Exists((Join-Path (OldBackupDir $g) 'state.txt'))) {
+        Say 'An install from before the NOLA rename was found: restoring the original files first.'
+        [void](Uninstall-From (OldBackupDir $g))
     }
 
     Journal-Begin (BackupDir $g)
@@ -664,7 +664,7 @@ function Uninstall-From([string]$bdir) {
         elseif ($r[0] -eq 'W') { FirewallRemove $r[1] }
     }
     [System.IO.Directory]::Delete($bdir, $true)
-    Say ('[ok] uninstall done: ' + $restored + ' files restored, ' + $removed + ' files removed')
+    Say ('Backup replayed: ' + $restored + ' files restored, ' + $removed + ' files removed')
     return 0
 }
 
@@ -696,9 +696,32 @@ function Uninstall {
 
     $rc1 = 1
     $rc2 = 1
-    if ([System.IO.File]::Exists($old)) { $rc1 = Uninstall-From (OldBackupDir $g) }
+    # Replay the newest install first. Its backup may contain the older mod files.
     if ([System.IO.File]::Exists($new)) { $rc2 = Uninstall-From (BackupDir $g) }
+    if ([System.IO.File]::Exists($old)) { $rc1 = Uninstall-From (OldBackupDir $g) }
     if ($rc1 -ne 0 -and $rc2 -ne 0) { Say ('No NOLA install journal found in ' + (Win64 $g) + ': nothing to uninstall.'); return 1 }
+
+    $ueMods = Join-Path (Win64 $g) 'ue4ss\Mods'
+    $remaining = @()
+    foreach ($mod in @('NolaNative', 'S2CoopNative', 'NolaAlife', 'S2CoopAlife')) {
+        foreach ($entry in @('dlls\main.dll', 'Scripts\main.lua')) {
+            $file = Join-Path (Join-Path $ueMods $mod) $entry
+            if ([System.IO.File]::Exists($file)) { $remaining += $file }
+        }
+    }
+    $pakMods = Join-Path $g 'Stalker2\Content\Paks\~mods'
+    if ([System.IO.Directory]::Exists($pakMods)) {
+        foreach ($pattern in @('zzzzzz_Nola*.pak', 'zzzzzz_S2Coop*.pak')) {
+            $remaining += [System.IO.Directory]::GetFiles($pakMods, $pattern)
+        }
+    }
+    if ($remaining.Count -gt 0) {
+        Say 'NOLA files remain after restoring the backups. An earlier manual installation may still be present:'
+        foreach ($file in $remaining) { Say ('  ' + $file) }
+        Say 'See the manual uninstall instructions to remove those files.'
+        return 1
+    }
+    Say '[ok] uninstall done'
     return 0
 }
 

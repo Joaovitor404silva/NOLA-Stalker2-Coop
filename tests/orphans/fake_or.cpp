@@ -72,6 +72,7 @@ namespace
     P bo(bool b) { P p; p.k = 'B'; p.b = b; return p; }
     P in(int64_t i) { P p; p.k = 'I'; p.i = i; return p; }
     P vv(const x0::Vec3& v) { P p; p.k = 'V'; p.v = v; return p; }
+    P fl(double d) { P p; p.k = 'F'; p.d = d; return p; }
     P rr(const x0::Rot& r) { P p; p.k = 'R'; p.r = r; return p; }
     Obj* arg_o(const Impl& c, const wchar_t* n)
     {
@@ -176,6 +177,10 @@ namespace
                  c.out[L"ReturnValue"] = ob(k);
                  return true;
              }},
+            {L"Stop", [](Obj& s, Impl&) { fo::tr(F("call %s Stop", s.name.c_str())); return true; }},
+            {L"Montage_GetPosition", [](Obj&, Impl& c) { Obj* m = arg_o(c, L"Montage"); if (!m) return false; c.out[L"ReturnValue"] = fl(m->pos); return true; }},
+            {L"GetPlayLength", [](Obj& s, Impl& c) { if (!(s.len > 0)) return false; c.out[L"ReturnValue"] = fl(s.len); return true; }},
+            {L"GetDefaultBlendOutTime", [](Obj& s, Impl& c) { c.out[L"ReturnValue"] = fl(s.blend); return true; }},
             {L"SetSwitch", [](Obj& s, Impl& c) { fo::tr(F("call AkComp SetSwitch %s", nm(arg_o(c, L"SwitchValue")).c_str())); (void)s; return true; }},
             {L"PostAkEventAndWaitForEnd", [](Obj&, Impl& c) {
                  fo::tr(F("call AkComp PostAkEventAndWaitForEnd %s", nm(arg_o(c, L"AkEvent")).c_str()));
@@ -255,6 +260,7 @@ namespace fo
 }
 
 extern "C" uint64_t s2x_load_asset(const wchar_t*) { return 0; }
+extern "C" bool s2m_lock_host_copy() { return fo::W().hostCopy; }
 
 namespace m01
 {
@@ -541,7 +547,12 @@ namespace x0
     }
     bool data_tsv(std::string_view name, std::vector<TsvRow>& rows, std::string* err)
     {
-        std::ifstream f("D:\\modding\\cpp\\S2CoopPort\\data\\" + std::string(name), std::ios::binary);
+        std::string path = "D:\\modding\\cpp\\S2CoopPort\\data\\" + std::string(name);
+        {
+            std::ifstream probe(path, std::ios::binary);
+            if (!probe) path = "..\\..\\data\\" + std::string(name);
+        }
+        std::ifstream f(path, std::ios::binary);
         if (!f) { if (err) *err = "no data " + std::string(name); return false; }
         std::stringstream ss;
         ss << f.rdbuf();

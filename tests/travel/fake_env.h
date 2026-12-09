@@ -12,6 +12,14 @@
 
 using namespace s2t;
 
+inline std::string repoData(const std::string& name)
+{
+    std::string fixed = "D:\\modding\\cpp\\S2CoopPort\\data\\" + name;
+    std::ifstream probe(fixed, std::ios::binary);
+    if (probe) return fixed;
+    return "..\\..\\data\\" + name;
+}
+
 struct FakeEnv : Env {
     bool host = false;
     double t = 100;
@@ -55,7 +63,7 @@ struct FakeEnv : Env {
     std::map<int, Remote> vremote;
 
     FakeEnv() {
-        std::ifstream f("D:\\modding\\cpp\\S2CoopPort\\data\\flags_s2core.tsv");
+        std::ifstream f(repoData("flags_s2core.tsv"));
         std::string line;
         std::getline(f, line);
         while (std::getline(f, line)) {

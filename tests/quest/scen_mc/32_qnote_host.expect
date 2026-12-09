@@ -1,0 +1,11 @@
+CMD role host
+CMD pawn 1
+CMD t 5
+CMD pos 0 0 0
+CMD peer up 1
+CMD s2q X EQ52_P_AddNote_PuzirPDANote
+LOG NOLA quest: host 1,X,EQ52_P_AddNote_PuzirPDANote
+CMD run 1
+OUT #J:1,X,EQ52_P_AddNote_PuzirPDANote#QD:h,-,0,-,0;
+CMD out
+OUT #J:1,X,EQ52_P_AddNote_PuzirPDANote#QD:h,-,0,-,0;

@@ -543,3 +543,49 @@ EXP void SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess(void*)
     std::lock_guard<std::recursive_mutex> g(mu);
     ctr.relay_init++;
 }
+
+namespace
+{
+    std::atomic<int> ice_calls{0}, ice_key{-1}, ice_val{-99};
+    std::atomic<int> route_ret{0}, route_ist{0}, route_ping{0}, route_calls{0};
+    std::atomic<uint32_t> route_pop{0};
+}
+
+EXP bool SteamAPI_ISteamNetworkingUtils_SetGlobalConfigValueInt32(void*, int key, int32_t v)
+{
+    ice_calls++;
+    ice_key.store(key);
+    ice_val.store(v);
+    return true;
+}
+
+EXP int SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo(void*, const Ident*, void* info, void* quick)
+{
+    route_calls++;
+    int ist = route_ist.load(), ping = route_ping.load();
+    uint32_t pop = route_pop.load();
+    if (info)
+    {
+        std::memcpy(static_cast<uint8_t*>(info) + 172, &pop, 4);
+        std::memcpy(static_cast<uint8_t*>(info) + 176, &ist, 4);
+    }
+    if (quick) std::memcpy(static_cast<uint8_t*>(quick) + 4, &ping, 4);
+    return route_ret.load();
+}
+
+EXP void Fake_Ice(int* calls, int* key, int* val)
+{
+    *calls = ice_calls.load();
+    *key = ice_key.load();
+    *val = ice_val.load();
+}
+
+EXP void Fake_Route(int ret, int info_state, int ping, uint32_t pop)
+{
+    route_ret.store(ret);
+    route_ist.store(info_state);
+    route_ping.store(ping);
+    route_pop.store(pop);
+}
+
+EXP int Fake_RouteCalls() { return route_calls.load(); }

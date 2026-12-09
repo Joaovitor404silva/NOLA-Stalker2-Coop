@@ -281,6 +281,8 @@ namespace x0::in::tut
             for (char& c : o)
                 if (c == '<') c = '(';
                 else if (c == '>') c = ')';
+                else if (c == '\x01') c = '<';
+                else if (c == '\x02') c = '>';
             return o;
         }
 
@@ -401,6 +403,26 @@ namespace x0::in::tut
         bool ok = set_rich(text, clean(body));
         if (ok && text) Call(Ref::of(text), L"ForceLayoutPrepass").run();
         return ok;
+    }
+
+    Ref title()
+    {
+        if (!mine() || S.hiding) return Ref{};
+        UObject* t = prop(S.w.get(), L"TitleTutorText");
+        return t ? Ref::of(t) : Ref{};
+    }
+
+    float opacity()
+    {
+        if (!mine() || S.hiding) return 0.f;
+        return opacity(prop(S.w.get(), L"TutorialOverlay"));
+    }
+
+    Ref text()
+    {
+        if (!mine() || S.hiding) return Ref{};
+        UObject* t = prop(S.w.get(), L"Text");
+        return t ? Ref::of(t) : Ref{};
     }
 
     void release()

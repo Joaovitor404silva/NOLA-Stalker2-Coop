@@ -1,0 +1,40 @@
+role client
+flag anommove 1
+pawn 220000 586038 2183
+obj LB1 BP_LightningBallBigAnomaly_C LightningBallAnomaly,Anomaly anom 219000 586000 2200
+navcomp LB1 1
+remote AM 3;22;219200,586000,2200
+time 1
+tick
+expect_navtick LB1 0
+time 1.2
+frame
+expect_pos LB1 219200 586000 2200
+remote AM -
+time 1.5
+tick
+expect_navtick LB1 0
+expect_none nav tick on
+time 2.3
+tick
+expect_new anommove: host 3 gone (host stopped sending it) -> local ball free, nav tick on ok=true
+expect_navtick LB1 1
+move LB1 219700 586000 2200
+time 2.4
+frame
+expect_none SETLOC
+expect_pos LB1 219700 586000 2200
+remote AM 4;22;219200,586000,2200
+time 2.5
+tick
+expect_navtick LB1 0
+flag anommove 0
+time 2.6
+tick
+expect_new anommove: host 4 gone (anommove off) -> local ball free, nav tick on ok=true
+expect_navtick LB1 1
+move LB1 219900 586000 2200
+time 2.7
+frame
+expect_none SETLOC
+expect_pos LB1 219900 586000 2200

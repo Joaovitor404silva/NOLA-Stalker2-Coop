@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -189,22 +190,28 @@ namespace s2nmc
         }
     }
 
-    template <class MU, class MQ, class UidOf, class OtherRow>
-    inline typename MU::mapped_type local_pick(int32_t uid, const std::string& qg, bool on, const MU& byUid, const MQ& byQg, UidOf uidOf, OtherRow otherRow, bool& viaQg)
+    template <class MU, class MQ, class UidOf, class OtherRow, class Live>
+    inline typename MU::mapped_type local_pick(int32_t uid, const std::string& qg, bool on, const MU& byUid, const MQ& byQg, UidOf uidOf, OtherRow otherRow, bool& viaQg, Live live)
     {
         viaQg = false;
         if (uid)
         {
             auto it = byUid.find(uid);
-            if (it != byUid.end() && it->second) return it->second;
+            if (it != byUid.end() && it->second && live(it->second)) return it->second;
         }
         if (!on || !qg_ok(qg)) return typename MU::mapped_type{};
         auto q = byQg.find(qg);
-        if (q == byQg.end() || !q->second) return typename MU::mapped_type{};
+        if (q == byQg.end() || !q->second || !live(q->second)) return typename MU::mapped_type{};
         int32_t lu = uidOf(q->second);
         if (lu && lu != uid && otherRow(lu)) return typename MU::mapped_type{};
         viaQg = true;
         return q->second;
+    }
+
+    template <class MU, class MQ, class UidOf, class OtherRow>
+    inline typename MU::mapped_type local_pick(int32_t uid, const std::string& qg, bool on, const MU& byUid, const MQ& byQg, UidOf uidOf, OtherRow otherRow, bool& viaQg)
+    {
+        return local_pick(uid, qg, on, byUid, byQg, uidOf, otherRow, viaQg, [](const typename MU::mapped_type&) { return true; });
     }
 
     struct Chunk
@@ -368,7 +375,7 @@ namespace s2nmc
         std::unordered_set<uintptr_t> prev, cur, held;
         double prevAt = -1, aliveT = 10, gap = 2.5, jump2 = 3000.0 * 3000.0;
         int cap = 2, newN = 0, nAlive = 0, nNew = 0, fresh = 0, burst = 4, nAll = 0;
-        bool scanOk = false, all = false;
+        bool scanOk = false, all = false, questOk = false;
         void begin(double now, double moved2)
         {
             scanOk = prevAt >= 0 && now - prevAt <= gap && moved2 <= jump2;
@@ -386,7 +393,7 @@ namespace s2nmc
             if (!inR || held.count(k) || newN >= cap) return false;
             auto it = alive.find(k);
             if (it != alive.end() && now - it->second <= aliveT) { ++nAlive; ++newN; held.insert(k); return true; }
-            if (quest) return false;
+            if (quest && !questOk) return false;
             if (all) { ++newN; ++nAll; held.insert(k); return true; }
             if (!scanOk || prev.count(k) || fresh > burst) return false;
             ++newN; ++nNew;
@@ -516,11 +523,292 @@ namespace s2nmc
 
     inline bool far_out(bool on, double dist, double r) { return on && dist >= 0 && dist > r; }
 
+    // Spawn gate for a host row: a copy beyond the keep radius is lost by the client engine at once, so it is not
+    // spawned (a far live spawn held the single spawn slot 6 s and failed, npcp4 split 2026-11-10).
+    inline bool spawn_far(bool on, bool alive, double dist, double liveR, double deadR) { return far_out(on, dist, far_keep_r(!alive, liveR, deadR)); }
+
+    // A teleport that does not bring the copy inside the snap distance is not repeated every tick: the 2nd try is immediate,
+    // then 2 s, 4 s, 8 s ... up to once a minute, until the copy is inside the distance again (fails back to 0).
+    inline bool cover_near(double r, double err, bool held) { return r <= 0 || err <= (held ? 2.5 * r : r); }
+
+    inline double tele_wait(int fails) { return fails < 2 ? 0.0 : std::min(60.0, std::pow(2.0, (double)std::min(fails, 12) - 1.0)); }
+
+    // #32: should the "may be talked to" byte of a copy's AI state be written back to 1? cur = the byte now (-1 = unreadable).
+    // Only a calm human copy: a mutant has no dialog, and a copy that fights on the host must keep answering as busy.
+    inline bool talk_keep(bool human, bool combat, int cur) { return human && !combat && cur == 0; }
+
+    // natvendsync (1.6.1): is a copy left to its own AI (no kin, no root lock, no host montage on a vendor)? A vendor follows the
+    // host like any copy when the flag is on (live 2026-12-09: the guest's Sidorovich stood coughing while the host's sat at his
+    // desk); other soft copies (how 3, kept NPCs) keep their own AI as before.
+    inline bool soft_copy(int how, bool vend, bool vendSync) { return vend ? !vendSync : how == 3; }
+    // While the local player talks or trades with a following vendor the game owns its body. +1 = let it go now, -1 = take it
+    // back (dialog closed, or the vendor is soft again), 0 = no change.
+    inline int vend_hand(bool follow, bool talking, bool held) { bool want = follow && talking; return want == held ? 0 : (want ? 1 : -1); }
+    // Live 2026-12-09: the guest's GetInteractedActor drops to null for one tick about every 4 s while the player keeps looking at the
+    // vendor; each drop took the body back (host montage restarted, snap to the host pose) and let it go again 70-130 ms later. The
+    // body is only taken back once the player has looked away for kVendGrace s in a row; a following vendor that turns soft or a
+    // dialog that starts is still handled at once.
+    constexpr double kVendGrace = 0.5;
+    // #124: a vendor the guest's own world does not have gets a created copy. Spawned as Nola_NpcCopy it has no NPC prototype,
+    // so the game gives it no NPCComponent: no talk prompt, no dialog, no trade (live 2026-12-09, Icarus TraderNPC). Spawned from
+    // the host row's NPC SID it is a full trader. Two tries, then the old copy, so a SID that never spawns does not leave no copy.
+    constexpr int kVendNpcTries = 2;
+    inline bool vend_spawn_npc(bool on, bool vendRow, bool haveNsid, int tries) { return on && vendRow && haveNsid && tries < kVendNpcTries; }
+    inline int vend_hand_db(bool follow, bool talking, bool held, double lostFor)
+    {
+        if (held && follow && !talking && lostFor < kVendGrace) return 0;
+        return vend_hand(follow, talking, held);
+    }
+    // natvendsync 4: the seat hold only replaces walking (1) and nav walking (2, the guest's Sidorovich copy live 2026-12-09); none,
+    // falling, swimming, flying and the game's custom modes (cover, scripted scenes) are left alone.
+    inline bool seat_hold_from(int mode) { return mode == 1 || mode == 2; }
+    // natvendsync 8: live 2026-12-09 the guest's Sidorovich floated over his chair, hips 73 cm above the host's with the same actor
+    // spot, montage and movement mode. The host's AnimBP StateData had bSitting, bIsInContextualAction and bShouldDisableLegIK set
+    // (the AI's sit action); the copy had all three clear, so its leg IK planted the feet and lifted the hips. Writing the three on the
+    // copy put the hips at the host's height (-3051.5 on both) and they stayed. The host marks a vendor row whose AnimBP sits in a
+    // contextual action (kSeat); the guest writes the three flags on its copy while it follows the host, and clears them when the
+    // row loses kSeat (the host's vendor stood up).
+    constexpr uint32_t kSeat = 1u << 14;
+    // AnimHumanStateData (AnimInstanceHuman +StateData): offsets read live 2026-12-09 from the reflected struct
+    constexpr int kSdCtx = 0x08, kSdNoLegIk = 0x0a, kSdSit = 0x15;
+    inline bool host_seated(bool sitting, bool contextual) { return sitting && contextual; }
+    // What the guest does with a vendor copy's three sit flags: 1 = write them set, -1 = clear them, 0 = leave alone.
+    // isSet = the copy's flags are set now; ours = the mod set them (only those are cleared: a sit the game itself set is the game's).
+    // Left alone while the local player talks / trades (the game owns the body then). Set again if the game cleared them.
+    // Live 17:29 the host's own Sidorovich drops bSitting for ~2.3 s a few times a minute (contextual action and leg IK stay set);
+    // clearing the copy then let its leg IK lift him and snap back. offFor = seconds since the row last carried kSeat: a following
+    // copy is only cleared after kSeatOff s without it (a real stand-up), a soft copy or bit 8 off at once.
+    constexpr double kSeatOff = 5.0;
+    // A seated vendor (kSeat now, or within kSeatOff through a bSitting dip) is never let go to the guest's AI: live 17:39:55 the
+    // released Sidorovich was moved from his chair onto the desk during the dialog.
+    inline bool vend_seated(bool seatBit, bool rowSeat, double sinceSeat) { return seatBit && (rowSeat || sinceSeat < kSeatOff); }
+    inline int seat_write(bool rowSeat, bool seatBit, bool follow, bool talking, bool isSet, bool ours, double offFor = 1e9)
+    {
+        if (talking) return 0;
+        if (rowSeat && seatBit && follow) return isSet ? 0 : 1;
+        if (seatBit && follow && offFor < kSeatOff) return 0;
+        return ours && isSet ? -1 : 0;
+    }
+    // natdmg host capture: which hits on a joiner's puppet are forwarded. Dropped: no attacker (id >= 0x8000000), the host player
+    // itself, bleeding (type 10 / source 19), or no recent send to that view (idle > 500 ms). There is no friend/foe check: a hit by
+    // a friendly NPC is forwarded like any other, as the game applied it to the puppet (the same hit would land on the host's own player).
+    enum DdDrop { kDdKeep = 0, kDdNoAtk, kDdHost, kDdBleed, kDdIdle };
+    inline DdDrop dd_keep(uint32_t atk, uint32_t hostPl, int ty, int src, uint64_t idleMs)
+    {
+        if (atk >= 0x8000000u) return kDdNoAtk;
+        if (atk == hostPl) return kDdHost;
+        if (ty == 10 || src == 19) return kDdBleed;
+        if (idleMs > 500) return kDdIdle;
+        return kDdKeep;
+    }
+    // natpidchk: prototype ids of a host row and a local body (0 = unknown). Other = both known and different (not the same NPC);
+    // same = both known and equal (a checked pair).
+    inline bool pid_other(int host, int local) { return host > 0 && local > 0 && host != local; }
+    inline bool pid_same(int host, int local) { return host > 0 && host == local; }
+    // natpidchk: NPC identity. The SID string (Sidorovic, kit_0) decides when both sides read it; the prototype id only when a SID is
+    // missing. Known = something to compare; other = two different NPCs; same = the same NPC.
+    inline bool id_known(const std::string& hs, const std::string& ls, int hp, int lp) { return (!hs.empty() && !ls.empty()) || (hp > 0 && lp > 0); }
+    inline bool id_other(const std::string& hs, const std::string& ls, int hp, int lp)
+    {
+        if (!hs.empty() && !ls.empty()) return hs != ls;
+        return pid_other(hp, lp);
+    }
+    inline bool id_same(const std::string& hs, const std::string& ls, int hp, int lp)
+    {
+        if (!hs.empty() && !ls.empty()) return hs == ls;
+        return pid_same(hp, lp) && lp > 0;
+    }
+    // a local body's quest guid keeps it off the same-NPC search only when another host row sends that guid (live 13:49: Sidorovich 861
+    // carried the guid of host row 863 itself and was skipped)
+    inline bool qg_other_row(bool sent, int32_t owner, int32_t uid) { return sent && owner != uid; }
+    // the row's N field: the host NPC SID, after the 21 fixed fields and the optional quest guid
+    inline std::string nsid_field(const std::string& rec)
+    {
+        size_t p = 0;
+        for (int i = 0; i < 21; ++i)
+        {
+            p = rec.find(',', p);
+            if (p == std::string::npos) return std::string();
+            ++p;
+        }
+        while (p < rec.size())
+        {
+            size_t e = rec.find(',', p);
+            std::string f = rec.substr(p, e == std::string::npos ? std::string::npos : e - p);
+            if (f.size() > 1 && f[0] == 'N')
+            {
+                bool ok = true;
+                for (size_t k = 1; k < f.size() && ok; ++k) ok = std::isalnum(static_cast<unsigned char>(f[k])) || f[k] == '_';
+                if (ok) return f.substr(1);
+            }
+            if (e == std::string::npos) break;
+            p = e + 1;
+        }
+        return std::string();
+    }
+
+    enum class RowNpc { same, other, twice };
+    inline RowNpc row_npc(bool on, bool hadRow, bool sameSnap, bool oldMut, const std::string& oldSid, bool newMut, const std::string& newSid)
+    {
+        if (!on || !hadRow || (oldMut == newMut && oldSid == newSid)) return RowNpc::same;
+        return sameSnap ? RowNpc::twice : RowNpc::other;
+    }
+    // i94: one host uid can name several host actors over time (quest spawners and respawning waves give the uid of a dead NPC
+    // to the next one, same class). The actor name number tells them apart. keep = this row belongs to the uid entry; route = this
+    // row goes to the entry of its actor name (key nm_key); split = the uid entry holds another actor that is dead or this row is
+    // dead: that entry moves to its own actor-name key (its corpse stays) and the uid starts a new entry for this row.
+    enum class UidRow { keep, route, split };
+    inline bool nm_real(const std::string& nm) { return !nm.empty() && nm != "0"; }
+    inline UidRow uid_row(bool on, const std::string& oldNm, const std::string& newNm, bool sameSnap, bool oldDead, bool newDead, bool nmHasEntry)
+    {
+        if (!on || !nm_real(newNm)) return UidRow::keep;
+        if (nmHasEntry) return UidRow::route;
+        if (!nm_real(oldNm) || oldNm == newNm) return UidRow::keep;
+        if (sameSnap) return UidRow::route;
+        return (oldDead || newDead) ? UidRow::split : UidRow::keep;
+    }
+    // Host side of i94: rows that share one uid in a snapshot. The alive one keeps the uid (then the smallest actor name number,
+    // so the pick is stable from snapshot to snapshot); every other row is sent with uid 0 and the client keys it by its actor name.
+    struct UidRowIn { int32_t uid = 0; int64_t nm = 0; bool alive = false; bool ok = false; };
+    inline std::vector<size_t> uid_dups(const std::vector<UidRowIn>& v)
+    {
+        std::vector<size_t> out;
+        std::unordered_map<int32_t, size_t> best;
+        for (size_t i = 0; i < v.size(); ++i)
+        {
+            if (!v[i].ok || !v[i].uid) continue;
+            auto b = best.find(v[i].uid);
+            if (b == best.end()) { best.emplace(v[i].uid, i); continue; }
+            const UidRowIn& o = v[b->second];
+            bool win = (v[i].alive != o.alive) ? v[i].alive : v[i].nm < o.nm;
+            if (win) { out.push_back(b->second); b->second = i; }
+            else out.push_back(i);
+        }
+        std::sort(out.begin(), out.end());
+        return out;
+    }
+    inline std::string rec_uid0(const std::string& rec)
+    {
+        size_t c = rec.find(',');
+        return c == std::string::npos ? rec : "0" + rec.substr(c);
+    }
+    // Same key as the client's ent_key(0, nm): a row without a uid is keyed by minus its actor name number.
+    inline int32_t nm_key(const std::string& nm)
+    {
+        int32_t v = 0;
+        for (char ch : nm) v = v * 10 + (ch - '0');
+        return -std::max(1, v);
+    }
+    inline bool cls_other(bool on, int rowCls, int bodyCls) { return on && rowCls >= 0 && bodyCls != rowCls; }
+    inline int32_t pick_uid(bool on, int32_t uid, bool hasLocal, int rowCls, int localCls) { return hasLocal && cls_other(on, rowCls, localCls) ? 0 : uid; }
+
+    template <class MU, class MQ, class UidOf, class OtherRow, class ClsOf, class Live>
+    inline typename MU::mapped_type local_find(bool clsBind, int32_t uid, int rowCls, const std::string& qg, bool qgOn, const MU& byUid, const MQ& byQg, UidOf uidOf, OtherRow otherRow, ClsOf clsOf, Live live, bool& viaQg, typename MU::mapped_type& lb)
+    {
+        auto bu = uid ? byUid.find(uid) : byUid.end();
+        lb = bu != byUid.end() && bu->second && live(bu->second) ? bu->second : typename MU::mapped_type{};
+        int32_t u = pick_uid(clsBind, uid, lb != typename MU::mapped_type{}, rowCls, lb ? clsOf(lb) : -1);
+        return local_pick(u, qg, qgOn, byUid, byQg, uidOf, otherRow, viaQg, live);
+    }
+
+    // Playout delay of the kinematic copies. stale = age of the newest sample at the moment the next snapshot lands (s):
+    // a render time older than that never runs out of samples. Each 2 s window takes its 3rd largest value (about p90 at 10 Hz,
+    // so a rare lost snapshot is left to extrapolation) + 20 ms, and the delay moves half way up or a quarter way down.
+    // q > 0 (natplq): the window takes the q quantile of all its values instead of the 3rd largest. At 60 Hz a 2 s window
+    // holds ~120 values, so the 3rd largest is ~p97.5, close to a peak hold: one hitch set the delay for the next 2 s.
+    struct Playout { double d = 0, top[3] = {0, 0, 0}, winAt = -1; int n = 0; double t = -1, at = -1; std::vector<double> win; };
+    inline double playout_step(Playout& p, double stale, double now, double lo, double hi, double q = 0)
+    {
+        p.d = std::clamp(p.d, lo, hi);
+        if (p.winAt < 0) p.winAt = now;
+        double s = std::clamp(stale, 0.0, 2 * hi);
+        for (int i = 0; i < 3; ++i)
+            if (s > p.top[i]) { for (int j = 2; j > i; --j) p.top[j] = p.top[j - 1]; p.top[i] = s; break; }
+        if (q > 0) p.win.push_back(s);
+        if (++p.n >= 8 && now - p.winAt >= 2.0)
+        {
+            double base = p.top[2];
+            if (q > 0 && !p.win.empty())
+            {
+                size_t k = (size_t)std::min<double>((double)p.win.size() - 1, std::floor(std::clamp(q, 0.0, 1.0) * (double)(p.win.size() - 1) + 0.5));
+                std::nth_element(p.win.begin(), p.win.begin() + (std::ptrdiff_t)k, p.win.end());
+                base = p.win[k];
+            }
+            p.win.clear();
+            double tgt = std::clamp(base + 0.02, lo, hi);
+            p.d += (tgt - p.d) * (tgt > p.d ? 0.5 : 0.25);
+            if (p.d - lo < 0.001) p.d = lo;
+            p.top[0] = p.top[1] = p.top[2] = 0; p.n = 0; p.winAt = now;
+        }
+        return p.d;
+    }
+    // One snapshot whose samples carry the time `recv` landed at `now`. A silence over 5 s or a sample time that jumps back
+    // more than 0.5 s is a new session, a load or a clock rebase: start over. A small step back only re-anchors.
+    inline double playout_feed(Playout& p, double recv, double now, double lo, double hi, double q = 0)
+    {
+        if (p.at >= 0 && (now - p.at > 5.0 || recv < p.t - 0.5)) p = Playout{};
+        if (p.t >= 0 && recv > p.t + 0.001) playout_step(p, now - p.t, now, lo, hi, q);
+        if (p.t < 0 || recv > p.t + 0.001 || recv < p.t - 0.001) { p.t = recv; p.at = now; }
+        return std::clamp(p.d, lo, hi);
+    }
+    // The delay the copies really use glides to the target at `rate` seconds per second, so the render time
+    // (now - delay) only runs a little slower or faster and never steps back.
+    inline double playout_slew(double cur, double target, double dt, double rate = 0.1)
+    {
+        if (cur <= 0) return target;
+        return cur + std::clamp(target - cur, -rate * dt, rate * dt);
+    }
+
+    struct StampClock { double win = 1e9, min = 1e9, at = 0, last = -1e9; };
+    inline double stamp_base(const StampClock& c) { return std::min(c.min, c.win); }
+    inline double stamp_age(StampClock& c, bool rel, double raw, double now, bool& same)
+    {
+        if (rel && now - c.last >= 2.0) { c.win = 1e9; c.min = 1e9; c.at = now; }
+        c.last = now;
+        c.win = std::min(c.win, raw);
+        if (now - c.at >= (rel ? 2.0 : 10.0)) { c.min = c.win; c.win = 1e9; c.at = now; }
+        same = !rel && raw > -0.05 && raw < 3.0;
+        if (same) return std::max(0.0, raw);
+        return std::clamp(raw - stamp_base(c) + 0.03, 0.0, 3.0);
+    }
+    inline double row_idle(bool rel, double now, double recv, double arrived) { return now - (rel ? arrived : recv); }
+    inline bool stamp_step(bool rel, double base, double logged) { return rel && base < 1e8 && (logged > 1e8 || std::fabs(base - logged) > 0.5); }
+
     inline bool pick_garbage(bool garbage, bool unreachable) { return garbage || unreachable; }
+
+    inline constexpr double kCorpseSettle = 3.0;
+
+    struct CorpseRestore
+    {
+        bool pending = false;
+        double deadAt = -1;
+
+        bool settled(bool locallyDead, double now)
+        {
+            if (!pending) return true;
+            if (!locallyDead) { deadAt = -1; return false; }
+            if (deadAt < 0) deadAt = now;
+            return now - deadAt >= kCorpseSettle;
+        }
+    };
 
     inline bool dead_corpse_ok(bool on, float distCm, float halfHeightCm) { return !on || distCm <= 4.f * halfHeightCm; }
 
     inline bool released_dead_visible(int how, bool dead) { return !dead; }
+
+    struct DeadMutantAudio
+    {
+        double deadSince = -1;
+        bool stopped = false;
+
+        bool due(bool localDead, double now)
+        {
+            if (stopped) return false;
+            if (!localDead) { deadSince = -1; return false; }
+            if (deadSince < 0) deadSince = now;
+            return now - deadSince >= 3.0;
+        }
+    };
 
     inline Pt dead_row_pos(bool dead, const Pt& actor, const Pt& pelvis, bool pelvisOk) { return (dead && pelvisOk) ? pelvis : actor; }
 

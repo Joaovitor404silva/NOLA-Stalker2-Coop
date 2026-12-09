@@ -1,0 +1,6 @@
+CALL ff_bodies on v0:p1:tgt1 v0:p1:pup1
+LOG NOLA ff: corpos sob fogo amigo: PLAYER 1 (view 0: alvo boneco)
+CALL nd_flinch v0 dmg=30.00 bone=head from=400,250
+CALL nd_flinch v1 dmg=8.00 bone=hand_l from=none
+CALL ff_bodies on v0:p0:tgt1 v0:p0:pup1
+LOG NOLA ff: corpos sob fogo amigo: HOST (view 0: alvo boneco)

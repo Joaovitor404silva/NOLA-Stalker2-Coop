@@ -4,6 +4,7 @@
 #include <Windows.h>
 #include "s2x_int.h"
 #include "s2x_hot.h"
+#include "s2x_slog.h"
 
 #include <DynamicOutput/DynamicOutput.hpp>
 #include <LuaMadeSimple/LuaMadeSimple.hpp>
@@ -26,6 +27,9 @@ namespace x0::in
             if (g_sinkOn) return;
             g_sinkOn = true;
             log_sink().out = [](const std::string& line) { Output::send<LogLevel::Default>(STR("{}\n"), u2w(line)); };
+            slog::set_dir(bridge_dir(), role());
+            log_sink().tee = [](const std::string& line) { slog::line(line); };
+            log_sink().secret = [](std::string_view name) { slog::add_name(name); };
         }
 
         int lua_port(const LuaMadeSimple::Lua& lua)

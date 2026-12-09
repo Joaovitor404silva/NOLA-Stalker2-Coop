@@ -5,6 +5,7 @@
 #include <Windows.h>
 
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -28,6 +29,29 @@ auto check(bool c, const std::string& what) -> void
     ++g_n;
     if (c) ++g_ok;
     std::printf("%s %s\n", c ? "ok  " : "FAIL", what.c_str());
+}
+auto needs_at(const std::string& b, const Parsed& P) -> size_t
+{
+    size_t p = P.unit.atU148 + 32;
+    uint16_t n = 0;
+    std::memcpy(&n, &b[p], 2);
+    return p + 2 + 4 * (size_t)n + 4;
+}
+auto getf(const std::string& b, size_t p) -> float
+{
+    float v = 0;
+    std::memcpy(&v, &b[p], 4);
+    return v;
+}
+auto putf(std::string& b, size_t p, float v) -> void
+{
+    std::memcpy(&b[p], &v, 4);
+}
+auto fs3(float a, float b, float c) -> std::string
+{
+    char t[96];
+    std::snprintf(t, sizeof t, "radiation %.2f, field %.2f, hunger %.2f", a, b, c);
+    return t;
 }
 
 using CompFn = intptr_t(__stdcall*)(int, const void*, intptr_t, void*, int, const void*, const void*, const void*, void*, intptr_t);
@@ -126,6 +150,46 @@ auto main(int argc, char** argv) -> int
         {
             check(false, nm + " spliced save parse: " + x.what());
         }
+    }
+    try
+    {
+        std::string hf = rd(dir / argv[4]), hr, rc2 = rc, hf2, cf2, err;
+        bool ok = s2m_wsplice::decode(hf, c, hr, e);
+        size_t hn = needs_at(hr, parse(hr)), dn = needs_at(rc2, parse(rc2));
+        putf(hr, hn + 4, 77.f);
+        putf(rc2, dn + 4, 3.f);
+        float hh = getf(hr, hn + 20);
+        ok = ok && s2m_wsplice::encode(hr, c, hf2, e) && s2m_wsplice::encode(rc2, c, cf2, e);
+        check(ok, "need data: host save with radiation 77 and client save with radiation 3 encoded " + e);
+        s2m_wsplice::Out o1, o2;
+        std::string orw, raw;
+        ok = s2m_wsplice::run(cf2, hf2, c, Opt{}, o1, err) && s2m_wsplice::decode(o1.file, c, orw, e);
+        check(ok && getf(orw, needs_at(orw, parse(orw)) + 4) == 3.f,
+              "pair splice (.sav in, .sav out): the loaded radiation is the client's 3, not the host's 77: " + (ok ? std::to_string(getf(orw, needs_at(orw, parse(orw)) + 4)) : err + e));
+        ok = s2m_wsplice::run_raw(rc2, hf2, c, Opt{}, true, o2, raw, err);
+        check(ok && getf(raw, needs_at(raw, parse(raw)) + 4) == 3.f,
+              "fresh join (host save's player): the loaded radiation is the client's 3, not the host's 77: " + (ok ? std::to_string(getf(raw, needs_at(raw, parse(raw)) + 4)) : err));
+#ifndef HL_BASE_API
+        check(ok && getf(raw, needs_at(raw, parse(raw)) + 20) == hh && !o2.dose.empty(), "fresh join: hunger stays the host player's; log text: " + o2.dose);
+        Opt off;
+        off.needs = false;
+        s2m_wsplice::Out o3, o4;
+        std::string raw3, orw4;
+        ok = s2m_wsplice::run_raw(rc2, hf2, c, off, true, o3, raw3, err);
+        check(ok && getf(raw3, needs_at(raw3, parse(raw3)) + 4) == 77.f && o3.dose.empty(), "wsneeds=0 fresh join: radiation stays the host's 77 (old behaviour) " + err);
+        ok = s2m_wsplice::run(cf2, hf2, c, off, o4, err) && s2m_wsplice::decode(o4.file, c, orw4, e);
+        check(ok && getf(orw4, needs_at(orw4, parse(orw4)) + 4) == 77.f, "wsneeds=0 pair splice: radiation stays the host's 77 (old behaviour) " + err);
+        std::string cl, how, clr;
+        ok = s2m_wsplice::clone(cf2, hf2, c, cl, how, err) && s2m_wsplice::decode(cl, c, clr, e);
+        check(ok && clr.size() == hr.size() && getf(clr, needs_at(clr, parse(clr)) + 4) == 3.f && getf(clr, needs_at(clr, parse(clr)) + 20) == hh,
+              "sxjoin install clone (.sav in, .sav out): the host save with the client's radiation, same size: " + (ok ? how : err + e));
+        ok = s2m_wsplice::clone(std::string("junk"), hf2, c, cl, how, err) && s2m_wsplice::decode(cl, c, clr, e);
+        check(ok && getf(clr, needs_at(clr, parse(clr)) + 4) == 0.f, "sxjoin install clone, own save unreadable: radiation 0: " + (ok ? how : err + e));
+#endif
+    }
+    catch (const std::exception& x)
+    {
+        check(false, std::string("need splice: ") + x.what());
     }
     std::printf("%s %d/%d\n", g_ok == g_n ? "PASS" : "FAIL", g_ok, g_n);
     return g_ok == g_n ? 0 : 1;

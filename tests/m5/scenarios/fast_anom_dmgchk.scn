@@ -1,0 +1,84 @@
+role client
+flag anomsync 1
+flag anomr 6000
+flag anomcd 3
+flag anomdmgchk 1
+pawn 2000 2000 0
+obj AN1 BP_CarouselAnomaly_C Anomaly anom 0 0 0
+obj AN2 BP_RazorAnomaly_C Anomaly anom 3000 0 0
+obj AN3 BP_FlycatcherAnomaly_C Anomaly anom -2000 0 0
+obj AN4 BP_ChemicalAnomaly_C Anomaly anom -4000 3000 0
+hits 31 0 0
+hits 30 0 0
+hits 25 0 0
+pgate 2 0
+time 1
+tick
+pawn 100 0 0
+time 2
+tick
+expect_new NOLA ANOM: entrei em 1;BP_CarouselAnomaly_C;0,0,0
+time 6
+tick
+expect_none NOLA ANOM NO DAMAGE
+expect_none NOLA ANOM dmg
+time 10.6
+tick
+expect_new NOLA ANOM NO DAMAGE: BP_CarouselAnomaly_C;0,0,0 hits=0 dmg=0.0 in 8.6 s (inside 8.6 s, sources 31, kind 1, speed>=0, top speed 
+expect_new mirrored never, flags260=0x2 flags13c=0x0 god=false)
+pawn 3000 0 0
+time 12
+tick
+expect_new NOLA ANOM: entrei em 2;BP_RazorAnomaly_C;3000,0,0
+hits 30 15 6.2
+time 13.1
+tick
+expect_new NOLA ANOM dmg: BP_RazorAnomaly_C;3000,0,0 hits=15 dmg=6.2 in 1.1 s (inside 1.1 s, sources 30, kind 2, speed>=191, top speed 
+expect_new mirrored never, flags260=0x2 flags13c=0x0 god=false)
+pawn -2000 0 0
+time 20
+tick
+expect_new NOLA ANOM: entrei em 3;BP_FlycatcherAnomaly_C;-2000,0,0
+time 22
+tick
+expect_none NOLA ANOM NO DAMAGE
+time 30
+remote AN 9;BP_CarouselAnomaly_C;0,0,0
+tick
+expect_new ForceActivateOnce
+pgate 6 0
+pawn 100 0 0
+time 33
+tick
+expect_new NOLA ANOM: entrei em 4;BP_CarouselAnomaly_C;0,0,0
+hits 31 1 105
+time 41.6
+tick
+expect_new NOLA ANOM dmg: BP_CarouselAnomaly_C;0,0,0 hits=1 dmg=105.0 in 8.6 s (inside 8.6 s, sources 31, kind 1, speed>=0, top speed 
+expect_new mirrored 3.0 s before, flags260=0x6 flags13c=0x0 god=true)
+pawn -4000 3000 0
+time 50
+tick
+expect_new NOLA ANOM: entrei em 5;BP_ChemicalAnomaly_C;-4000,3000,0
+time 50.5
+tick
+time 51.2
+tick
+expect_new NOLA ANOM no dmg (stock, under the speed threshold): BP_ChemicalAnomaly_C;-4000,3000,0 hits=0
+expect_new speed>=5, top speed 0,
+pawn -2000 3000 0
+time 60
+tick
+pawn -4000 3000 0
+time 61
+tick
+expect_new NOLA ANOM: entrei em 6;BP_ChemicalAnomaly_C;-4000,3000,0
+pawn -3980 3000 0
+time 61.5
+tick
+time 61.8
+tick
+time 62
+tick
+expect_new NOLA ANOM NO DAMAGE: BP_ChemicalAnomaly_C;-4000,3000,0 hits=0
+expect_new speed>=5, top speed 40,

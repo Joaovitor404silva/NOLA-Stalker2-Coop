@@ -70,7 +70,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default=os.path.dirname(HERE)); ap.add_argument("--out", default=None)
     ap.add_argument("--kit", default=default_gamedata()); ap.add_argument("--repak", default="D:/modding/tools/repak/repak.exe")
-    ap.add_argument("--repo", default="C:/Program Files (x86)/Steam/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl/ModWork/s2coop")
+    ap.add_argument("--repo", default="D:/SteamLibrary/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl/ModWork/s2coop")
     ap.add_argument("--reindex", action="store_true"); ap.add_argument("--verify-against", default=None)
     ap.add_argument("--accept-new-content", action="store_true", help="build the b41 host pak even when its cfg differs from the one probed in P1")
     a = ap.parse_args()

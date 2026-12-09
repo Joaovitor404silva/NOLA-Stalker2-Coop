@@ -51,11 +51,36 @@ namespace s2r
             return *g_net;
         }
 
-        const char* const kKeys[] = {"cpp_net", "netpeer", "netlisten", "netpeerport", "netdx", "netloss", "netrecord", "netfiles", "netloop", "maxclients", "netlocal", "joinmenu"};
+        const char* const kKeys[] = {"cpp_net", "netpeer", "netlisten", "netpeerport", "netdx", "netloss", "netdelay", "netjitter", "netfrag", "netver", "netrecord", "netfiles", "netloop", "maxclients", "netlocal", "joinmenu"};
 
         void say(const std::string& s)
         {
             x0::post([s] { x0::log(s); });
+        }
+
+        std::string dll_build_id()
+        {
+            HMODULE m = nullptr;
+            if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(&dll_build_id), &m)) return "";
+            wchar_t path[MAX_PATH * 2] = {0};
+            DWORD n = GetModuleFileNameW(m, path, (DWORD)(sizeof path / sizeof path[0]));
+            if (!n || n >= sizeof path / sizeof path[0]) return "";
+            HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+            if (f == INVALID_HANDLE_VALUE) return "";
+            uint64_t h = 1469598103934665603ULL;
+            std::vector<uint8_t> buf(1 << 16);
+            DWORD got = 0;
+            bool any = false;
+            while (ReadFile(f, buf.data(), (DWORD)buf.size(), &got, nullptr) && got > 0)
+            {
+                any = true;
+                for (DWORD i = 0; i < got; ++i) { h ^= buf[i]; h *= 1099511628211ULL; }
+            }
+            CloseHandle(f);
+            if (!any) return "";
+            char b[24];
+            std::snprintf(b, sizeof b, "%016llx", (unsigned long long)h);
+            return b;
         }
 
         using PreExitFn = void (*)(void*);
@@ -119,6 +144,7 @@ namespace s2r
         c.listen = (int)(l > 0 ? l : (host ? 7779 : 7778));
         c.peer_port = (int)(p > 0 ? p : (host ? 7778 : 7779));
         auto ps = nola::peers(x0::fs("netpeer", "127.0.0.1"));
+        for (auto& pn : ps) x0::log_secret(pn);  // the player may have typed a host name (home DDNS) or an IPv6 address
         c.peer_host = ps.empty() ? std::string() : ps[g_pidx % ps.size()];
         if (g_mode == 2 && !g_speer.empty() && g_sport > 0)
         {
@@ -126,14 +152,21 @@ namespace s2r
             c.peer_port = g_sport;
         }
         c.disc_name = host_name();
+        x0::log_secret(c.disc_name);
         c.dir = x0::bridge_dir();
         c.dx = x0::fd("netdx", 0);
         c.loss = x0::fd("netloss", 0);
+        c.frag = x0::fi("netfrag", 1) == 1;
+        c.ver = x0::fi("netver", 1) == 1 ? x0_build_id() : std::string();
 #ifndef S2X_RELEASE
+        c.delay_ms = x0::fd("netdelay", 0);
+        c.jitter_ms = x0::fd("netjitter", 0);
         if (x0::fi("netrecord", 0) == 1) c.record = x0::bridge_file(L"relay_record.txt");
 #endif
         int64_t lp = x0::fi("netloop", 20);
         c.loop_ms = (int)(lp >= 1 && lp <= 1000 ? lp : 20);
+        c.rx_wake = x0::fi("netrxwake", 1) == 1;
+        c.ring = x0::fi("netring", 1) == 1;
         c.files = x0::fi("netfiles", 1) == 1;
         int64_t mc = x0::fi("maxclients", 4);
         c.maxclients = (int)(mc < 1 ? 1 : mc > proto::MAXV ? proto::MAXV : mc);
@@ -147,6 +180,12 @@ namespace s2r
                 c.peer_host = sh;
                 c.peer_port = sp;
             }
+        }
+        if (c.delay_ms > 0 || c.loss > 0)
+        {
+            char b[160];
+            std::snprintf(b, sizeof b, "NOLA netsim: %s recebe com atraso %.0f ms + jitter ate %.0f ms, perda %.3f (so teste)", c.role.c_str(), c.delay_ms, c.jitter_ms, c.loss);
+            say(b);
         }
         c.slot_silent = x0::fd("peersilent", 5);
         c.slot_left = x0::fd("peerleft", 60);
@@ -246,10 +285,34 @@ namespace s2r
         return g_net->take_in(view, text, g_vseq[view]);
     }
 
+    bool x0_ring(int view, uint64_t& seen, std::vector<std::pair<std::string, double>>& out)
+    {
+        std::lock_guard<std::mutex> g(g_mu);
+        if (!g_net || !g_net->running()) return false;
+        return g_net->take_ring(view, seen, out);
+    }
+
+    double x0_clock() { return clock_s(); }
+
     bool x0_take_bye_view(int view, uint64_t& seen, std::string& sid)
     {
         std::lock_guard<std::mutex> g(g_mu);
         return g_net && g_net->take_bye(view, seen, sid);
+    }
+
+    std::string x0_build_id()
+    {
+        static std::once_flag once;
+        static std::string id;
+        std::call_once(once, [] { id = dll_build_id(); });
+        return id;
+    }
+
+    std::string x0_ver_bad()
+    {
+        std::lock_guard<std::mutex> g(g_mu);
+        if (!g_net || !g_net->running()) return "";
+        return g_net->ver_bad();
     }
 
     bool x0_roster(Roster& r)

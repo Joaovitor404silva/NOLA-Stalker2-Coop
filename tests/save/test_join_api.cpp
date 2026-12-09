@@ -16,6 +16,7 @@ extern "C" void s2n_join_api_test_dir(const std::wstring* d);
 extern "C" void s2n_join_api_test_boot(long long ms);
 extern "C" void s2n_save_api_set_folder(const std::wstring* f);
 extern "C" bool s2n_save_api_folder(std::wstring* out);
+extern "C" bool s2n_save_api_seed(const std::wstring* normal, const std::wstring* coop, std::string* note);
 
 namespace fs = std::filesystem;
 static int fails = 0;
@@ -156,6 +157,44 @@ int main(int argc, char** argv)
     std::wstring nb = (H / "B_new").wstring() + L"\\";
     put(H / "B_new/sx_req.txt", "SX8\n");
     check(s2n_join_api_host(&nb, 3, 53.0, &out) && fs::exists(H / "B_new/sx_req.txt") && out != "sem pedido", "request newer than the game start: kept and handled");
+
+    {
+        fs::path L = root / "seed";
+        fs::path Sv = L / "Stalker2/Saved";
+        SetEnvironmentVariableW(L"LOCALAPPDATA", L.wstring().c_str());
+        std::wstring nf = L"SaveGames", cf = L"SaveGamesNOLA";
+        std::string note;
+        check(s2n_save_api_seed(&nf, &cf, &note) && note == "STEAM=normal vazio; NULL=normal vazio", "seed with no saves anywhere: nothing copied, no marker");
+        check(!fs::exists(Sv / "STEAM/SaveGamesNOLA"), "seed with no saves: co-op folder not created");
+        put(Sv / "STEAM/SaveGames/CampaignsSave.sav", "idx-old");
+        put(Sv / ("STEAM/SaveGames/Data/" + G1 + ".sav"), hostSave);
+        put(Sv / "STEAM/SaveGames/TempCampaigns/t.sav", "tmp");
+        put(Sv / "STEAM/SaveGames/Thumbnails/a.png", "png");
+        check(s2n_save_api_seed(&nf, &cf, &note) && note.rfind("STEAM=copiados 4 em ", 0) == 0 && note.find(" ms; NULL=normal vazio") != std::string::npos, "seed: old saves in SaveGames copied into the empty co-op store");
+        std::printf("     seed note: %s\n", note.c_str());
+        check(get(Sv / "STEAM/SaveGamesNOLA/CampaignsSave.sav") == "idx-old" && get(Sv / ("STEAM/SaveGamesNOLA/Data/" + G1 + ".sav")) == hostSave && get(Sv / "STEAM/SaveGamesNOLA/Thumbnails/a.png") == "png" &&
+                  get(Sv / "STEAM/SaveGamesNOLA/TempCampaigns/t.sav") == "tmp", "seed: copies are byte-identical, subfolders kept");
+        check(fs::exists(Sv / "STEAM/SaveGamesNOLA/nola_seeded.txt") && !fs::exists(Sv / "STEAM/SaveGamesNOLA/nola_seeding.txt"), "seed: marker written, in-progress file removed");
+        check(get(Sv / "STEAM/SaveGames/CampaignsSave.sav") == "idx-old" && fs::exists(Sv / ("STEAM/SaveGames/Data/" + G1 + ".sav")), "seed: the normal store is untouched");
+        put(Sv / "STEAM/SaveGamesNOLA/CampaignsSave.sav", "idx-coop");
+        put(Sv / "STEAM/SaveGames/Data/new.sav", "n");
+        check(s2n_save_api_seed(&nf, &cf, &note) && note == "STEAM=marcado; NULL=normal vazio" && !fs::exists(Sv / "STEAM/SaveGamesNOLA/Data/new.sav") &&
+                  get(Sv / "STEAM/SaveGamesNOLA/CampaignsSave.sav") == "idx-coop", "seed runs once: marked store is not copied into again, co-op files not overwritten");
+        put(Sv / "NULL/SaveGames/CampaignsSave.sav", "idx-n");
+        put(Sv / "NULL/SaveGamesNOLA/CampaignsSave.sav", "idx-nc");
+        check(s2n_save_api_seed(&nf, &cf, &note) && note == "STEAM=marcado; NULL=co-op ja tinha saves" && get(Sv / "NULL/SaveGamesNOLA/CampaignsSave.sav") == "idx-nc" &&
+                  fs::exists(Sv / "NULL/SaveGamesNOLA/nola_seeded.txt"), "co-op store that already has saves (v1.3.1+ player): nothing copied, only marked");
+        fs::remove_all(Sv / "STEAM/SaveGamesNOLA");
+        put(Sv / "STEAM/SaveGamesNOLA/nola_seeding.txt", "");
+        put(Sv / "STEAM/SaveGamesNOLA/CampaignsSave.sav", "idx-old");
+        put(Sv / ("STEAM/SaveGamesNOLA/Data/" + G1 + ".sav.part"), "half");
+        check(s2n_save_api_seed(&nf, &cf, &note) && note.rfind("STEAM=copiados 4 em ", 0) == 0 && get(Sv / "STEAM/SaveGamesNOLA/Data/new.sav") == "n" &&
+                  get(Sv / ("STEAM/SaveGamesNOLA/Data/" + G1 + ".sav")) == hostSave && !fs::exists(Sv / ("STEAM/SaveGamesNOLA/Data/" + G1 + ".sav.part")) &&
+                  fs::exists(Sv / "STEAM/SaveGamesNOLA/nola_seeded.txt") && !fs::exists(Sv / "STEAM/SaveGamesNOLA/nola_seeding.txt"),
+              "a copy cut short by a crash (in-progress file + half .part file) continues: full file under the real name, .part gone");
+        std::wstring same = L"SaveGames";
+        check(!s2n_save_api_seed(&nf, &same, &note), "seed refuses normal == co-op");
+    }
     std::printf("%s (%d failed)\n", fails ? "FAIL" : "ALL PASS", fails);
     return fails ? 1 : 0;
 }

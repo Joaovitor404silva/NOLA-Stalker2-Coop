@@ -1,0 +1,33 @@
+# HL #42 review: only the host->joiner side is down for 6 s after the deposit, so the host applies the op but its one echo is lost; the host must echo again on the resends, the joiner gets its ack and the stash reconcile runs again.
+nodes 2
+@all flag sstash 1
+@all flag ssbox 1
+@all flag ssstrict 1
+@all flag ssreal 1
+@all flag csave 1
+@all flag locks 1
+@all flag itake 1
+@all flag ground 0
+@all look 1
+@all nodeapply 1
+@all me 5000 100 0
+@all cont BP_PlayerStash_C 1 5100 100 0
+@all ainv BP_PlayerStash_C_1 Bandage 5
+run 30
+@c1 myinv Medkit 3
+@c1 open BP_PlayerStash_C_1
+@c1 vis 1
+run 1
+@c1 put BP_PlayerStash_C_1 Medkit 3
+run 0.5
+dropdown c1 1
+@c1 vis 0
+@c1 open -
+run 6
+mark link-down
+@all book
+dropdown c1 0
+run 20
+mark link-back
+@all book
+@all inv BP_PlayerStash_C_1

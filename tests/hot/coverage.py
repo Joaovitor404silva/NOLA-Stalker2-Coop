@@ -12,6 +12,7 @@ THREADS = {
     "s2n_join.cpp": "detached one-shot join world worker, runs to its end in the old image",
     "s2r_net.cpp": "relay thread, joined by s2r::x0_stop in hot::shutdown_all",
     "s2r_steam.cpp": "Steam link thread, stopped by s2r::steam_stop_exit in hot::shutdown_all",
+    "s2x_slog.cpp": "detached one-shot report writer (reads the session log, writes one file), runs to its end in the old image; its state is on the heap and never destroyed",
 }
 
 PATCHES = {

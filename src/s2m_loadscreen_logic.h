@@ -161,6 +161,33 @@ namespace lsx
         return Hold::go;
     }
 
+    struct Dose
+    {
+        bool on = false;
+        double at = 0, last = 0;
+        int held = 0;
+    };
+
+    inline bool dose_step(Dose& d, bool flag, bool have, double v, double eps = 0.01)
+    {
+        if (!flag || !have) return false;
+        d.last = v;
+        if (!d.on)
+        {
+            d.on = true;
+            d.at = v;
+            return false;
+        }
+        if (v <= d.at + eps)
+        {
+            if (v < d.at) d.at = v;
+            return false;
+        }
+        ++d.held;
+        d.last = d.at;
+        return true;
+    }
+
     struct Up
     {
         double at = -1;

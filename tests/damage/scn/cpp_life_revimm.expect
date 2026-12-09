@@ -1,0 +1,134 @@
+CALL build XSetEntityUnkillableByUID 0 true
+CALL gm_keep 1
+LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
+LOG NOLA LIFE: vivo protegido Unkillable (lifegod: nenhum golpe mata, golpe letal = caido) uid=0 ok=true
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: pawn novo de pe: efeito Nola_DownedBlock retirado por garantia (save feito caido) ok=true
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> applied hp=70.0
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> applied hp=40.0
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> applied hp=10.0
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> applied hp=0.0
+CALL me ForceSetHP 15
+CALL me.cm DisableMovement
+LOG NOLA LIFE: CAIDO #1 (hp 0.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
+CALL rk XApplyEffectOnPlayer Nola_DownedBlock
+LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> applied hp=0.0
+LOG NOLA LIFE: golpe letal segurado pelo Unkillable (hp 0.0, caido ha 1.0 s, 1 vezes)
+CALL me ForceSetHP 15
+LOG NOLA LIFE: itens de reanimar (Item.WoundedHeal): 3
+LOG NOLA LIFE: cura dos itens de reanimar lida da tabela: 3 itens
+CALL me ForceSetHP 16
+CALL rk XApplyEffectOnPlayer MedkitHealing3
+CALL rk XApplyEffectOnPlayer MedkitBleeding2
+CALL rk XApplyEffectOnPlayer MedkitPostProcess
+LOG NOLA LIFE: reviveheal: Medkit aplicou os efeitos do item MedkitHealing3,MedkitBleeding2,MedkitPostProcess (hp 15.0 -> base 16.0, cura de estoque +70.0)
+CALL me.cm SetMovementMode 1 0
+LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #1 a 100 cm) depois de 2.0 s, com a cura do item
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
+OUT me hp=16.0 alive=true
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> HELD hp=16.0
+GAME damage entry me type/source 3/34 25.00 attacker=anomaly -> HELD hp=16.0
+GAME damage entry me type/source 1/13 60.00 attacker=anomaly -> HELD hp=16.0
+GAME damage entry me type/source 1/13 12.00 attacker=self -> HELD hp=16.0
+GAME damage entry me type/source 12/55 60.00 attacker=anomaly -> HELD hp=16.0
+GAME damage entry me type/source 4/17 9000.00 attacker=self -> HELD hp=16.0
+GAME damage entry me type/source 4/0 38.67 attacker=self -> HELD hp=16.0
+GAME damage entry me type/source 5/18 2.00 attacker=self -> HELD hp=16.0
+GAME damage entry me type/source 10/19 2.00 attacker=self -> HELD hp=16.0
+GAME damage entry me type/source 6/30 100.00 attacker=anomaly -> HELD hp=16.0
+CALL me ForceSetBleeding 0.00
+LOG NOLA LIFE: revimm: Bleeding 40.0 -> 0.0 in the immunity window (first damage tier of the game starts at 0.1) ok=true, 1 times
+CALL me SetCurrentPsyPoints 60.000
+LOG NOLA LIFE: revimm: PsyPoints 90.0 -> 60.0 in the immunity window (first damage tier of the game starts at 85.0) ok=true, 1 times
+CALL me ForceSetRadiation 0.001
+LOG NOLA LIFE: revimm: Radiation 95.0 -> 0.001 in the immunity window (first damage tier of the game starts at 1.0) ok=true, 1 times
+OUT me rad=0.001 psy=60.000 bleed=0.00
+OUT me hp=16.0 alive=true
+GAME damage entry me type/source 6/2 20.00 attacker=self -> applied hp=66.0
+GAME damage entry me type/source 6/4 10.00 attacker=self -> applied hp=56.0
+GAME damage entry me type/source 6/5 10.00 attacker=npc -> applied hp=46.0
+GAME damage entry me type/source 5/18 6.00 attacker=npc -> applied hp=40.0
+GAME damage entry me type/source 1/13 5.00 attacker=npc -> applied hp=35.0
+GAME damage entry me type/source 7/45 4.00 attacker=self -> applied hp=31.0
+GAME damage entry me type/source 9/20 1.00 attacker=self -> applied hp=30.0
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> HELD hp=30.0
+OUT me hp=30.0 alive=true
+LOG NOLA LIFE: downshield OFF after 7.1 s: 0 hits blocked (hp, gear and status untouched)
+CALL me ForceSetRadiation 0.001
+LOG NOLA LIFE: revimm: Radiation 50.0 -> 0.001 in the immunity window (first damage tier of the game starts at 1.0) ok=true, 2 times
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> HELD hp=30.0
+GAME damage entry me type/source 3/25 10.00 attacker=anomaly -> applied hp=20.0
+CALL me ForceSetRadiation 0.001
+LOG NOLA LIFE: revimm: Radiation 40.0 -> 0.001 in the immunity window (first damage tier of the game starts at 1.0) ok=true, 3 times
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 5.3 s (time): 12 hazard hits held, 9389.7 damage, by type/source: 3/25 x3 (90.0), 3/34 x1 (25.0), 1/13 x2 (72.0), 12/55 x1 (60.0), 4/17 x1 (9000.0), 4/0 x1 (38.7), 5/18 x1 (2.0), 10/19 x1 (2.0), 6/30 x1 (100.0)
+OUT me rad=0.001 psy=60.000 bleed=0.00
+OUT me hp=20.0 alive=true
+OUT me rad=30.000 psy=60.000 bleed=0.00
+GAME damage entry me type/source 6/2 90.00 attacker=self -> applied hp=10.0
+CALL me ForceSetHP 15
+CALL me.cm DisableMovement
+LOG NOLA LIFE: CAIDO #2 (hp 10.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
+CALL rk XApplyEffectOnPlayer Nola_DownedBlock
+LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
+CALL me ForceSetHP 16
+CALL rk XApplyEffectOnPlayer MedkitHealing3
+CALL rk XApplyEffectOnPlayer MedkitBleeding2
+CALL rk XApplyEffectOnPlayer MedkitPostProcess
+LOG NOLA LIFE: reviveheal: Medkit aplicou os efeitos do item MedkitHealing3,MedkitBleeding2,MedkitPostProcess (hp 15.0 -> base 16.0, cura de estoque +70.0)
+CALL me.cm SetMovementMode 1 0
+LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #2 a 100 cm) depois de 2.0 s, com a cura do item
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> HELD hp=16.0
+GAME damage entry me type/source 6/2 10.00 attacker=self -> applied hp=6.0
+CALL me ForceSetHP 15
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 0.1 s (downed again): 1 hazard hits held, 30.0 damage, by type/source: 3/25 x1 (30.0)
+CALL me.cm DisableMovement
+LOG NOLA LIFE: CAIDO #3 (hp 6.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+CALL rk XApplyEffectOnPlayer Nola_DownedBlock
+LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> applied hp=0.0
+LOG NOLA LIFE: golpe letal segurado pelo Unkillable (hp 0.0, caido ha 1.9 s, 1 vezes)
+CALL me ForceSetHP 15
+CALL me ForceSetHP 16
+CALL rk XApplyEffectOnPlayer MedkitHealing3
+CALL rk XApplyEffectOnPlayer MedkitBleeding2
+CALL rk XApplyEffectOnPlayer MedkitPostProcess
+LOG NOLA LIFE: reviveheal: Medkit aplicou os efeitos do item MedkitHealing3,MedkitBleeding2,MedkitPostProcess (hp 15.0 -> base 16.0, cura de estoque +70.0)
+CALL me.cm SetMovementMode 1 0
+LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #3 a 100 cm) depois de 1.9 s, com a cura do item
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
+OUT me hp=16.0 alive=true
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> applied hp=0.0
+CALL me ForceSetHP 15
+CALL me.cm DisableMovement
+LOG NOLA LIFE: CAIDO #4 (hp 0.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+CALL rk XApplyEffectOnPlayer Nola_DownedBlock
+LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
+CALL me ForceSetHP 16
+CALL rk XApplyEffectOnPlayer MedkitHealing3
+CALL rk XApplyEffectOnPlayer MedkitBleeding2
+CALL rk XApplyEffectOnPlayer MedkitPostProcess
+LOG NOLA LIFE: reviveheal: Medkit aplicou os efeitos do item MedkitHealing3,MedkitBleeding2,MedkitPostProcess (hp 15.0 -> base 16.0, cura de estoque +70.0)
+CALL me.cm SetMovementMode 1 0
+LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #4 a 100 cm) depois de 1.9 s, com a cura do item
+LOG NOLA LIFE: revimm: the damage entry hook is not installed (-1): no status immunity after this revive
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
+GAME damage entry me type/source 3/25 30.00 attacker=anomaly -> applied hp=0.0
+CALL me ForceSetHP 15
+CALL me.cm DisableMovement
+LOG NOLA LIFE: CAIDO #5 (hp 0.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+CALL rk XApplyEffectOnPlayer Nola_DownedBlock
+LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true

@@ -1,0 +1,54 @@
+role host
+flag downsecs 30
+views 3 4 1 0
+flag meleesync 1
+flag dmgfast 1
+me 100 1 0 0 0
+set me uid 1001
+vpeer 0 up - c1 1
+vpeer 1 up - c2 1
+vpeer 2 up - c3 1
+vremote 0 0 0 0 0 1
+vremote 1 0 0 0 0 2
+vremote 2 0 0 0 0 3
+npc a Human 1000 0 0 100 1
+npc b Human 1000 0 0 100 1
+npc c Human 1000 0 0 100 1
+set a uid 3001
+set b uid 3002
+set c uid 3003
+t 0
+vx1 0 MD 1,3001,40,5,0.5,0,0,6,11,1,0,0,0,0,0,0,0,0,spine_02
+vx1 1 MD 1,3002,30,5,0.5,0,0,6,11,1,0,0,0,0,0,0,0,0,head
+vx1 2 MD 1,3003,20,5,0.5,0,0,6,4,1,0,0,0,0,0,0,0,0,None
+vseq 0 1
+vseq 1 1
+vseq 2 1
+t 0.016
+do dmgFast
+hp a
+hp b
+hp c
+t 0.033
+do dmgFast
+hp a
+vseq 1 2
+t 0.05
+do dmgFast
+hp b
+vx1 2 MD 1,3003,20,5,0.5,0,0,6,4,1,0,0,0,0,0,0,0,0,None;2,3003,25,5,0.5,0,0,6,11,1,0,0,0,0,0,0,0,0,head
+vseq 2 2
+t 0.066
+do dmgFast
+hp c
+flag dmgfast 0
+vx1 0 MD 2,3001,10,5,0.5,0,0,6,11,1,0,0,0,0,0,0,0,0,head
+vseq 0 2
+t 0.083
+do dmgFast
+hp a
+t 0.1
+do md
+hp a
+t 12
+do md

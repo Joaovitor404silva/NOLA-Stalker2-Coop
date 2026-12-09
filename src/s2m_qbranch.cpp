@@ -14,6 +14,7 @@
 #include <polyhook2/Detour/x64Detour.hpp>
 #include "s2x_hot.h"
 
+#include "s2m_lock.h"
 #include "s2m_qbranch.h"
 #include "s2m_quest.h"
 #include "s2x.h"
@@ -273,11 +274,14 @@ namespace
     void ans_detour(uint64_t mgr, uint32_t* h)
     {
         std::string ph;
-        if (h && *h && live() && sid_str(*h, ph) && !s2m_quest::qb_answer(ph))
+        bool named = h && *h && x0::on_game_thread() && sid_str(*h, ph);
+        if (named && s2m_quest::qb_on() && !s2m_quest::qb_answer(ph))
         {
             release(h);
             return;
         }
+        // An answer picked on this machine: dsync sends it to the followers (pick() calls the trampoline, so replays are not resent).
+        if (named) s2m_lock::dlg_answer(ph);
         reinterpret_cast<AnsFn>(g_ansTr)(mgr, h);
     }
 
@@ -286,7 +290,7 @@ namespace
         reinterpret_cast<ShowFn>(g_showTr)(w, owner, e, st);
         uint32_t h = 0;
         std::string ph;
-        if (!e || !live() || !rd_seh(e, &h, 4) || !sid_str(h, ph)) return;
+        if (!e || !x0::on_game_thread() || !rd_seh(e, &h, 4) || !sid_str(h, ph)) return;
         double t = x0::now();
         if (g_shown.size() > 64)
             for (auto it = g_shown.begin(); it != g_shown.end();)
@@ -595,6 +599,17 @@ namespace s2m_qbranch
         g_shown.erase(it);
         reinterpret_cast<AnsFn>(g_ansTr)(m, &h);
         return true;
+    }
+
+    int dlg_npc(uint64_t view)
+    {
+        // W_DialogueView_C FolderWidgets (+0x7d0 data, +0x7d8 num) -> DialogFolder +0x328 = NPC uid.
+        uint64_t data = 0, f = 0;
+        int32_t n = 0, uid = -1;
+        if (!view || !rd_seh(reinterpret_cast<void*>(view + 0x7d0), &data, 8) || !rd_seh(reinterpret_cast<void*>(view + 0x7d8), &n, 4)) return -1;
+        if (!data || n <= 0 || n > 64 || !rd_seh(reinterpret_cast<void*>(data), &f, 8) || !f) return -1;
+        if (!rd_seh(reinterpret_cast<void*>(f + 0x328), &uid, 4)) return -1;
+        return uid >= 0 ? uid : -1;
     }
 
     int trig_enter(const std::string& guid, uint64_t pawn, std::string& info, int mode)

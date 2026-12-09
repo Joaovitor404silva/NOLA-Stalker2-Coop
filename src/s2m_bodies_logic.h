@@ -205,6 +205,9 @@ namespace m01::lg
     inline const PaEnt kPaAimMv[] = {
         {"awalk", "any", "ar/combat/locomotion/strafe/stand/AS_tp_ar_strafe_walk_fwd", 156.0, true},
     };
+    inline const PaEnt kPaSprint[] = {
+        {"sprint", "any", "ar/combat/locomotion/base/stand/AS_tp_ar_combat_sprint_fwd", 414.0, true},
+    };
     inline const PaEnt kPaCWalk[] = {
         {"cwalk", "any", "ar/combat/locomotion/strafe/stand/AS_tp_ar_strafe_walk_fwd", 156.0, true},
     };
@@ -813,6 +816,9 @@ namespace m01::lg
             if (C.f("paaimmv", 1) == 1)
                 for (const auto& s : kPaAimMv)
                     if (st == s.st && load(s)) return ClipPick{&s, st};
+            if (fam != "ar" && C.f("pasprintany", 1) == 1)
+                for (const auto& s : kPaSprint)
+                    if (st == s.st && load(s)) return ClipPick{&s, st};
             const PaEnt* e = nullptr;
             if (fam == "bh" && C.f("pabh", 0) == 1) e = pa_ent(st, "bhn");
             if (!e) e = pa_ent(st, fam.c_str());
@@ -1160,6 +1166,7 @@ namespace m01::lg
         double sx = r.vx, sy = r.vy;
         if (!D.init) { D = RVel{}; D.init = true; D.at = now; }
         double t = r.t ? *r.t : r.recv;
+        if (C.f("avsmpf", 0) == 1 && D.r && *D.r != r.seq && D.t && t > *D.t && t - *D.t < 0.03) D.r = r.seq;
         if (!D.r || *D.r != r.seq)
         {
             double vx = 0, vy = 0;
@@ -1211,6 +1218,9 @@ namespace m01::lg
         bool fr = false;
         bool av = false;
         double jit = 0, svx = 0, svy = 0, svz = 0;
+        double d = 0;
+        std::vector<std::pair<double, double>> jw;
+        uint64_t fedN = 0;  // netring: last x0::PosRec::n fed into this path
     };
 
     struct NB
@@ -1237,7 +1247,10 @@ namespace m01::lg
         return B;
     }
 
-    inline void ns_hist(Mover& K, double x, double y, double z, std::optional<double> ts, double now, bool fresh, double xcap = 0)
+    // hkeep > 0 (avsmpf): samples come at the snapshot rate (up to iohz), not the 10 Hz tick. The history then keeps hkeep s of
+    // points instead of 5, the gap estimate accepts gaps down to 4 ms, and the offset drift and jitter decay run per second, not
+    // per sample, so they behave the same at 10 Hz and 60 Hz.
+    inline void ns_hist(Mover& K, double x, double y, double z, std::optional<double> ts, double now, bool fresh, double xcap = 0, double hkeep = 0, double jwin = 2, double jq = 0.9)
     {
         K.fr = fresh;
         double t = ts ? *ts : now;
@@ -1246,48 +1259,76 @@ namespace m01::lg
         HPt L = hasL ? h.back() : HPt{0, 0, 0, 0};
         bool moved = !hasL || (x - L.x) * (x - L.x) + (y - L.y) * (y - L.y) + (z - L.z) * (z - L.z) >= 0.25;
         if (!moved && !(fresh && now - K.hAt.value_or(-10) >= 0.2)) return;
-        if (hasL && t < L.t - 1) { h.clear(); K.off.reset(); hasL = false; }
+        if (hasL && t < L.t - 1) { h.clear(); K.off.reset(); K.jw.clear(); hasL = false; }
         if (hasL && t <= L.t)
         {
             if (t == L.t && moved) { h.back().x = x; h.back().y = y; h.back().z = z; }
             return;
         }
         double o = now - t;
+        double per = hkeep > 0 && hasL ? std::clamp(t - L.t, 0.0, 1.0) / 0.1 : 1;
         if (!K.off || o < *K.off) K.off = o;
-        else K.off = *K.off + (o - *K.off) * 0.02;
+        else K.off = *K.off + (o - *K.off) * (hkeep > 0 ? 1 - std::pow(0.98, per) : 0.02);
         {
             double j = std::max(0.0, o - *K.off);
-            K.jit = j > K.jit ? K.jit + (j - K.jit) * 0.5 : K.jit * 0.97;
+            if (hkeep > 0 && jwin > 0)
+            {
+                // jitter = the jq quantile of the last jwin s, so a rare game hitch (seconds of data age) does not pin the
+                // allowance at avjitmax for seconds afterwards, as the peak hold did (atraso_med 313-329 ms in #107).
+                K.jw.push_back({now, j});
+                size_t cut = 0;
+                while (cut + 1 < K.jw.size() && now - K.jw[cut].first > jwin) cut++;
+                if (cut) K.jw.erase(K.jw.begin(), K.jw.begin() + (std::ptrdiff_t)cut);
+                std::vector<double> v;
+                v.reserve(K.jw.size());
+                for (auto& e : K.jw) v.push_back(e.second);
+                size_t k = (size_t)std::min<double>((double)v.size() - 1, std::floor(std::clamp(jq, 0.0, 1.0) * (double)(v.size() - 1) + 0.5));
+                std::nth_element(v.begin(), v.begin() + (std::ptrdiff_t)k, v.end());
+                K.jit = v[k];
+            }
+            else K.jit = j > K.jit ? K.jit + (j - K.jit) * 0.5 : K.jit * (hkeep > 0 ? std::pow(0.97, per) : 0.97);
         }
         if (hasL)
         {
             double g = t - L.t, T = K.T.value_or(0.1);
             if (moved && g > std::max(2.5 * T, 0.4) && !(fresh && xcap > 0)) h.push_back({t - T, L.x, L.y, L.z});
-            else if (g > 0.03 && g < 0.6) K.T = T * 0.7 + g * 0.3;
+            else if (g > (hkeep > 0 ? 0.004 : 0.03) && g < 0.6) K.T = T * 0.7 + g * 0.3;
             if (moved) { K.dx = x - L.x; K.dy = y - L.y; K.mvAt = now; }
         }
         else K.mvAt = now;
         h.push_back({t, x, y, z});
         K.hAt = now;
-        while (h.size() > 5) h.erase(h.begin());
+        if (hkeep > 0)
+        {
+            size_t cut = 0;
+            while (h.size() - cut > 5 && (h.back().t - h[cut].t > hkeep || h.size() - cut > 256)) cut++;
+            if (cut) h.erase(h.begin(), h.begin() + (std::ptrdiff_t)cut);
+        }
+        else
+            while (h.size() > 5) h.erase(h.begin());
     }
 
     struct PathPt
     {
         double x, y, z, g, dx, dy;
+        double fx = 0, fy = 0, fz = 0;  // the path's own velocity here (cm/s), for avff feed-forward
     };
     inline std::optional<PathPt> ns_path(const Ctx& C, NB& B, Mover& K, double now)
     {
         auto& h = K.h;
         size_t n = h.size();
         if (n == 0 || !K.off) return std::nullopt;
-        double D = std::min(std::max(K.T.value_or(0.1), 0.05), C.f("nsipmax", 0.5)) + C.f("nsippad", 0.05);
+        // avpad (>= 0): the player avatar's own safety pad. Its jitter term already covers uneven arrivals, so it needs less
+        // than the shared nsippad (live 2026-12-09: 0.05 -> 0.02 took the walking partner from ~110 to 72 ms, path ends 0-8/10 s)
+        double pad = K.av && C.f("avpad", -1) >= 0 ? C.f("avpad", -1) : C.f("nsippad", 0.05);
+        double D = std::min(std::max(K.T.value_or(0.1), 0.05), C.f("nsipmax", 0.5)) + pad;
         double xtra = 0;
         if (K.av)
         {
             D += std::min(K.jit * C.f("avjit", 1), C.f("avjitmax", 0.15));
             xtra = C.f("avxtra", 0.25);
         }
+        K.d = D;
         double rt = now - *K.off - D;
         NB& S = nb_st(C, B, now);
         S.ip = S.ip + 1;
@@ -1303,7 +1344,9 @@ namespace m01::lg
                 if (K.fr && xcap > 0 && L.t > P.t && now - K.st > C.f("nsxstale", 0.25))
                 {
                     double u = std::min(rt - L.t, xcap) / (L.t - P.t);
-                    return PathPt{L.x + (L.x - P.x) * u, L.y + (L.y - P.y) * u, L.z, 1, L.x - P.x, L.y - P.y};
+                    PathPt o{L.x + (L.x - P.x) * u, L.y + (L.y - P.y) * u, L.z, 1, L.x - P.x, L.y - P.y};
+                    if (rt - L.t < xcap) { o.fx = (L.x - P.x) / (L.t - P.t); o.fy = (L.y - P.y) / (L.t - P.t); }
+                    return o;
                 }
                 double gp = L.t - P.t;
                 bool rest = K.ts && *K.ts > L.t && (K.x - L.x) * (K.x - L.x) + (K.y - L.y) * (K.y - L.y) < 0.25;
@@ -1311,7 +1354,9 @@ namespace m01::lg
                 {
                     double over = std::min(rt - L.t, xtra), u = over / gp;
                     double fade = 1 - over / (xtra + 0.05);
-                    return PathPt{L.x + (L.x - P.x) * u * fade, L.y + (L.y - P.y) * u * fade, L.z, 1, L.x - P.x, L.y - P.y};
+                    PathPt o{L.x + (L.x - P.x) * u * fade, L.y + (L.y - P.y) * u * fade, L.z, 1, L.x - P.x, L.y - P.y};
+                    if (over < xtra) { o.fx = (L.x - P.x) / gp * fade; o.fy = (L.y - P.y) / gp * fade; }
+                    return o;
                 }
                 return PathPt{L.x, L.y, L.z, 0.9, L.x - P.x, L.y - P.y};
             }
@@ -1324,7 +1369,10 @@ namespace m01::lg
             {
                 const HPt& Q = h[i];
                 double u = std::max(0.0, (rt - P.t) / (Q.t - P.t));
-                return PathPt{P.x + (Q.x - P.x) * u, P.y + (Q.y - P.y) * u, P.z + (Q.z - P.z) * u, 1, Q.x - P.x, Q.y - P.y};
+                PathPt o{P.x + (Q.x - P.x) * u, P.y + (Q.y - P.y) * u, P.z + (Q.z - P.z) * u, 1, Q.x - P.x, Q.y - P.y};
+                double sg = Q.t - P.t;
+                if (sg > 0.004) { o.fx = (Q.x - P.x) / sg; o.fy = (Q.y - P.y) / sg; o.fz = (Q.z - P.z) / sg; }
+                return o;
             }
         }
         return std::nullopt;
@@ -1368,7 +1416,7 @@ namespace m01::lg
     inline bool ns_sample(const Ctx& C, Mover& K, double x, double y, double z, std::optional<double> yaw, std::optional<double> ts, double now,
                           std::optional<double> vx, std::optional<double> vy, std::optional<double> vz, bool still)
     {
-        ns_hist(K, x, y, z, ts, now, vx.has_value(), C.f("nsxcap", 1.0));
+        ns_hist(K, x, y, z, ts, now, vx.has_value(), C.f("nsxcap", 1.0), C.f("avsmpf", 0) == 1 ? C.f("avhkeep", 1.0) : 0, C.f("avjitwin", 2), C.f("avjitq", 0.9));
         if (yaw) K.yaw = yaw;
         if (vx)
         {
@@ -1445,7 +1493,13 @@ namespace m01::lg
         double f = std::max(0.0, std::min(1.0, (cap - age) / dtT));
         double k = std::min(C.f("nsgain", 7), 0.9 / dtT);
         double vx = K.vx * f + ex * k, vy = K.vy * f + ey * k, vz = K.vz * f + ez * k;
-        if (ip) { vx = ex * ip->g / 0.1; vy = ey * ip->g / 0.1; vz = ez * ip->g / 0.1; }
+        if (ip)
+        {
+            // avff: add the path's own velocity, so the body moves with the path instead of trailing it by speed x 0.1 s
+            // (a pure P term: 40 cm / 100 ms behind at a 400 cm/s run, on top of the playout delay)
+            double ff = K.av ? C.f("avff", 0) : 0;
+            vx = ex * ip->g / 0.1 + ff * ip->fx; vy = ey * ip->g / 0.1 + ff * ip->fy; vz = ez * ip->g / 0.1 + ff * ip->fz;
+        }
         if (C.f("nsnoback", 0) == 1)
         {
             std::optional<double> ddx = ip ? std::optional<double>(ip->dx) : K.dx;
@@ -2023,6 +2077,16 @@ namespace m01::lg
         }
         return std::string();
     }
+    // #33: the body references are dropped on a load and on a local jump (teleport). A load destroys the old world, so the
+    // bodies are gone with it. A jump does not: the old puppet, target and far body stay standing where the remote player is
+    // (seen: a downed player's HOME rescue lands beside the teammate, next to 1-2 dummy bodies). The actors a jump drops are
+    // destroyed at the jump, while their uid still names them: waiting lets the game rebuild the actor (same uid, new actor).
+    enum class DropWhy : uint8_t { load = 0, jump };
+    inline bool orphan_keep(DropWhy w, bool on, bool hasActor) { return w == DropWhy::jump && on && hasActor; }
+    // a spawn asked before the jump: its request is dropped, the NPC that arrives later at the old spot is watched for and destroyed
+    inline bool spawn_keep(DropWhy w, bool on, bool spawning, bool adoptOnly) { return w == DropWhy::jump && on && spawning && !adoptOnly; }
+    // after the old bodies are destroyed the gate stays closed until they are really gone, at most until `until`
+    inline bool gone_wait(int alive, double now, double until) { return alive > 0 && now < until; }
     inline const char* view_why(bool multi, int v, int views, bool snapOk, bool left, bool bye)
     {
         if (!multi) return "sem hub";

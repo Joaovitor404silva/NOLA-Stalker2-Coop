@@ -1,0 +1,35 @@
+h LOG NOLA art2: 1 lugares de artefato em s2u_artspawn.tsv
+h LOG NOLA idrop: 318 meshes, 586 items in the drop table
+h LOG NOLA idrop: 76 artifact classes for 149 artifact items (idropart)
+h LOG NOLA idrop: inventory widget state 2 (0 none, 1 hidden, 2 visible, 3 unreadable)
+c1 LOG NOLA art2: 1 lugares de artefato em s2u_artspawn.tsv
+c1 LOG NOLA idrop: 318 meshes, 586 items in the drop table
+c1 LOG NOLA idrop: 76 artifact classes for 149 artifact items (idropart)
+c1 LOG NOLA idrop: inventory widget state 1 (0 none, 1 hidden, 2 visible, 3 unreadable)
+h STUB hide wild1 1
+h LOG NOLA art2: artefato wild1 silenciado (0 componentes)
+h LOG NOLA idrop: drop seen GArtifactTrunk x1 class BP_GArtifactTrunk_C at 5100,100,0
+h LOG NOLA idrop: registry +0.0.1 owner=0 GArtifactTrunk x1 at 5100,100,0 BP_GArtifactTrunk_C (total 1)
+c1 STUB spawnitem GArtifactTrunk 5100 100 30
+c1 LOG NOLA idrop: mirror of 0.0.1 bound to BP_GArtifactTrunk_C_s1 (class BP_GArtifactTrunk_C) 0 cm from the spot
+MARK t=dropped-at-closed-place
+h HIDDEN art1 0
+h HIDDEN wild1 1
+c1 HIDDEN BP_GArtifactTrunk_C_s1 0
+h DSTAT items role=host taken=0 mine=0 run=0 itSent=0 itApplied=0 lock=- denies=0 grants=0 ledger=0 canon=0 cb=0 art2=1 invGuard=0 qitem_eff=0 clammo_eff=0 tkcid= idrop: reg=1 loc=1 claims=0 pre=0 registered=1 spawned=0 took=0 lost=0 fixed=0 mc: pid=0 views=1 kh=0 gh=0 co=0 clh=0 goff=0 gdup=0 uIn=0 yIn=0 grIn=0 ur=0 yr=0 gr=0
+c1 DSTAT items role=client taken=0 mine=0 run=0 itSent=0 itApplied=0 lock=- denies=0 grants=0 ledger=0 canon=0 cb=0 art2=1 invGuard=0 qitem_eff=0 clammo_eff=0 tkcid=- idrop: reg=1 loc=1 claims=0 pre=0 registered=0 spawned=1 took=0 lost=0 fixed=0 mc: pid=1 views=1 kh=0 gh=0 co=0 clh=0 goff=0 gdup=0 uIn=0 yIn=0 grIn=0 ur=0 yr=0 gr=0
+c1 LOG NOLA idrop: 0.0.1 picked up here, asking the host (claim 1)
+h LOG NOLA idrop: 0.0.1 taken by pid 1 (first to ask wins)
+h STUB hide art1 1
+h LOG NOLA art2: artefato art1 silenciado (0 componentes)
+h LOG NOLA idrop: 0.0.1 is gone from the registry, local copy hidden
+c1 LOG NOLA idrop: 0.0.1 verdict from the host: mine
+c1 LOG NOLA idrop: 0.0.1 got exactly 1
+MARK t=client-took
+h HIDDEN art1 1
+h LOG NOLA idrop: inventory widget state 1 (0 none, 1 hidden, 2 visible, 3 unreadable)
+MARK t=later
+h HIDDEN art1 1
+h DSTAT items role=host taken=0 mine=0 run=0 itSent=0 itApplied=0 lock=- denies=0 grants=0 ledger=0 canon=0 cb=0 art2=1 invGuard=0 qitem_eff=0 clammo_eff=0 tkcid= idrop: reg=0 loc=0 claims=0 pre=0 registered=1 spawned=0 took=0 lost=0 fixed=0 mc: pid=0 views=1 kh=0 gh=0 co=0 clh=0 goff=0 gdup=0 uIn=0 yIn=0 grIn=0 ur=0 yr=0 gr=0
+c1 DSTAT items role=client taken=0 mine=0 run=0 itSent=0 itApplied=0 lock=- denies=0 grants=0 ledger=0 canon=0 cb=0 art2=1 invGuard=0 qitem_eff=0 clammo_eff=0 tkcid=- idrop: reg=0 loc=0 claims=1 pre=0 registered=0 spawned=1 took=1 lost=0 fixed=0 mc: pid=1 views=1 kh=0 gh=0 co=0 clh=0 goff=0 gdup=0 uIn=0 yIn=0 grIn=0 ur=0 yr=0 gr=0
+c1 MINE GArtifactTrunk*1

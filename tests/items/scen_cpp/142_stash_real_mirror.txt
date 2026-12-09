@@ -1,0 +1,41 @@
+# HL #42: a joiner's box that differs from the host box is made equal to it (missing items added, items the host box no longer has taken out of the copy); a take made while another joiner was away is mirrored when he comes back; csave 0 (the joiner plays on his own campaign saves) never trims the box.
+nodes 4
+@all flag sstash 1
+@all flag ssbox 1
+@all flag ssstrict 1
+@all flag ssreal 1
+@all flag csave 1
+@c3 flag csave 0
+@all flag locks 1
+@all flag itake 1
+@all flag ground 0
+@all look 1
+@all nodeapply 1
+@all me 5000 100 0
+@all cont BP_PlayerStash_C 1 5100 100 0
+@h ainv BP_PlayerStash_C_1 A762SniperS 1
+@h ainv BP_PlayerStash_C_1 Bandage 5
+@c1 ainv BP_PlayerStash_C_1 A762SniperS 1
+@c1 ainv BP_PlayerStash_C_1 Bandage 5
+@c2 ainv BP_PlayerStash_C_1 Vodka 4
+@c2 ainv BP_PlayerStash_C_1 Bandage 2
+@c3 ainv BP_PlayerStash_C_1 Vodka 4
+run 40
+mark mirrored
+@all book
+@all inv BP_PlayerStash_C_1
+leave c2
+run 1
+@c1 open BP_PlayerStash_C_1
+@c1 vis 1
+run 1
+@c1 take BP_PlayerStash_C_1 A762SniperS 1
+run 0.5
+@c1 vis 0
+@c1 open -
+run 5
+join c2
+run 40
+mark c2-back
+@all book
+@all inv BP_PlayerStash_C_1

@@ -488,7 +488,27 @@ namespace x0::in
         {
             inited = true;
             run_mod_inits();
-            every(Mod::x0, "io", Rate::t100, [] { io_tick(); });
+            // iohz: bridge IO (player + NPC snapshots, send and receive) per second. It was a fixed 10 Hz timer, so a copy
+            // waited ~100 ms per snapshot and the adaptive playout delay settled at ~170 ms even on localhost
+            // (user 2026-11-25: "decrease the diference of animations and placement of npcs and mobs near 0").
+            every(Mod::x0, "io", Rate::frame, [] {
+                static double last = -1, next = -1, lastF = -1;
+                double t = now(), hz = std::clamp(Flag{"iohz"}.d(), 5.0, 60.0), per = 1.0 / hz;
+                double fdt = lastF > 0 ? std::clamp(t - lastF, 0.001, 0.1) : per;
+                lastF = t;
+                if (Flag{"iopace"}.i() == 1)
+                {
+                    // iopace: a schedule, not "at least 1/hz since the last one": the old rule ran every 2nd frame at 90 fps
+                    // (45 Hz) and every frame at 75 fps (75 Hz). Run on the frame nearest each slot; skip slots after a hitch.
+                    if (next < 0 || t - next > 0.25) next = t;
+                    if (t < next - fdt * 0.5) return;
+                    next += per;
+                    if (next < t - per) next = t;
+                }
+                else if (last > 0 && t - last < per - 0.004) return;
+                last = t;
+                io_tick();
+            });
             every(Mod::x0, "state", Rate::t1000, [] { state_tick(); });
             every(Mod::x0, "status60", Rate::t1000, [] {
                 static double at = now();

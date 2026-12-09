@@ -14,6 +14,7 @@ namespace s2m_wshot
     void on_shot(const x0::Ref& self);
     void tick_ws();
     void tick_tr();
+    void tick_fast();
     void reset();
 
     namespace pure

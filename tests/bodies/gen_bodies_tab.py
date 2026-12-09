@@ -4,7 +4,7 @@ from pathlib import Path
 
 import lupa.lua54 as lupa
 
-G = Path(r"C:/Program Files (x86)/Steam/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl/ModWork")
+G = Path(r"D:/SteamLibrary/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl/ModWork")
 CORE = G / "s2coop/Mods/S2CoopAlife/Scripts/s2core.lua"
 OUT = Path(__file__).resolve().parents[2] / "src" / "s2m_bodies_tab.inc"
 WANT_MD5 = "0b56e1b5"

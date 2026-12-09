@@ -2,7 +2,7 @@ import os
 import re
 import sys
 
-QDIR = r"C:\modding\s2update\gd\paks_d11a43b457411b559e574d402fc7a314\Stalker2\Content\GameLite_text\GameData\QuestNodePrototypes"
+QDIR = r"D:\modding\s2update\gd\paks_d11a43b457411b559e574d402fc7a314\Stalker2\Content\GameLite_text\GameData\QuestNodePrototypes"
 TRIG = r"D:\modding\cpp\S2CoopPort\data\s2u_triggers.tsv"
 EVENT_TYPES = {"Trigger", "OnSignalReceived", "OnInteractEvent", "OnPlayerGetItemEvent", "OnNPCDeathEvent", "OnJournalQuestEvent", "OnHitEvent", "OnItemContainerLoot"}
 

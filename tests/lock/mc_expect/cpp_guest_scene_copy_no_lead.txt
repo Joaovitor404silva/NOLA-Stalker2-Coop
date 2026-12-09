@@ -1,0 +1,30 @@
+> role client
+> flag lead 1
+> flag ldblk 1
+> flag vendtrade 1
+> flag ldhold 10
+> flag ldown 1
+> pawn 1000 432400 531600 187
+> scene on
+> view on
+> interact 432508 531624 187
+> run 500
+L 100 NOLA lead: dialogo de cena do host: sem trava, sem fechar, respostas so do host
+L 100 NOLA lead: respostas escondidas (cena do host)
+A vis 1
+> state
+S mine=0 peer=0 owner=
+> scene off
+> run 500
+A vis 0
+L 600 NOLA lead: respostas devolvidas (a cena do host acabou) ok=true
+L 600 NOLA lead: a cena do host acabou com o dialogo ainda aberto: copia do host, livre, sem trava ate fechar (ldown)
+> state
+S mine=0 peer=0 owner=
+> out
+O 
+> view off
+> run 300
+L 1100 NOLA lead: dialogo fechado (copia)
+> state
+S mine=0 peer=0 owner=

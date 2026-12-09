@@ -1,0 +1,41 @@
+CALL build XSetEntityUnkillableByUID 0 true
+CALL gm_keep 1
+LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
+LOG NOLA LIFE: vivo protegido Unkillable (lifegod: nenhum golpe mata, golpe letal = caido) uid=0 ok=true
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: pawn novo de pe: efeito Nola_DownedBlock retirado por garantia (save feito caido) ok=true
+GAME damage entry me type/source 1/13 60.00 attacker=anomaly -> applied hp=40.0
+GAME damage entry me type/source 1/13 60.00 attacker=anomaly -> applied hp=0.0
+CALL me ForceSetHP 15
+CALL me.cm DisableMovement
+LOG NOLA LIFE: CAIDO #1 (hp 0.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
+CALL rk XApplyEffectOnPlayer Nola_DownedBlock
+LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
+LOG NOLA LIFE: itens de reanimar (Item.WoundedHeal): 3
+LOG NOLA LIFE: cura dos itens de reanimar lida da tabela: 3 itens
+CALL me ForceSetHP 16
+CALL rk XApplyEffectOnPlayer MedkitHealing3
+CALL rk XApplyEffectOnPlayer MedkitBleeding2
+CALL rk XApplyEffectOnPlayer MedkitPostProcess
+LOG NOLA LIFE: reviveheal: Medkit aplicou os efeitos do item MedkitHealing3,MedkitBleeding2,MedkitPostProcess (hp 15.0 -> base 16.0, cura de estoque +70.0)
+CALL me.cm SetMovementMode 1 0
+LOG NOLA LIFE: DE PE (reanimado por PLAYER 3 com F + medkit, pedido #1 a 150 cm) depois de 1.0 s, com a cura do item
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
+CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
+LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
+OUT me hp=16.0 alive=true
+GAME damage entry me type/source 1/13 60.00 attacker=anomaly -> HELD hp=16.0
+GAME damage entry me type/source 1/13 12.00 attacker=self -> HELD hp=16.0
+CALL me ForceSetRadiation 0.001
+LOG NOLA LIFE: revimm: Radiation 99.0 -> 0.001 in the immunity window (first damage tier of the game starts at 1.0) ok=true, 1 times
+OUT me rad=0.001 psy=0.000 bleed=0.00
+OUT me hp=16.0 alive=true
+GAME damage entry me type/source 6/5 10.00 attacker=npc -> applied hp=50.0
+OUT me hp=50.0 alive=true
+LOG NOLA LIFE: downshield OFF after 6.3 s: 0 hits blocked (hp, gear and status untouched)
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 5.3 s (time): 2 hazard hits held, 72.0 damage, by type/source: 1/13 x2 (72.0)
+GAME damage entry me type/source 1/13 12.00 attacker=self -> applied hp=38.0
+OUT me hp=38.0 alive=true

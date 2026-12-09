@@ -1,5 +1,5 @@
 out D:\modding\proofs\20261103_rv20_revmsg
-up -Reuse -Calm -Dll D:\modding\cpp\wt\rv20\cppbuild\Output\NolaNative\Game__Shipping__Win64\NolaNative.dll -Save C:\modding\s2harness\testsave\scanner_20261030_host
+up -Reuse -Calm -Dll D:\modding\cpp\wt\rv20\cppbuild\Output\NolaNative\Game__Shipping__Win64\NolaNative.dll -Save D:\modding\s2harness\testsave\scanner_20261030_host
 setflag A downsecs 60
 setflag B downsecs 60
 setflag A downdie 0

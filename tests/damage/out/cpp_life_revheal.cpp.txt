@@ -7,6 +7,7 @@ LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #1 (hp 10.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
 LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
 LOG NOLA LIFE: itens de reanimar (Item.WoundedHeal): 3
@@ -22,6 +23,8 @@ CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (de pe) ok=true
 CALL me.cm SetMovementMode 1 0
 LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #1 a 100 cm) depois de 1.0 s, com a cura do item
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
 OUT me hp=16.0 alive=true
@@ -30,6 +33,8 @@ CALL build XSetEntityUnkillableByUID 0 true
 CALL gm_keep 1
 LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 8.0 s (downed again): 0 hazard hits held, 0.0 damage, by type/source: none
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #2 (hp 10.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
@@ -46,6 +51,8 @@ CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (de pe) ok=true
 CALL me.cm SetMovementMode 1 0
 LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #2 a 100 cm) depois de 1.0 s, com a cura do item
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
 OUT me hp=16.0 alive=true
@@ -54,6 +61,8 @@ CALL build XSetEntityUnkillableByUID 0 true
 CALL gm_keep 1
 LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 9.0 s (downed again): 0 hazard hits held, 0.0 damage, by type/source: none
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #3 (hp 10.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
@@ -69,6 +78,8 @@ CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (de pe) ok=true
 CALL me.cm SetMovementMode 1 0
 LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #3 a 100 cm) depois de 1.0 s, com a cura do item
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
 OUT me hp=16.0 alive=true
@@ -77,6 +88,8 @@ CALL build XSetEntityUnkillableByUID 0 true
 CALL gm_keep 1
 LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 9.0 s (downed again): 0 hazard hits held, 0.0 damage, by type/source: none
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #4 (hp 10.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
@@ -89,6 +102,8 @@ CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (de pe) ok=true
 CALL me.cm SetMovementMode 1 0
 LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #4 a 100 cm) depois de 1.0 s, hp=30
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
 OUT me hp=30.0 alive=true
@@ -97,6 +112,8 @@ CALL build XSetEntityUnkillableByUID 0 true
 CALL gm_keep 1
 LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 9.0 s (downed again): 0 hazard hits held, 0.0 damage, by type/source: none
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #5 (hp 10.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
@@ -109,6 +126,8 @@ CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (de pe) ok=true
 CALL me.cm SetMovementMode 1 0
 LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #5 a 100 cm) depois de 1.0 s, hp=30
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
 OUT me hp=30.0 alive=true
@@ -117,6 +136,8 @@ CALL build XSetEntityUnkillableByUID 0 true
 CALL gm_keep 1
 LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 9.0 s (downed again): 0 hazard hits held, 0.0 damage, by type/source: none
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #6 (hp 10.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
@@ -128,6 +149,8 @@ CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (de pe) ok=true
 CALL me.cm SetMovementMode 1 0
 LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #6 a 100 cm) depois de 1.0 s, hp=30
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
 OUT me hp=30.0 alive=true

@@ -1,0 +1,25 @@
+# the host loads a save made before a client's drop: the loaded world has no copy, so after the wait exactly one mirror is spawned (the client kept its inventory, the drop still stands)
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@c1 myinv Vodka 1
+@c1 vis 1
+run 1
+@c1 dropitem drop1 Vodka 1 5100 100 0
+run 3.5
+mark mirrored
+@h ncont Vodka
+@h gone BP_StaticItemContainer_C_s1
+@h newworld
+run 2
+mark waiting
+@h ncont Vodka
+run 8
+mark reloaded
+@h dstat
+@h ncont Vodka

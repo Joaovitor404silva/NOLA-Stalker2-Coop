@@ -1,0 +1,46 @@
+role client
+flag anommove 1
+pawn 345000 588083 529
+obj FB1 BP_FireBallAnomaly_C LightningBallAnomaly,Anomaly anom 344000 588000 600
+navcomp FB1 1
+obj EL1 BP_ElectroAnomaly_C ElectroAnomaly,Anomaly anom 344480 588000 600
+time 1
+tick
+expect_none anommove
+expect_none SETLOC
+expect_none SetComponentTickEnabled
+expect_navtick FB1 1
+remote AM 7;29;344500,588000,600
+time 1.1
+tick
+expect_new anommove: s2u_anommove.tsv loaded, 41 live boxes
+expect_new anommove: BP_FireBallAnomaly_C host 7 (live box 29) -> local ball at 500 cm, nav tick off ok=true
+expect_new CALL FB1/Nav.SetComponentTickEnabled(false)
+expect_navtick FB1 0
+time 1.2
+frame
+expect_new SETLOC FB1 344500,588000,600
+expect_pos FB1 344500 588000 600
+expect_pos EL1 344480 588000 600
+move FB1 344900 588000 600
+time 1.25
+frame
+expect_new SETLOC FB1 344500,588000,600
+expect_pos FB1 344500 588000 600
+time 1.26
+frame
+expect_none SETLOC
+remote AM 7;29;344600,588000,600
+time 1.3
+tick
+time 1.35
+frame
+expect_pos FB1 344550 588000 600
+time 1.4
+frame
+expect_pos FB1 344600 588000 600
+navtick FB1 1
+time 1.5
+tick
+expect_new CALL FB1/Nav.SetComponentTickEnabled(false)
+expect_navtick FB1 0

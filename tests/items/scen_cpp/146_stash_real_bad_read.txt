@@ -1,0 +1,35 @@
+# HL #42: safety latch: the real box read does not match the open stash window (wrong container): real reads are switched off on that PC, the book is not changed from them and nothing is taken out of a box by them.
+nodes 2
+@all flag sstash 1
+@all flag ssbox 1
+@all flag ssstrict 1
+@all flag ssreal 1
+@all flag csave 1
+@all flag locks 1
+@all flag itake 1
+@all flag ground 0
+@all look 1
+@all nodeapply 1
+@all stashskew 1
+@all me 5000 100 0
+@all cont BP_PlayerStash_C 1 5100 100 0
+@all ainv BP_PlayerStash_C_1 A762SniperS 2
+run 1
+@h open BP_PlayerStash_C_1
+@h vis 1
+run 1
+@h vis 0
+@h open -
+run 3
+@c1 open BP_PlayerStash_C_1
+@c1 vis 1
+run 1
+@c1 take BP_PlayerStash_C_1 A762SniperS 1
+run 0.5
+@c1 vis 0
+@c1 open -
+run 40
+mark after
+@all book
+@c1 mine
+@all inv BP_PlayerStash_C_1

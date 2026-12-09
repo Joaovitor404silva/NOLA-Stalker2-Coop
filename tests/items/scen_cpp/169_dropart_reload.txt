@@ -1,0 +1,20 @@
+# artifacts: a dropped artifact that is in the loaded world after a reload is bound again by its class, never spawned a second time
+nodes 2
+@all flag idrop 1
+@all flag idropart 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@c1 myinv GArtifactTrunk 1
+@c1 vis 1
+run 1
+@c1 dropart art1 GArtifactTrunk 1 5100 100 0
+run 3
+mark dropped
+@h newworld
+run 8
+mark reloaded
+@h dstat

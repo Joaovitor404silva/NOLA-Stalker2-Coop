@@ -187,6 +187,9 @@ namespace s2r::steam
         ok &= get(m, "SteamAPI_SteamNetworkingIdentity_Clear", IdClear, missing);
         ok &= get(m, "SteamAPI_SteamNetworkingUtils_SteamAPI_v004", NetUtils, missing);
         ok &= get(m, "SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess", InitRelay, missing);
+        std::string opt;
+        get(m, "SteamAPI_ISteamNetworkingUtils_SetGlobalConfigValueInt32", SetGlobalInt, opt);
+        get(m, "SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo", SessionInfo, opt);
         return ok;
     }
 
@@ -579,7 +582,16 @@ namespace s2r::steam
             api.RegisterCallback(&cbs->join_req, CB_LOBBY_JOIN_REQ);
             api.RegisterCallback(&cbs->sess_req, CB_SESSION_REQ);
             cb_reg = true;
-            if (void* nu = api.NetUtils()) api.InitRelay(nu);
+            if (void* nu = api.NetUtils())
+            {
+                // ICE first, so a session can go direct (NAT punch) instead of always through a Valve relay (#107: 84 ms RTT)
+                if (cfg.ice != -2)
+                {
+                    bool iok = api.SetGlobalInt && api.SetGlobalInt(nu, CFG_P2P_ICE_ENABLE, cfg.ice);
+                    say(fmt("steamice: P2P_Transport_ICE_Enable=%d %s", cfg.ice, iok ? "set" : (api.SetGlobalInt ? "REFUSED" : "not exported")));
+                }
+                api.InitRelay(nu);
+            }
             msgs.store(ms);
             const char* pn = api.PersonaName(f);
             say(fmt("ready: user %s (%llu), app %u, role %s, overlay %s", pn && *pn ? pn : "?", (unsigned long long)me, api.AppID(tl), cfg.role.c_str(),
@@ -1233,6 +1245,7 @@ namespace s2r::steam
             uint64_t seen_ver = ~0ull;
             bool was_multi = false;
             uint64_t last_peer = 0;
+            double route_at = now_s();
             Identity pid{};
             Message* arr[32];
             auto close_sess = [&](void* ms, uint64_t id)
@@ -1430,6 +1443,34 @@ namespace s2r::steam
                         api.Release(m);
                     }
                     if (n < 32) break;
+                }
+                if (cfg.route_log_s > 0 && api.SessionInfo && ms && now_s() - route_at >= cfg.route_log_s)
+                {
+                    route_at = now_s();
+                    auto route = [&](const Identity& who, uint64_t id)
+                    {
+                        alignas(8) uint8_t info[SIZE_INFO] = {};
+                        alignas(8) uint8_t quick[512] = {};
+                        int st = api.SessionInfo(ms, &who, info, quick);
+                        int ping = 0, ist = 0;
+                        uint32_t pop = 0;
+                        std::memcpy(&ping, quick + 4, 4);
+                        std::memcpy(&ist, info + OFF_INFO_STATE, 4);
+                        std::memcpy(&pop, info + OFF_INFO_POP_RELAY, 4);
+                        std::string via;
+                        if (ist != st) via = "unknown (layout)";
+                        else if (!pop) via = "DIRECT";
+                        else
+                        {
+                            // SteamNetworkingPOPID: up to 4 chars, first char in the high byte of the low 24 bits
+                            char c[5] = {(char)((pop >> 16) & 0xff), (char)((pop >> 8) & 0xff), (char)(pop & 0xff), (char)((pop >> 24) & 0xff), 0};
+                            via = std::string("relay POP ") + c;
+                        }
+                        say(fmt("steamroute: peer %llu state %d ping %d ms via %s", (unsigned long long)id, st, ping, via.c_str()));
+                    };
+                    if (mul)
+                        for (auto& [id, m] : socks) { if (m.close_at == 0) route(m.id, id); }
+                    else if (pr) route(pid, pr);
                 }
                 stt.socks = (int)socks.size();
                 publish(stt);

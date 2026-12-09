@@ -1,0 +1,18 @@
+CMD role client
+CMD pawn 7
+CMD t 100
+CMD peer up 1
+CMD muted EQ52_P
+CMD apply X,EQ52_P_AddNote_PuzirPDANote
+LOG NOLA quest: 8 nos em s2c_skip.txt (ficam com o grafo local do cliente)
+LOG NOLA quest: 345 AddNote nodes of host-only quests in s2u_qnote.tsv (qnote)
+STUB aa XStartQuestNodeBySID EQ52_P_AddNote_PuzirPDANote_S2C
+RET true true no EQ52_P_AddNote_PuzirPDANote_S2C
+CMD apply X,ANCQ01_AddNote_HvorostPDANote
+RET true nil nota: a missao ANCQ01 roda neste PC, o no do jogo entrega a nota (qnote)
+CMD apply X,Zalesie_Hub_AddNote_Zalesie_NikolaichNote
+RET true nil evento extra ignorado (qextra=0)
+CMD apply X,EQ52_P_ShowMarker_Whatever
+RET true nil evento extra ignorado (qextra=0)
+CMD apply X,EQ52_P_AddNote_PuzirPDANote
+RET true nil evento extra ignorado (qextra=0)

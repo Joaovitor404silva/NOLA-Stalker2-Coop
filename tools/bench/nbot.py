@@ -3,7 +3,7 @@ import sys
 import time
 import itertools
 
-IO = r"C:\modding\s2harness\bench\io"
+IO = r"D:\modding\s2harness\bench\io"
 PORTS = {"C": 27063, "D": 27062, "E": 27064, "A": 27063, "B": 27062}
 _seq = itertools.count(int(time.time() * 1000) % 100000000)
 

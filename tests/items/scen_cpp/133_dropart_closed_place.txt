@@ -1,0 +1,38 @@
+nodes 2
+@all flag idrop 1
+@all flag idropart 1
+@all flag artsync 2
+@all flag artmute 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all file s2u_artspawn.tsv AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\tUniversalArtifactSpawner\t5100\t100\t0\ttrue
+@h gs 1000
+@h file art_taken.txt 1\t3000
+@all me 5000 100 0
+@h myinv GArtifactTrunk 1
+@h vis 1
+run 1.5
+@h worldart wild1 GArtifactTrunk 5600 100 0
+run 1.5
+@h dropart art1 GArtifactTrunk 1 5100 100 0
+run 4
+mark dropped-at-closed-place
+@h hidden art1
+@h hidden wild1
+@c1 hidden BP_GArtifactTrunk_C_s1
+@h dstat
+@c1 dstat
+@c1 pickup BP_GArtifactTrunk_C_s1 GArtifactTrunk 1
+run 3
+mark client-took
+@h hidden art1
+@h vis 0
+run 12
+mark later
+@h hidden art1
+@h dstat
+@c1 dstat
+@c1 mine

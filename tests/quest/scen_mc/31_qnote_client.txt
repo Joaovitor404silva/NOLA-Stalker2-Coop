@@ -1,0 +1,15 @@
+# qnote: a host AddNote of a host-only quest reaches the client as its _S2C copy; not when the quest runs here, not for other nodes, not when off
+role client
+pawn 7
+t 100
+peer up 1
+flag qnode 1
+flag qextra 0
+flag qnote 1
+muted EQ52_P
+apply X,EQ52_P_AddNote_PuzirPDANote
+apply X,ANCQ01_AddNote_HvorostPDANote
+apply X,Zalesie_Hub_AddNote_Zalesie_NikolaichNote
+apply X,EQ52_P_ShowMarker_Whatever
+flag qnote 0
+apply X,EQ52_P_AddNote_PuzirPDANote

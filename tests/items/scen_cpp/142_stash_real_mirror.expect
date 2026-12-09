@@ -1,0 +1,50 @@
+h LOG NOLA stash: livro do host carregado, 0 operacoes
+h LOG NOLA stash: livro do host igualado a caixa real (itens que o livro nao conhecia): +A762SniperSx1.+Bandagex5
+c2 STUB srm Vodka 4
+c2 LOG NOLA stash: copia igualada a caixa do host: +A762SniperSx1.+Bandagex3.-Vodkax4 (postos 4, tirados 4, nao tirados 0)
+c2 STUB node S2U_SA_A762SniperS_1
+c2 STUB node S2U_SA_Bandage_2
+c2 STUB node S2U_SA_Bandage_1
+c2 LOG NOLA itake: fila vazia
+c3 LOG NOLA stash: copia igualada a caixa do host: +A762SniperSx1.+Bandagex5 (postos 6, tirados 0, nao tirados 0)
+c3 STUB node S2U_SA_A762SniperS_1
+c3 STUB node S2U_SA_Bandage_4
+c3 STUB node S2U_SA_Bandage_1
+c3 LOG NOLA itake: fila vazia
+MARK t=mirrored
+h BOOK A762SniperSx1,Bandagex5 | based
+c1 BOOK A762SniperSx1,Bandagex5 | host based
+c2 BOOK A762SniperSx1,Bandagex5 | host based
+c3 BOOK A762SniperSx1,Bandagex5 | host based
+h INV BP_PlayerStash_C_1 A762SniperS*1 Bandage*5
+c1 INV BP_PlayerStash_C_1 A762SniperS*1 Bandage*5
+c2 INV BP_PlayerStash_C_1 A762SniperS*1 Bandage*5
+c3 INV BP_PlayerStash_C_1 A762SniperS*1 Bandage*5 Vodka*4
+LEAVE c2
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA stash: caixa real lida=true: 6 itens de 2 tipos; janela lida=true igual=true
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (1.5 s)
+c1 LOG NOLA stash: caixa fechada: -A762SniperSx1
+h LOG NOLA stash: mexida do pid 1 na caixa (seq 1)
+h STUB srm A762SniperS 1
+h LOG NOLA stash: o outro jogador mexeu na caixa: -A762SniperSx1 (tirados da minha caixa: 1, a dever: 0)
+c1 LOG NOLA stash: o host confirmou a minha mexida (seq 1)
+c3 LOG NOLA stash: mexida do pid 1 na caixa (seq 1)
+c3 STUB srm A762SniperS 1
+c3 LOG NOLA stash: o outro jogador mexeu na caixa: -A762SniperSx1 (tirados da minha caixa: 1, a dever: 0)
+JOIN c2
+c2 STUB srm A762SniperS 1
+c2 LOG NOLA stash: copia igualada a caixa do host: -A762SniperSx1 (postos 0, tirados 1, nao tirados 0)
+MARK t=c2-back
+h BOOK Bandagex5 | based
+c1 BOOK Bandagex5 | host based
+c2 BOOK Bandagex5 | host based
+c3 BOOK Bandagex5 | host based
+h INV BP_PlayerStash_C_1 Bandage*5
+c1 INV BP_PlayerStash_C_1 Bandage*5
+c2 INV BP_PlayerStash_C_1 Bandage*5
+c3 INV BP_PlayerStash_C_1 Bandage*5 Vodka*4

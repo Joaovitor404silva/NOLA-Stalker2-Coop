@@ -1,6 +1,6 @@
 -- Pasta da ponte: S2_BRIDGE (ambiente) > a primeira destas que tiver role.txt. O papel vem de S2_ROLE ou do role.txt dela ("host" ou "client").
 local BRIDGE_CANDIDATES = {
-    [[C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\bridge\]],
+    [[D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\bridge\]],
     [[C:\s2coop_bridge\]],
     [[D:\s2coop_bridge\]],
 }

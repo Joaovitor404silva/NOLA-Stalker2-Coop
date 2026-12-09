@@ -1,0 +1,47 @@
+> role client
+> flag lead 1
+> flag ldhold 10
+> flag ldown 1
+> pawn 1000 406900 548600 544
+> peer h,20,1700000002,dlg,406996,548641,544
+> view on
+> interact none
+> dlgnpc 632
+> dlg E02_A1 E02_A2 E02_A3
+> run 2500
+L 1000 NOLA choice: tabela b91choice-1: 1281 NPCs de escolha (1007 resolviveis), 185 usaveis, 617 gatilhos
+L 2100 NOLA lead: dialogo aberto com o outro lado liderando (dlg #20): SEGURADO (respostas escondidas)
+L 2100 NOLA lead: respostas escondidas (o outro lado lidera)
+A vis 1
+> dspeer 0,1700000000,1,632,1:E02_A2:0
+> run 300
+A pick E02_A2
+L 2600 NOLA dsync: o lider (pid 0) escolheu E02_A2 (#1): a mesma resposta aqui ok=true
+> dlg E02_B1 E02_B2
+> dspeer 0,1700000000,1,632,1:E02_A2:3,2:E02_B1:0
+> run 300
+A pick E02_B1
+L 2900 NOLA dsync: o lider (pid 0) escolheu E02_B1 (#2): a mesma resposta aqui ok=true
+> dlg E02_C9
+> dspeer 0,1700000000,1,632,1:E02_A2:3,2:E02_B1:3,3:E02_X1:0
+> run 10500
+L 9000 NOLA ldsave: pawn #1 +8 s: NPCs vivos 0, sem interacao e nao nossos 0 (no registro 0); usaveis sem interacao 0 (no registro 0); camas 0, sem colisao 0; registro N=0 U=0
+A end
+L 13200 NOLA dsync: a resposta E02_X1 (#3) do lider (pid 0) nao apareceu aqui em 10 s: dialogo fora do no do lider, fechado (XClearDialogQueue) ok=true
+L 13300 NOLA lead: dialogo fechado (held)
+> view on
+> dlg E02_D1 E02_D2
+> dspeer 0,1700000000,1,632,1:E02_A2:20,2:E02_B1:20,3:E02_X1:20,4:E02_D1:0
+> run 2500
+A vis 0
+L 13700 NOLA lead: respostas devolvidas (dialogo novo) ok=true
+L 15700 NOLA lead: dialogo aberto com o outro lado liderando (dlg #20): SEGURADO (respostas escondidas)
+L 15700 NOLA lead: respostas escondidas (o outro lado lidera)
+A vis 1
+A pick E02_D1
+L 15700 NOLA dsync: o lider (pid 0) escolheu E02_D1 (#4): a mesma resposta aqui ok=true
+> dspeer 0,1700000000,0,-1,4:E02_D1:3
+> run 3500
+A end
+L 19200 NOLA dsync: o dialogo do lider (pid 0) fechou: este dialogo fecha junto (XClearDialogQueue) ok=true
+L 19300 NOLA lead: dialogo fechado (held)

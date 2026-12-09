@@ -1,6 +1,6 @@
 # RELEASE IS SELF-CONTAINED
 
-The release ships `main.dll`, the pak, UE4SS and one `flags.txt` in `C:\nola_bridge`. Nothing else. Every table the DLL reads at runtime must be inside the DLL. A table that only exists in a dev bridge folder (`C:\s2coop_inst\*`, `C:\nola_inst\*`) works in every dev test and is empty for every player (RC1: no container tables, the stash window closed itself, ST3 §352; no start kit, equipment, artifact or trader tables, RT4).
+The release ships `main.dll`, the pak, UE4SS and one `flags.txt` in `C:\nola_bridge`. Nothing else. Every table the DLL reads at runtime must be inside the DLL. A table that only exists in a dev bridge folder (`C:\s2coop_inst\*`, `D:\nola_inst\*`) works in every dev test and is empty for every player (RC1: no container tables, the stash window closed itself, ST3 §352; no start kit, equipment, artifact or trader tables, RT4).
 
 ## The list: `data/nola_runtime.tsv`
 

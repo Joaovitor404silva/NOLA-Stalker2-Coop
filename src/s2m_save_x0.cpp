@@ -6,6 +6,7 @@
 #include "s2m_damage.h"
 #include "s2m_bodies.h"
 #include "s2m_text.h"
+#include "s2m_savefile.h"
 #include "s2x_hot.h"
 
 #include <Windows.h>
@@ -246,6 +247,16 @@ public:
         CloseHandle(h);
         return ok;
     }
+    bool fileAge(const std::string& path, double& secs) override
+    {
+        WIN32_FILE_ATTRIBUTE_DATA a;
+        if (!GetFileAttributesExW(wide(path).c_str(), GetFileExInfoStandard, &a)) return false;
+        FILETIME now;
+        GetSystemTimeAsFileTime(&now);
+        auto u = [](const FILETIME& f) { return ((unsigned long long)f.dwHighDateTime << 32) | f.dwLowDateTime; };
+        secs = ((double)u(now) - (double)u(a.ftLastWriteTime)) / 1e7;
+        return true;
+    }
     bool saveInfo(std::string& dir, std::string& stamp, std::string& plat, std::string& newest) override
     {
         return s2n_save_api_info(&dir, &stamp, &plat, &newest);
@@ -337,6 +348,7 @@ public:
     bool sxInstall(const std::string& id, std::string& guid, int& kh, std::string& cid, std::string& err) override
     {
         std::wstring b = br();
+        s2m_savefile::g_needs = x0::fi("wsneeds", 1) == 1;
         return s2n_join_api_install(&b, &id, &guid, &kh, &cid, &err);
     }
     bool sxUndo(const std::string& guid) override
@@ -362,6 +374,7 @@ public:
     bool wspStart(const std::string& dir, const std::string& guid, const std::string& file, bool own, bool strip, std::string& err) override
     {
         std::wstring b = br();
+        s2m_savefile::g_needs = x0::fi("wsneeds", 1) == 1;
         return s2n_join_api_wspstart(&b, &dir, &guid, &file, own, strip, &err);
     }
     std::string wspPoll(std::string& detail) override
@@ -706,6 +719,7 @@ X0_MODULE(save)
     x0::every(x0::Mod::save, "saveLeave", x0::Rate::t100, [] { qh_tick(); });
     x0::own_tag(x0::Mod::save, "N", [] { return s2m_save::depsOk() ? s2m_save::csOut() : std::string(); });
     x0::own_tag(x0::Mod::save, "HLD", [] { return s2m_save::depsOk() ? s2m_save::n7HL() : std::string(); });
+    x0::own_tag(x0::Mod::save, "HSV", [] { return s2m_save::depsOk() ? s2m_save::n7HS() : std::string(); });
     x0::status(x0::Mod::save, [] { return std::string(s2m_save::depsOk() ? "" : "PARADO (faltam cpp_quest/cpp_travel/cpp_items) ") + s2m_save::status(); });
 }
 

@@ -6697,7 +6697,6 @@ S	E05_MQ01_SetDialog_E05_MQ01_Comment_SparkThanksForAlphaBravo	cena de dialogo s
 S	E05_MQ01_SetDialog_E05_MQ01_Comment_StarCallsAboutIKAR	cena de dialogo sem NPC no no, o host abre e os clientes seguem
 S	E05_MQ01_SetDialog_E05_MQ01_Comment_ThanksForSavingAlphaBravo	cena de dialogo sem NPC no no, o host abre e os clientes seguem
 S	E05_MQ01_SetDialog_E05_MQ01_Comment_VartaRadioChatter	cena de dialogo sem NPC no no, o host abre e os clientes seguem
-T	E05_MQ01_SetDialog_E05_MQ01_Dialog_BravoCommander	dialogo de NPC forcado, o host abre e os clientes seguem
 T	E05_MQ01_SetDialog_E05_MQ01_Dialog_BravoForcedPassword	dialogo de NPC forcado, o host abre e os clientes seguem
 T	E05_MQ01_SetDialog_E05_MQ01_Dialog_Bravo_CommanderDead	dialogo de NPC forcado, o host abre e os clientes seguem
 T	E05_MQ01_SetDialog_E05_MQ01_Dialog_SparkNextToBravo_1	dialogo de NPC forcado, o host abre e os clientes seguem

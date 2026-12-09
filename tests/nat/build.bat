@@ -10,9 +10,15 @@ cl /nologo /std:c++17 /EHsc /W3 /O1 /Fo:build\ /Fe:build\test_nat_mab.exe test_n
 build\test_nat_mab.exe || exit /b 1
 cl /nologo /std:c++17 /EHsc /W3 /O1 /Fo:build\ /Fe:build\test_nat_dsdrop.exe test_nat_dsdrop.cpp || exit /b 1
 build\test_nat_dsdrop.exe || exit /b 1
+cl /nologo /std:c++17 /EHsc /W3 /O1 /Fo:build\ /Fe:build\test_nat_stimm.exe test_nat_stimm.cpp || exit /b 1
+build\test_nat_stimm.exe || exit /b 1
 cl /nologo /std:c++17 /EHsc /W3 /O1 /Fo:build\ /Fe:build\test_nat_look.exe test_nat_look.cpp || exit /b 1
 build\test_nat_look.exe || exit /b 1
 cl /nologo /std:c++17 /EHsc /W3 /O1 /Fo:build\ /Fe:build\test_nat_qobj.exe test_nat_qobj.cpp || exit /b 1
 build\test_nat_qobj.exe || exit /b 1
+cl /nologo /std:c++17 /EHsc /W3 /O1 /Fo:build\ /Fe:build\test_nat_puplook.exe test_nat_puplook.cpp || exit /b 1
+build\test_nat_puplook.exe || exit /b 1
 cl /nologo /std:c++17 /EHsc /W3 /O1 /Fo:build\ /Fe:build\test_nat_lockbehind.exe test_nat_lockbehind.cpp || exit /b 1
-build\test_nat_lockbehind.exe
+build\test_nat_lockbehind.exe || exit /b 1
+cl /nologo /std:c++17 /EHsc /W3 /O1 /Fo:build\ /Fe:build\test_nat_psnap.exe test_nat_psnap.cpp || exit /b 1
+build\test_nat_psnap.exe

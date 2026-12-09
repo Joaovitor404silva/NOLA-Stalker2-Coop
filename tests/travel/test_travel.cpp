@@ -16,8 +16,7 @@ static int g_pass = 0;
         }                                                                              \
     } while (0)
 
-static const char* kCineTsv = "D:\\modding\\cpp\\S2CoopPort\\data\\s2u_cine.tsv";
-static std::string g_outDir = "D:\\modding\\cpp\\S2CoopPort\\tests\\travel\\out\\";
+static std::string g_outDir = "out\\";
 
 static void dump(const char* name, const FakeEnv& e) {
     std::ofstream f(g_outDir + name + ".log", std::ios::binary);
@@ -27,7 +26,7 @@ static void dump(const char* name, const FakeEnv& e) {
 static void test_tsv() {
     CineTable t;
     std::string err;
-    CHECK(parseCineTsv(slurp(kCineTsv), t, err));
+    CHECK(parseCineTsv(slurp(repoData("s2u_cine.tsv").c_str()), t, err));
     CHECK(t.scene.size() == 171);
     CHECK(t.lead.size() == 85);
     auto it = t.scene.find("Arch_Bossfight_Faust_SequenceStart_1");
@@ -279,7 +278,7 @@ static void test_cj() {
     e.hasRemote = true;
     e.remote = {20000, 500, 30, 0, false, e.t};
     Travel T(&e);
-    CHECK(T.loadCine(slurp(kCineTsv)));
+    CHECK(T.loadCine(slurp(repoData("s2u_cine.tsv").c_str())));
     CHECK(T.cjBeforeStart("BarScene_Test_SetDialog_C_E02_MQ01_Bar") == 0.7);
     CHECK(e.hasLog("NOLA cjoin: tabelas carregadas"));
     CHECK(e.hasLog("NOLA cjoin: antes de BarScene_Test_SetDialog_C_E02_MQ01_Bar_S2C -> teleporte para junto do outro ok=true"));

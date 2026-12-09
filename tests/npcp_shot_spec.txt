@@ -1,0 +1,7 @@
+spec npcp_shot
+note guest shots on moving blind dogs under 60 ms delay + 40 ms jitter + 2% loss. Spawns 4 dogs 14 m from B and turns on the dev aim (aimcopy: B's camera follows the nearest live mutant copy every frame); the plan then fires with the harness fire verb (B needs a 100% weapon: a worn one jams). Read "natdeath host" on A and "natdeath cliente ... apos_ordem" on B (killing shot to fall on the guest); SHOT(core)/SHOT seq lines on A for host ray hits.
+mark
+spawn A Blinddog 4 near B 14
+wait 4
+dev B aimcopy 45
+expect B NOLA aimcopy: on for 45 s within 5

@@ -145,7 +145,8 @@ public:
     bool ownBodyBase(Id p) override
     {
         x0::Ref r = ref(p);
-        return r.valid() && m01::is_own_body(r);
+        const x0::Mod pop = x0::Mod::pop;
+        return r.valid() && m01::is_own_body_except(r, &pop);
     }
     bool natOwn(Id p) override
     {
@@ -210,6 +211,15 @@ public:
     }
     bool aLife(bool off) override
     {
+#ifdef S2X_DEVCMD
+        // dev-only fault switch: alifefail=N makes the next N A-Life calls report failure (live proof of the retry path)
+        x0::Val ff = x0::flag("alifefail");
+        if (ff.k != x0::Val::nil && ff.num() >= 1)
+        {
+            x0::fset("alifefail", x0::Val::I(static_cast<int64_t>(ff.num()) - 1), "alifefail");
+            return false;
+        }
+#endif
         x0::Ref ss = x0::first_of(L"CustomConsoleManagerSS");
         return ss.valid() && x0::call0(ss, off ? L"XALifeDisable" : L"XALifeEnable");
     }

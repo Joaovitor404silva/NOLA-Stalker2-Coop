@@ -8,9 +8,14 @@ from pathlib import Path
 
 import lupa.lua54 as lupa
 
-G = Path(r"C:/Program Files (x86)/Steam/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl/ModWork")
-CORE = G / "s2coop/Mods/S2CoopAlife/Scripts/s2core.lua"
 HERE = Path(__file__).resolve().parent
+CORE_REL = Path("s2coop/Mods/S2CoopAlife/Scripts/s2core.lua")
+MOD_CANDIDATES = [
+    Path(r"D:/SteamLibrary/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl/ModWork"),
+    HERE.parent.parent / "modwork",
+]
+G = next((p for p in MOD_CANDIDATES if (p / CORE_REL).exists()), MOD_CANDIDATES[-1])
+CORE = G / CORE_REL
 WANT_MD5 = "0b56e1b5"
 
 FUNCS = [

@@ -1,0 +1,23 @@
+nodes 3
+@all flag idrop 1
+@h flag idropart 1
+@c1 flag idropart 0
+@c2 flag idropart 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv GArtifactTrunk 1
+@c1 myinv CArtifactKryptonite 1
+@h vis 1
+@c1 vis 1
+run 1
+@h dropart art1 GArtifactTrunk 1 5100 100 0
+@c1 dropart art2 CArtifactKryptonite 1 5200 100 0
+run 4
+mark flag-off-on-c1
+@h dstat
+@c1 dstat
+@c2 dstat

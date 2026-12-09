@@ -1,10 +1,10 @@
-// Builds C:\modding\s2decomp\static_names.tsv (rva<TAB>kind<TAB>name<TAB>source, rva hex from 0x140000000)
+// Builds D:\modding\s2decomp\static_names.tsv (rva<TAB>kind<TAB>name<TAB>source, rva hex from 0x140000000)
 // from re_out\natives_impl.tsv and the RE_MAP.md tables. Same format as s2names\names.tsv.
 const fs = require('fs');
 const BASE = 0x140000000;
-const OUT = 'C:\\modding\\s2decomp\\static_names.tsv';
-const NAT = 'C:\\modding\\re_out\\natives_impl.tsv';
-const REMAP = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\S.T.A.L.K.E.R. 2 Heart of Chornobyl\\ModWork\\agents\\RE_MAP.md';
+const OUT = 'D:\\modding\\s2decomp\\static_names.tsv';
+const NAT = 'D:\\modding\\re_out\\natives_impl.tsv';
+const REMAP = 'D:\\SteamLibrary\\steamapps\\common\\S.T.A.L.K.E.R. 2 Heart of Chornobyl\\ModWork\\agents\\RE_MAP.md';
 const ident = s => s.trim().replace(/[^A-Za-z0-9_:]/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '');
 const rows = [];
 const implNames = new Map();

@@ -9,7 +9,10 @@
 #include <map>
 #include <vector>
 
+extern "C" bool s2n_join_api_worn(uint64_t pawn, std::string* out);
 extern "C" bool s2n_nat_is_own(uint64_t a) { return s2nat::own(a); }
+extern "C" int s2n_nat_ds_src(int src, long long* n, double* sum) { return s2nat::ds_src_stat(src, n, sum); }
+extern "C" int s2n_nat_pl_gate(uint32_t* f260, uint32_t* f13c) { return s2nat::pl_gate(f260, f13c); }
 extern "C" bool s2n_nat_is_listed_addr(uint64_t a) { return s2nat::listed_addr(a); }
 extern "C" bool s2n_nat_is_listed_uid(int32_t uid) { return s2nat::listed(uid); }
 extern "C" bool s2n_nat_park_twin(uint64_t a, long long uid) { return s2nat::park_twin(a, (int32_t)uid); }
@@ -37,6 +40,7 @@ namespace x0::in
         int g_lre = -1;
         int g_msec = -1;
         int g_mre = -1;
+        int g_hit = -1;
         int g_gmr = -1;
         int g_mlp = -1;
         int g_msq = -1;
@@ -52,6 +56,11 @@ namespace x0::in
         int g_sync = -1;
         int g_loco = -1;
         int g_kinc = -1;
+        int g_plOn = -1; double g_plMax = -1;
+        int g_skin = -1;
+        int g_vsync = -1;
+        int g_pidc = -1;
+        int g_vnpc = -1;
         int g_gaitc = -1;
 int g_wpnl = -1;
 int g_kinv = -1;
@@ -62,9 +71,12 @@ int g_trajv = -1;
 int g_losf = -1;
 int g_trajown = -1;
 int g_cpvel = -1;
+int g_cpdly = -1;
+double g_kind = -1;
 int g_props = -1;
 int g_dupfix = -1;
-        int g_ci = -1, g_cs = -1, g_nv = -1, g_qg = -1, g_fd = -1, g_da = -1, g_hk = -1, g_dk = -1, g_dp = -1, g_wd = -1, g_rh = -1, g_far = -1;
+int g_clsbind = -1;
+        int g_ci = -1, g_cs = -1, g_nv = -1, g_qg = -1, g_fd = -1, g_da = -1, g_hk = -1, g_dk = -1, g_dp = -1, g_il = -1, g_ck = -1, g_wd = -1, g_rh = -1, g_far = -1;
         double g_farDead = -1;
 
         uint64_t addr(const Ref& r) { return r.valid() ? r.address() : 0; }
@@ -195,6 +207,13 @@ int g_dupfix = -1;
                 s2nat::cfg_mre(mre);
                 logf("NOLA natmre: natmre=%d (1 = host reenvia a montagem ativa para copias que perderam a janela natmwin)", mre);
             }
+            int hit = fi("nathit", 1) == 1 ? 1 : 0;
+            if (hit != g_hit)
+            {
+                g_hit = hit;
+                s2nat::cfg_hit(hit);
+                logf("NOLA nathit: nathit=%d (1 = host envia cada golpe do NPC e a copia toca a mesma reacao de acerto)", hit);
+            }
             int gmr = fi("natgenmre", 1) == 1 ? 1 : 0;
             if (gmr != g_gmr)
             {
@@ -285,7 +304,7 @@ int g_dupfix = -1;
                 g_lre = lre;
                 if (lre != 0) logf("NOLA natlookre: natlookre=%d copias=%d (dev: every live client copy applies its look once more now; set a new nonzero value to repeat)", lre, s2nat::cfg_lookre());
             }
-            int nd = fi("natdmg", 0) == 1 ? 1 : 0;
+            int nd = fi("natdmg", 1) == 1 ? 1 : 0;
             if (nd != g_nd)
             {
                 g_nd = nd;
@@ -413,6 +432,20 @@ int g_dupfix = -1;
                 s2nat::cfg_cp_vel(cpv);
                 logf("NOLA natcpvel: natcpvel=%d (1 = before the stock PoseSearch trajectory builder exe+0x237106c runs on a kin copy, the velocity it reads ([traj+0x150] = CharacterMovement, +0x12d0, written by FUN_14216c84e from CMC.Velocity, which is 0 on a kinematically placed copy) gets the host velocity, so the current, past and predicted samples carry the host motion for every PoseSearch class; 0 = the builder reads the copy's own zero velocity)", cpv);
             }
+            double kd = fd("natkind", 100.0);
+            if (kd != g_kind)
+            {
+                g_kind = kd;
+                s2nat::cfg_kin_delay(kd);
+                logf("NOLA natkind: natkind=%.0f ms (floor of the playout delay kin copies are drawn at; the adaptive delay never goes below it. 100 was sized for the old 10 Hz bridge, iohz raises the snapshot rate)", kd);
+            }
+            int cdl = fi("natcpdly", 0) == 1 ? 1 : 0;
+            if (cdl != g_cpdly)
+            {
+                g_cpdly = cdl;
+                s2nat::cfg_cp_dly(cdl);
+                logf("NOLA natcpdly: natcpdly=%d (1 = the PoseSearch trajectory / gait speed of a kin copy use the playout-delayed host velocity the body is placed with; 0 = the newest host row, ~170 ms ahead of the body)", cdl);
+            }
             int pr = fi("natprops", 1) == 1 ? 1 : 0;
             if (pr != g_props)
             {
@@ -426,6 +459,13 @@ int g_dupfix = -1;
                 g_dupfix = dfx;
                 s2nat::cfg_dupfix(dfx);
                 logf("NOLA natdup: natdupfix=%d (1 = um NPC do host tem no maximo um corpo visivel no cliente: quando o corpo nativo da uid aparece depois da copia criada, a copia sai e o corpo nativo e adotado; se a adocao e recusada a copia sai e o nativo fica visivel; um nativo morto com o NPC vivo no host e escondido; o censo nao conta um corpo nativo escondido como duplicata da copia)", dfx);
+            }
+            int cbd = fi("natclsbind", 1) == 1 ? 1 : 0;
+            if (cbd != g_clsbind)
+            {
+                g_clsbind = cbd;
+                s2nat::cfg_clsbind(cbd);
+                logf("NOLA natcls: natclsbind=%d (1 = on the client a body is the copy of a host NPC only while it has the class of the host row: a host uid that comes back as another class lets the old copy go and starts a new entry, and a local body with the same uid but another class is not taken as the copy; 0 = the uid alone names the NPC)", cbd);
             }
             int wl = fi("natwpnlocal", 1) == 1 ? 1 : 0;
             if (wl != g_wpnl)
@@ -484,6 +524,20 @@ int g_dupfix = -1;
                 s2nat::cfg_deadkeep(dk);
                 logf("NOLA natdeadkeep: natdeadkeep=%d (1 = every dead copy body is in the clhostgc keep list, so the client's stock corpse test keeps it online and only the host decides when it leaves; 0 = keep list holds loot corpses only)", dk);
             }
+            int il = fi("natidxlive", 1) == 1 ? 1 : 0;
+            if (il != g_il)
+            {
+                g_il = il;
+                s2nat::cfg_idxlive(il);
+                logf("NOLA natidxlive: natidxlive=%d (1 = a local body taken from the natnpc index between two index passes is used only while it is still a live UObject (same GUObjectArray slot, serial and name, not Garbage/Unreachable), so a body the game destroyed since the last pass is skipped instead of read (client crash 20261114_133138 in local_of/cls_of); 0 = old raw pointer)", il);
+            }
+            int nck = fi("natclock", 1) == 1 ? 1 : 0;
+            if (nck != g_ck)
+            {
+                g_ck = nck;
+                s2nat::cfg_clock(nck);
+                logf("NOLA natclock: natclock=%d (1 = the host time stamp only orders the snapshots: their age is counted from the earliest arrival of the last 2-4 s and a copy is held or let go by the time since its last row arrived, so a clock difference between the two PCs or a late stream does not freeze the copies; 0 = a stamp up to 3 s behind this PC's clock is taken as the real age)", nck);
+            }
             int dp = fi("natdeadpos", 1) == 1 ? 1 : 0;
             if (dp != g_dp)
             {
@@ -505,6 +559,42 @@ int g_dupfix = -1;
                 g_far = fr; g_farDead = frd;
                 s2nat::cfg_far(fr, frd);
                 logf("NOLA natfar: natfar=%d natfardead=%.0f (1 = the host lists a corpse while its actor exists; the client makes a copy only inside the radius where its own game keeps the model, 0.9 x the live A-Life radius for a live NPC and natfardead cm for a corpse (stock corpse ring 50 m, CorpseOfflineTimeConditionSquaredDistance); a copy the game destroys beyond that radius does not count toward natlostmax and is made again when the player comes back; 0 = natdead host timer, every loss counts)", fr, frd);
+            }
+            int po = fi("natkinauto", 1) == 1 ? 1 : 0;
+            double pm = fd("natkinmax", 400.0);
+            if (po != g_plOn || pm != g_plMax)
+            {
+                g_plOn = po; g_plMax = pm;
+                s2nat::cfg_playout(po, pm);
+                logf("NOLA natplayout: natkinauto=%d natkinmax=%.0f (1 = the copies' render delay follows the measured snapshot gap, natkind..natkinmax ms; 0 = fixed natkind)", po, pm);
+            }
+            int sk = fi("natsoftkin", 0) == 1 ? 1 : 0;
+            if (sk != g_skin)
+            {
+                g_skin = sk;
+                s2nat::cfg_softkin(sk);
+                logf("NOLA natsoftkin: natsoftkin=%d (1 = vendor / soft copies are position-driven while their host body moves; 0 = walk orders only)", sk);
+            }
+            int vs = (int)std::clamp<int64_t>(fi("natvendsync", 31), 0, 31);
+            if (vs != g_vsync)
+            {
+                g_vsync = vs;
+                s2nat::cfg_vendsync(vs);
+                logf("NOLA natvendsync: natvendsync=%d (bits: 1 = a vendor copy follows the host body, 2 = host montages and weapon, 4 = seat hold: movement None while the host rests, 8 = the host vendor's sit is copied to the guest's copy (AnimBP sit flags), 16 = let go only while a dialog / trade window is open; the copy is let go while the local player aims at / talks / trades with it; 0 = old soft vendor left to its local AI)", vs);
+            }
+            int pc = fi("natpidchk", 1) == 1 ? 1 : 0;
+            if (pc != g_pidc)
+            {
+                g_pidc = pc;
+                s2nat::cfg_pidchk(pc);
+                logf("NOLA natpidchk: natpidchk=%d (1 = a local body is adopted by uid only if its prototype is the host row's; a vendor copy follows the host only when the prototypes match; 0 = uid alone)", pc);
+            }
+            int vn = fi("natvendnpc", 1) == 1 ? 1 : 0;
+            if (vn != g_vnpc)
+            {
+                g_vnpc = vn;
+                s2nat::cfg_vendnpc(vn);
+                logf("NOLA natvendnpc: natvendnpc=%d (1 = a vendor copy with no local body to adopt is spawned from the host row's NPC SID: the game gives it dialog and trade (#124); 0 = Nola_NpcCopy, no talk)", vn);
             }
             int rh = fi("natrhost", 1) == 1 ? 1 : 0;
             if (rh != g_rh)
@@ -566,6 +656,16 @@ int g_dupfix = -1;
             own_tag_view(Mod::x0, "NNV", [](int v) { return host_view_out(v); });
             every(Mod::x0, "natCl", Rate::t100, [] { tick100(); }, ord::t100_natCl);
             every(Mod::x0, "natFeed", Rate::frame, [] { nat_feed_tick(); });
+#ifndef S2X_RELEASE
+            // dev only: aim the local camera at the nearest live mutant copy for N seconds (live test of guest shots on moving copies)
+            cmd(Mod::x0, "aimcopy", [](const std::vector<std::string>& a) { double s = a.size() >= 2 ? std::atof(a[1].c_str()) : 10.0; s2nat::dev_aim(s); return std::string("aimcopy: on"); });
+            every(Mod::x0, "natAim", Rate::frame, [] { s2nat::dev_aim_tick(); });
+            // dev only: play a hit reaction on an NPC the way the game's projectile hit does (live test of the i94 hit sync)
+            cmd(Mod::x0, "hitpoke", [](const std::vector<std::string>& a) {
+                if (a.size() < 2) return std::string("hitpoke <actor addr> [dir deg]");
+                return s2nat::dev_hitpoke(std::strtoull(a[1].c_str(), nullptr, 0), a.size() >= 3 ? (float)std::atof(a[2].c_str()) : 90.f);
+            });
+#endif
             auto& h = s2m_quest::hooks();
             h.qi_npcadd = [](std::string_view sid) { return s2nat::qi_npcadd(std::string(sid)); };
             h.qr_npc = [](std::string_view sid) -> std::optional<std::string> {
@@ -575,14 +675,37 @@ int g_dupfix = -1;
             };
             h.nat_guid_listed = [](const std::string& guid) { return guid_listed(guid); };
             m01::add_own_check(Mod::x0, [](const Ref& r) { return r.valid() && s2nat::own(r.address()); });
+            m01::ext().worn = [](const Ref& pawn, std::string& worn) { return pawn.valid() && s2n_join_api_worn(pawn.address(), &worn); };
+            m01::ext().pup_look = [](int pid, const Ref& body, const std::string& armor, std::string& info) { return body.valid() ? s2nat::pup_look(pid, body.address(), armor, info) : -1; };
+            status(Mod::x0, [] { return s2nat::pup_look_status(); });
             s2m::damage::links().nd_on = [] { return s2nat::nd_on() == 1; };
             s2m::damage::links().last_cause = [](double& age) { return s2nat::last_cause(age); };
+            s2m::damage::links().st_arm = [](double secs, const std::vector<std::pair<int, int>>& pairs) { return s2nat::si_arm(secs, pairs); };
+            s2m::damage::links().st_end = [](long& held, double& dmg, std::string& by) {
+                s2nat::SiStat s = s2nat::si_end();
+                held = s.held;
+                dmg = s.dmg;
+                by = s.by;
+            };
             auto& dl = s2m::damage::links();
             dl.ff_bodies = [](bool on, const std::vector<s2m::damage::FfBody>& b) {
                 std::vector<s2nat::FfBody> o;
                 for (const auto& x : b)
                     if (x.body.valid()) o.push_back({x.view, x.pid, x.body.address(), x.puppet ? 1 : 0});
                 s2nat::ff_bodies(on ? 1 : 0, o);
+            };
+            dl.nd_take = [] {
+                std::vector<s2m::damage::NdHit> o;
+                for (const s2nat::NdHit& h : s2nat::nd_take())
+                {
+                    s2m::damage::NdHit x;
+                    x.view = h.view;
+                    x.dmg = h.dmg;
+                    x.atk = (int64_t)h.atk;
+                    x.bone = h.bone;
+                    o.push_back(std::move(x));
+                }
+                return o;
             };
             dl.ff_take = [] {
                 std::vector<s2m::damage::FfHit> o;
@@ -621,6 +744,7 @@ int g_dupfix = -1;
                 return s2nat::ff_status(any);
             };
             dl.md_cfg = [](bool on) { s2nat::md_cfg(on ? 1 : 0); };
+            dl.sc_cfg = [](bool on) { s2nat::sc_cfg(on ? 1 : 0); };
             dl.md_take = [] {
                 std::vector<s2m::damage::MdHit> o;
                 for (const s2nat::MdHit& h : s2nat::md_take())
@@ -677,12 +801,22 @@ int g_dupfix = -1;
         s2nat::feed_mode(mb);
         if (!mb) return;
         auto& B = bridge();
+        // The mailbox hands each snapshot out once and the bridge tick takes from it too: it leaves what it took in mb_q,
+        // and the copies get those and this tick's own take, oldest first. Before, the copies lost every snapshot the
+        // bridge tick got first (measured: 45%). natfeedall=0 = that old behaviour.
         std::string t;
-        if (!s2r::x0_in(t)) return;
-        B.mb_last = t;
-        size_t z = t.find('\x1a');
-        if (z != std::string::npos) t.resize(z);
-        s2nat::feed(t);
+        bool got = s2r::x0_in(t);
+        if (got) B.mb_last = t;
+        std::vector<std::string> q;
+        q.swap(B.mb_q);
+        if (fi("natfeedall", 1) != 1) q.clear();
+        if (got) q.push_back(std::move(t));
+        for (auto& x : q)
+        {
+            size_t z = x.find('\x1a');
+            if (z != std::string::npos) x.resize(z);
+            s2nat::feed(x);
+        }
     }
 }
 
@@ -696,6 +830,7 @@ namespace x0
 }
 
 extern "C" bool s2x_nd_send_ok() { return !x0::port(x0::Mod::damage) || s2m::damage::nd_send_allowed(); }
+extern "C" bool s2x_nd_send_ok_view(int view) { return !x0::port(x0::Mod::damage) || s2m::damage::nd_send_allowed(view); }
 extern "C" bool s2x_nd_apply_ok() { return !x0::port(x0::Mod::damage) || s2m::damage::nd_apply_allowed(); }
 extern "C" void s2x_nd_sent(double amount) { if (x0::port(x0::Mod::damage)) s2m::damage::nd_sent(amount); }
 extern "C" void s2x_nd_applied(double amount, double hp0, double hp1) { if (x0::port(x0::Mod::damage)) s2m::damage::nd_applied(amount, hp0, hp1); }

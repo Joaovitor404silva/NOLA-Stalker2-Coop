@@ -22,7 +22,7 @@ Offline only. No src edits, no live work, nothing written to s2rag. Status tags:
 - The s2n_nat C defaults are PROVEN equal to the last Lua-era DLL source (offline\b191mont\cpp\src 0bbf8dda). The only differences are natcover (0 -> 1, A1's area) and aggrop (0 -> 1). In the Lua era, Lua set only natcb from a flag, so there was no hidden Lua-set weapon knob.
 - Conclusion: no missing port and no flag-default difference explains the bug. It is a design gap that already existed before the port (compare the old §166 "weapon not showing but muzzle flash").
 
-## 2. Evidence (client log C:\S2DevRoot\...\ue4ss\UE4SS.log, 17:25-17:47)
+## 2. Evidence (client log D:\S2DevRoot\...\ue4ss\UE4SS.log, 17:25-17:47)
 - PROVEN: from 17:30:21 to 17:32:12 the combat samples show `eq_igual` = 100 % but `arma_na_mao` (AnimHumanWeaponData.bHasWeaponInHands, anim+WeaponData+0) only 57-90 %. Examples: 17:31:22 am=93 arma=57 eq=93; 17:30:42 am=133 arma=114 eq=133. So copies kept the host equip type (rifle) while their AnimBP said "no weapon in hands", and the 2 s redraw did not run, because it only checks eq. After 17:32:23, arma = eq.
 - PROVEN: in the whole session montnull nulos=0 and troca_sem_anim=0. No NULL weapon-anim montage was played and no redraw happened without an anim instance. nathol pulados was 0-877 per 10 s, so the copies' AI keeps entering holster state 2 and the detour blocks it. b191h arma_par (SetHandItemSkeletalMesh swaps) was 1-2 per 10 s while new copies were taken.
 - NOT PROVEN: whether the screenshot copies were in the 17:30-17:32 window (only the file time 17:34 is known). The samples cover only copies whose host is in combat. The gun's visibility is never sampled: since b170 the look diff counts no weapon visibility.

@@ -329,9 +329,16 @@ namespace x0
 
     void log(std::string_view text)
     {
+        if (text.size() > 8 && text[0] == '\x1f' && text.substr(1, 7) == "secret:")
+        {
+            auto& k = in::log_sink();
+            if (k.secret) k.secret(text.substr(8));
+            return;
+        }
         S2FR(fr::on_log(text));
         std::string line = "[NOLA:" + role() + "] " + std::string(text);
         auto& s = in::log_sink();
+        if (s.tee) s.tee(line);
         if (s.out) s.out(line);
         else
         {

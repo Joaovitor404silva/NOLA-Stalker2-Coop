@@ -89,6 +89,8 @@ struct QGuard {
     bool dead = false;
     bool hasOk = false;
     double ok = 0;
+    int godN = 0;
+    double godAt = 0;
 };
 
 struct QSense {
@@ -98,6 +100,7 @@ struct QSense {
     double hp = 0;
     bool ndDead = false;
     bool lifeDown = false;
+    bool godHeld = false;
 };
 
 struct QRes {
@@ -124,6 +127,7 @@ size_t loadVendorRows(const std::string& tsv);
 size_t vendorRowCount();
 
 struct VendHit { std::string kind, obj; double dist = 0; };
+bool vendorInfo(Id p, VendHit& out);
 bool vendorNear(double x, double y, double z, double r, VendHit& out);
 
 }

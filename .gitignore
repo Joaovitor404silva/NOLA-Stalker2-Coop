@@ -28,5 +28,6 @@ tests/net/out/udp/
 cppbuild/OutputRel/
 tests/flight/out/
 cppbuild/OutFast/
+cppbuild/deps_root.txt
 tests/fuzz/out/
 !modwork/tools/worlddiff/fixtures/*.log

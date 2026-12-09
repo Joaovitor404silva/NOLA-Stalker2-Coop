@@ -21,6 +21,7 @@ namespace s2m_wsplice
         size_t items = 0;
         uint32_t money = 0;
         std::string strip;
+        std::string dose;
         size_t stripIn = 0, stripOut = 0;
     };
 
@@ -28,4 +29,5 @@ namespace s2m_wsplice
     auto encode(const std::string& raw, const Codec& c, std::string& file, std::string& err) -> bool;
     auto run_raw(const std::string& clientRaw, const std::string& worldFile, const Codec& c, const s2m_savefile::Opt& o, bool fresh, Out& out, std::string& raw, std::string& err) -> bool;
     auto run(const std::string& clientFile, const std::string& worldFile, const Codec& c, const s2m_savefile::Opt& o, Out& out, std::string& err) -> bool;
+    auto clone(const std::string& ownFile, const std::string& hostFile, const Codec& c, std::string& file, std::string& how, std::string& err) -> bool;
 }

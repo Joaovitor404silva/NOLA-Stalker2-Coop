@@ -1,4 +1,6 @@
 #include "s2m_items.h"
+#include "s2m_quest_pickup.h"
+#include "s2n_nat_api.h"
 #if !defined(S2X_RELEASE) && defined(S2X_DEVCMD)
 #include "s2m_census_logic.h"
 #endif
@@ -179,6 +181,34 @@ namespace s2m_items
             bool mineLoaded = false;
             std::set<std::string> mine;
             std::optional<std::string> cid;
+            // List generation. Host: bumped by every load that replaces the list; sess is new for every host
+            // session, so a restarted host (epoch back to 0) is still a new generation for the joiner.
+            int epoch = 0;
+            std::string sess;
+            // Host: when each key was added in this session (the save copy keeps only keys older than the file).
+            std::map<std::string, double> addAt;
+            // Host: keys this session sent that the current list no longer has; the joiner drops them at once.
+            std::set<std::string> ever;
+            std::vector<std::string> gone;
+            size_t goneIx = 0;
+            // Host: every key the campaign ever had, for loads of saves without a copy. Until a load first replaces
+            // the list, taken.txt is that list; from then on taken.<camp>.all.txt keeps it (allOn).
+            bool allLoaded = false;
+            bool allOn = false;
+            std::set<std::string> all;
+            std::vector<std::string> allList;
+            // Joiner: the generation it follows and the keys the host confirmed in it.
+            bool genKnown = false;
+            std::string gSess;
+            int gEpoch = 0;
+            bool rec = false;
+            std::set<std::string> recSeen;
+            std::set<std::string> recLocal;
+            bool undoOn = false;
+            Obj undoPawn = 0;
+            int undoGen = 0;
+            double undoAt = 0;
+            std::vector<std::string> undoKeys;
         };
         struct LootReply
         {
@@ -291,6 +321,12 @@ namespace s2m_items
             std::string sid, id;
             double ta = 0;
             bool body = false;
+            bool flog = false;
+        };
+        struct LsHold
+        {
+            Counts base, took;
+            std::vector<s2x_is::IState> inst;
         };
         struct Ls
         {
@@ -306,19 +342,21 @@ namespace s2m_items
             bool ckLoaded = false;
             double ckAt = 0;
             std::map<std::string, CkRow> ck;
+            std::map<std::string, LsHold> hold;
         };
         struct Lock
         {
-            Obj widget = 0;
+            Obj widget = 0, winAlt = 0;
             std::optional<std::string> mine, denied, psid;
             std::optional<Counts> psnap;
             bool psnapInf = false;
             long long denies = 0, grants = 0;
-            std::optional<Counts> cfirst, clast, plast;
-            Counts ceq, cpre;
+            std::optional<Counts> cfirst, clast, plast, cbase;
+            Counts ceq, cpre, cthrew;
             size_t cix = 0;
             std::optional<std::vector<s2x_is::Inst>> pinst;
             std::vector<s2x_is::Inst> winst;
+            std::vector<s2x_is::IState> cinst;
         };
         struct SsHist
         {
@@ -335,6 +373,11 @@ namespace s2m_items
             std::string id;
             Counts snap;
             std::optional<std::string> guid;
+            std::optional<Counts> box;
+        };
+        struct SsHold
+        {
+            Counts base, took;
         };
         struct Ss
         {
@@ -356,6 +399,13 @@ namespace s2m_items
             bool ylOk = false;
             bool boxLoaded = false;
             Counts box;
+            Counts debt;
+            bool based = false, peerBased = false;
+            double recAt = 0;
+            std::string recSig, recDone;
+            std::set<long long> acked;
+            bool realBad = false;
+            std::optional<SsHold> boxHold;
         };
         struct ApPlace
         {
@@ -501,6 +551,7 @@ namespace s2m_items
             int swN = 0;
             std::optional<double> swAt;
             std::set<std::string> natNo;
+            std::set<std::string> xe;
             double denyLog = -1e9;
             int err = 0;
             bool mapOk = false;
@@ -536,7 +587,7 @@ namespace s2m_items
         {
             std::vector<McHold> kh, gh;
             std::vector<McRel> ur, yr, gr;
-            std::map<std::string, double> useen, yseen;
+            std::map<std::string, double> useen, yseen, yecho;
             std::vector<McGOwn> gown;
             std::vector<McHold> co;
             std::map<std::string, int> clh;
@@ -563,7 +614,7 @@ namespace s2m_items
             std::string id, sid, mesh, st;
             int owner = -1;
             long long seq = 0, n = 1;
-            double x = 0, y = 0, z = 0, t = 0;
+            double x = 0, y = 0, z = 0, t = 0, gs = -1;
         };
         struct DTake
         {
@@ -590,13 +641,18 @@ namespace s2m_items
             std::string id;
             long long seq = 0;
             Obj o = 0;
-            bool mine = false, wait = false, gone = false, iset = false;
-            std::string sid, mesh, st;
+            bool mine = false, wait = false, gone = false, iset = false, adopt = false, left = false, old = false;
+            std::string sid, mesh, st, seenMesh;
             long long n = 1;
             V3 p, last;
-            double born = 0, nextT = 0, spawnT = 0;
+            double born = 0, nextT = 0, spawnT = 0, inT = -1;
             int tries = 0;
             std::set<std::string> before;
+            // vanished next to the player: waiting (since chk) for the local count to rise above cb before it counts as a pick-up
+            double chk = -1;
+            long long cb = 0;
+            bool hasCb = false, hasCbi = false;
+            std::set<uint32_t> cbi;
         };
         struct DClaim
         {
@@ -613,6 +669,9 @@ namespace s2m_items
             bool loaded = false, armed = false, wasOpen = false, ever = false, snap = false;
             std::map<std::string, std::vector<std::string>> m2s;
             std::map<std::string, std::string> s2m;
+            std::map<std::string, std::vector<std::string>> c2s;
+            std::map<std::string, std::string> s2c;
+            std::set<Obj> artHid;
             std::string wk;
             double lastOpen = -1e9, scanAt = 0, baseAt = -1e9;
             int wState = -1;
@@ -627,6 +686,8 @@ namespace s2m_items
             std::vector<DEnt> ents;
             std::vector<DTake> takes;
             std::vector<DKept> kept;
+            std::set<std::string> old;
+            std::string hostTok;
             double rbAt = 0;
             double rbGs = 0;
             bool rbGsOk = false;
@@ -1328,6 +1389,29 @@ namespace s2m_items
             Obj a = E().interacted(pw);
             return VAL(a) ? a : 0;
         }
+        // lockwin: the game can keep more than one InventoryNew alive. A trader window opened earlier stays as a
+        // hidden instance and the next container opens in a new one, while first() (cached by x0) keeps returning
+        // the old one. Live 1.6.1 (2026-12-09): the joiner traded with Sidorovich, then opened his stash; the open
+        // was never seen (no LOCK_REQ, no ptake, no lsl@), so its roll was never shared and its take never reached
+        // the host. With lockwin=1, when the watched window is hidden and the player is using something, every
+        // InventoryNew is checked and the visible one is returned (0 if none, or with lockwin=0).
+        Obj invWinAny(Obj pw)
+        {
+            if (!FON("lockwin") || !interacted(pw)) return 0;
+            Lock& K = S().lock;
+            for (Obj o : E().all("InventoryNew"))
+            {
+                bool v = false;
+                if (!VAL(o) || !E().visible(o, v) || !v) continue;
+                if (o != K.winAlt)
+                {
+                    K.winAlt = o;
+                    LOG("NOLA lockwin: janela aberta numa outra instancia de InventoryNew (" + E().name(o) + "); a vigiada (" + (VAL(K.widget) ? E().name(K.widget) : std::string("-")) + ") esta oculta: passo a vigiar a aberta");
+                }
+                return o;
+            }
+            return 0;
+        }
         bool aliveOr(Obj o, bool def)
         {
             bool a = def;
@@ -1359,6 +1443,7 @@ namespace s2m_items
                     if (!k.empty() && !T.set.count(k)) { T.set.insert(k); T.list.push_back(k); }
                 }
             S().pt.base = T.set;
+            T.ever.insert(T.list.begin(), T.list.end());
             LOG("NOLA TAKEN: " + std::to_string(T.list.size()) + " chaves lidas de taken.txt");
         }
         std::set<std::string>& mineSet()
@@ -1396,6 +1481,7 @@ namespace s2m_items
             M2.insert(key);
             E().appendText("taken_mine.txt", key + "\n");
         }
+        void takenEver(const std::string& key);
         bool takenAdd(const std::string& key)
         {
             Taken& T = S().tk;
@@ -1403,16 +1489,29 @@ namespace s2m_items
             if (key.empty() || T.set.count(key)) return false;
             T.set.insert(key);
             T.list.push_back(key);
-            if (HOST()) E().appendText("taken.txt", key + "\n");
+            if (HOST())
+            {
+                E().appendText("taken.txt", key + "\n");
+                takenEver(key);
+            }
+            else if (T.rec) T.recLocal.insert(key);
             LOG("NOLA TAKEN +" + key + " (total " + std::to_string(T.list.size()) + ")");
             return true;
         }
         bool takenHas(const std::string& k) { return S().tk.loaded && S().tk.set.count(k) != 0; }
         bool dropHas(Obj o);
         bool dropSeen(Obj o);
+        bool dropArtOwn(Obj o, const V3& q, double now);
+        void dropArtQuiet(Obj o);
         void dropClear(const char* why);
         void qgReset(const char* why);
         void gClear();
+        void takenInstall(const std::vector<std::string>& keys, bool writeFile);
+        void takenGenReset();
+        std::string takenSess();
+        struct XGen;
+        bool takenGenIn(const XGen& g, const std::vector<std::string>& keys);
+        void takenGenDone(const XGen& g);
         void tkReset(const std::string& why)
         {
             State& st = S();
@@ -1448,18 +1547,49 @@ namespace s2m_items
             L.emp.clear();
             L.ix = 0;
             L.crd.reset();
+            L.hold.clear();
+            st.lock.cbase.reset();
+            st.lock.cthrew.clear();
+            st.lock.cinst.clear();
             st.ap.taken.clear();
+            takenGenReset();
             LOG(sf("NOLA TAKEN: %s: %d chaves da campanha anterior descartadas (chao, recipientes, lootshare, ptake, artefatos)", why.c_str(), (int)n));
         }
-        std::string tkTag(const std::string& s, std::vector<std::string>& keys)
+        struct XGen
+        {
+            bool has = false;
+            int epoch = 0;
+            std::string sess;
+            long long n = 0;
+            std::vector<std::string> gone;
+        };
+        // #X head: "=<campaign>", "*<epoch>.<host session>.<list size>", "-<key>" (a key the list dropped).
+        std::string tkTag(const std::string& s, std::vector<std::string>& keys, XGen& g)
         {
             keys = splitNE(s, '|');
             std::string tag;
-            if (!keys.empty() && keys[0].size() > 1 && keys[0][0] == '=')
+            g = XGen{};
+            size_t i = 0;
+            for (; i < keys.size(); ++i)
             {
-                tag = keys[0].substr(1);
-                keys.erase(keys.begin());
+                const std::string& h = keys[i];
+                if (h.size() < 2) break;
+                if (h[0] == '=') tag = h.substr(1);
+                else if (h[0] == '-') g.gone.push_back(h.substr(1));
+                else if (h[0] == '*')
+                {
+                    auto f = splitAll(h.substr(1), '.');
+                    if (f.size() == 3 && !f[0].empty() && allOf(f[0], isD) && !f[1].empty() && allOf(f[1], isX) && !f[2].empty() && allOf(f[2], isD))
+                    {
+                        g.has = true;
+                        g.epoch = std::atoi(f[0].c_str());
+                        g.sess = f[1];
+                        g.n = std::atoll(f[2].c_str());
+                    }
+                }
+                else break;
             }
+            keys.erase(keys.begin(), keys.begin() + (long long)i);
             return tag;
         }
         std::string corpseKey(Obj o)
@@ -1614,6 +1744,7 @@ namespace s2m_items
                             bool vis = false;
                             Obj w = E().first("InventoryNew");
                             if (w) E().visible(w, vis);
+                            if (!vis && invWinAny(E().controller())) vis = true;
                             if (vis)
                             {
                                 E().closeLoot(E().controller());
@@ -1645,13 +1776,16 @@ namespace s2m_items
                 std::string xs;
                 PART("X", xs);
                 std::vector<std::string> xk;
-                std::string xc = tkTag(xs, xk);
+                XGen xg;
+                std::string xc = tkTag(xs, xk, xg);
                 if (!xc.empty())
                 {
                     if (st.tk.cid && *st.tk.cid != xc) tkReset("campanha do host mudou (" + *st.tk.cid + " -> " + xc + ")");
                     st.tk.cid = xc;
                 }
+                if (!takenGenIn(xg, xk)) xk.clear();
                 for (auto& k : xk) if (!takenHas(k)) takenAdd(k);
+                takenGenDone(xg);
                 bool down = E().keyDownG();
                 auto latch = E().keyLatch();
                 bool latched = latch && (now - *latch) < 1.0 && (!L.latchUsed || *L.latchUsed != *latch);
@@ -1717,6 +1851,17 @@ namespace s2m_items
                 std::vector<std::string> part;
                 std::string cid = E().campaign();
                 if (!cid.empty()) part.push_back("=" + cid);
+                // The generation goes out once a load has replaced the list; before that the joiner just adds keys.
+                if (st.tk.loaded && st.tk.epoch > 0)
+                {
+                    Taken& T = st.tk;
+                    part.push_back("*" + std::to_string(T.epoch) + "." + takenSess() + "." + std::to_string(TL.size()));
+                    if (!T.gone.empty())
+                    {
+                        T.goneIx = (T.goneIx + 1) % T.gone.size();
+                        part.push_back("-" + T.gone[T.goneIx]);
+                    }
+                }
                 if (!TL.empty())
                 {
                     long long n = (long long)TL.size();
@@ -1760,9 +1905,14 @@ namespace s2m_items
             return s;
         }
 
-        bool gHide(Obj o)
+        bool gHide(Obj o, bool forGood = true)
         {
             if (!E().setHidden(o, true)) return false;
+            if (forGood && FI("gndstill", 1) == 1)
+            {
+                int n = E().stopPhysics(o);
+                if (n > 0) LOG(sf("NOLA GROUND_STILL %s: hidden as taken, physics stopped on %d component(s) before its collision goes off", E().name(o).c_str(), n));
+            }
             E().setCollision(o, false);
             bool hidden = false;
             return E().hidden(o, hidden) && hidden;
@@ -2170,6 +2320,11 @@ namespace s2m_items
                 if (sc == std::string::npos || !allOf(ent.substr(0, sc), isD)) continue;
                 std::string xyz[3], cls, mesh;
                 if (!gParse(ent.substr(sc + 1), xyz, cls, mesh)) continue;
+                if (HOST() && s2m_quest_pickup::host_ground(numOr(xyz[0], 0), numOr(xyz[1], 0), numOr(xyz[2], 0), cls, mesh))
+                {
+                    LOG("NOLA ground: quest pickup kept for the host's native interaction: " + ent);
+                    continue;
+                }
                 if (MC() && HOST())
                 {
                     if (!mcGOwnTake(gi.pid, numOr(xyz[0], 0), numOr(xyz[1], 0), numOr(xyz[2], 0), cls, mesh, ent)) continue;
@@ -2224,6 +2379,8 @@ namespace s2m_items
                     if (!startsWith(k, "item@")) continue;
                     std::string xyz[3], cls, mesh;
                     if (!gParse(k.substr(5), xyz, cls, mesh)) continue;
+                    // Older guest pickups may already have left a saved taken key.
+                    if (HOST() && s2m_quest_pickup::host_ground(numOr(xyz[0], 0), numOr(xyz[1], 0), numOr(xyz[2], 0), cls, mesh)) continue;
                     GMatch m = gFind(numOr(xyz[0], 0), numOr(xyz[1], 0), numOr(xyz[2], 0), cls, mesh);
                     if (!m.local.empty())
                     {
@@ -2677,6 +2834,7 @@ namespace s2m_items
         bool genSid(const std::string& sid) { return sid.size() == 16 && allOf(sid, isX); }
         bool contGenOn() { return FON("contall") && FON("ptake") && FON("lootshare") && FON("lscont"); }
         bool depOn() { return FON("cdeposit") && FON("ptake") && FON("lootshare") && FON("lscont") && FON("taken"); }
+        bool lsThrowOn() { return FON("ptake") && FON("lootshare") && FON("lscont") && FON("taken"); }
         std::optional<std::string> contKey(const std::string& id)
         {
             if (auto t = partialSid(id)) return t;
@@ -3098,6 +3256,140 @@ namespace s2m_items
             if (!VAL(w)) w = E().first("InventoryNew");
             return w;
         }
+        void lsInstSet(Lock& K, Obj w)
+        {
+            if (!isOn() || !VAL(w)) { K.cinst.clear(); return; }
+            bool ok = false;
+            auto v = isRead(w, 1, ok);
+            K.cinst = ok ? s2x_is::expand(v, true) : std::vector<s2x_is::IState>{};
+        }
+        Counts lsExpect(const Lock& K)
+        {
+            Counts base;
+            if (K.cfirst)
+            {
+                std::set<std::string> all;
+                for (auto& kv : *K.cfirst) all.insert(kv.first);
+                for (auto& kv : K.ceq) all.insert(kv.first);
+                for (auto& s : all)
+                {
+                    long long n = g0(*K.cfirst, s) + g0(K.ceq, s) - g0(K.cthrew, s);
+                    if (n > 0) base[s] = n;
+                }
+                return base;
+            }
+            if (!K.cbase) return base;
+            base = *K.cbase;
+            for (auto& kv : K.cthrew)
+            {
+                long long n = g0(base, kv.first) - kv.second;
+                if (n > 0) base[kv.first] = n;
+                else base.erase(kv.first);
+            }
+            return base;
+        }
+        Counts lsThrowDiff(const Counts& base, const Counts& live, const Counts& took)
+        {
+            Counts d;
+            for (auto& kv : base)
+            {
+                if (qs(kv.first) || !isSid(kv.first)) continue;
+                long long n = kv.second - g0(live, kv.first) - g0(took, kv.first);
+                if (n > 0) d[kv.first] = n;
+            }
+            return d;
+        }
+        std::vector<s2x_is::IState> lsThrowGone(const std::vector<s2x_is::IState>& before, Obj w)
+        {
+            if (!isOn() || before.empty() || !VAL(w)) return {};
+            bool ok = false;
+            auto now = isRead(w, 1, ok);
+            if (!ok) return {};
+            return s2x_is::minus(before, s2x_is::expand(now, true));
+        }
+        void lsThrowEmit(const std::string& sid, const Counts& loss, const std::vector<s2x_is::IState>& gone)
+        {
+            std::vector<std::string> r;
+            for (auto& kv : loss)
+                if (kv.second > 0 && isSid(kv.first) && !qs(kv.first)) r.push_back(kv.first + "x" + lld(kv.second));
+            std::sort(r.begin(), r.end());
+            std::string items = join(r, ",");
+            if (items.empty()) return;
+            std::vector<s2x_is::IState> ts = isTake(gone, items, {});
+            std::string key = sf("ctake@%s;%c%d;%s", sid.c_str(), ROLE()[0], E().random(1, 999999), items.c_str()) + isSeg(ts);
+            State& st = S();
+            st.pt.applied.insert(key);
+            if (FON("taken"))
+            {
+                if (HOST()) takenAdd(key);
+                else { st.tList.push_back(TOut{key, NOW() + F("resend", 6)}); takenAdd(key); }
+            }
+            if (!ts.empty()) LOG("NOLA istate: thrown from " + sid + " with state: " + isShow(ts));
+            LOG("NOLA ptake: jogado do recipiente " + sid + ": " + items);
+        }
+        void lsThrowHeld(const std::string& sid, const Counts& live, Obj w)
+        {
+            Ls& L = S().ls;
+            auto it = L.hold.find(sid);
+            if (it == L.hold.end()) return;
+            LsHold h = it->second;
+            L.hold.erase(it);
+            Counts d = lsThrowDiff(h.base, live, h.took);
+            if (d.empty()) return;
+            lsThrowEmit(sid, d, lsThrowGone(h.inst, w));
+        }
+        void lsThrowNote(const std::string& sid, const Counts& live, Obj w)
+        {
+            Lock& K = S().lock;
+            Counts d = lsThrowDiff(lsExpect(K), live, lsTook(sid));
+            if (d.empty()) return;
+            lsThrowEmit(sid, d, lsThrowGone(K.cinst, w));
+            for (auto& kv : d) K.cthrew[kv.first] += kv.second;
+            lsInstSet(K, w);
+        }
+        void lsThrowKeep(const std::string& sid)
+        {
+            Lock& K = S().lock;
+            if (!K.cbase && !K.cfirst) return;
+            LsHold h;
+            h.base = lsExpect(K);
+            h.took = lsTook(sid);
+            h.inst = K.cinst;
+            S().ls.hold[sid] = h;
+        }
+        bool lsListed(const std::string& sid)
+        {
+            Ls& L = S().ls;
+            return L.canon.count(sid) != 0 || L.mine.count(sid) != 0;
+        }
+        void lsBaseTake(const std::string& sid, const Counts& cur, Obj w, bool emit)
+        {
+            Lock& K = S().lock;
+            if (emit) lsThrowHeld(sid, cur, w);
+            if (!K.cbase)
+            {
+                if (!emit && S().ls.hold.count(sid)) return;
+                K.cbase = cur;
+                lsInstSet(K, w);
+                return;
+            }
+            if (emit) lsThrowNote(sid, cur, w);
+        }
+        void lsThrowSync(Obj w)
+        {
+            if (!lsThrowOn()) return;
+            Lock& K = S().lock;
+            if (!K.cbase) return;
+            Counts cur;
+            if (!VAL(w) || !E().natItems(w, 1, false, cur)) return;
+            for (auto& kv : K.cthrew)
+            {
+                long long n = g0(cur, kv.first) + kv.second;
+                if (n > 0) cur[kv.first] = n;
+            }
+            K.cbase = cur;
+            lsInstSet(K, w);
+        }
         bool lsEqWin(const char* what, const std::string& name, Obj w, const Counts& cur, Counts t, const std::vector<std::string>& keys)
         {
             for (auto& kv : lsTook(name)) t[kv.first] = g0(t, kv.first) - kv.second;
@@ -3166,6 +3458,7 @@ namespace s2m_items
             std::sort(rm.begin(), rm.end());
             LOG(sf("NOLA %s: %s igualado a lista comum na janela aberta (%d tiradas contadas; nada tirado do jogador, janela aberta): +[%s] -[%s]", what, name.c_str(), (int)keys.size(), join(add, " ").c_str(),
                    join(rm, " ").c_str()));
+            lsThrowSync(w);
             return ok;
         }
         Counts lsCtgt(const std::string& sid, const std::string& list, std::vector<std::string>& keys)
@@ -3225,6 +3518,7 @@ namespace s2m_items
             for (auto& k : keys) st.pt.applied.insert(k);
             std::sort(rm.begin(), rm.end());
             LOG(sf("NOLA lscont: recipiente %s aberto de novo: %d tiradas novas do outro jogador tiradas da minha copia na janela aberta (janela aberta): -[%s]", sid.c_str(), (int)keys.size(), join(rm, " ").c_str()));
+            lsThrowSync(w);
         }
         bool lsPend(const std::string& sid)
         {
@@ -3247,6 +3541,8 @@ namespace s2m_items
             Counts p;
             if (VAL(pw) && E().natItems(pw, 0, true, p)) K.plast = p;
             else K.plast.reset();
+            K.cthrew.clear();
+            lsInstSet(K, lootWin());
         }
         void lsCreadDep(const LsRead& R, Obj w, const Counts& cur)
         {
@@ -3311,17 +3607,33 @@ namespace s2m_items
                 LOG("NOLA lscont: janela de " + R.sid + " fechada antes da leitura (abra de novo)");
                 return;
             }
-            if (NOW() < R.ta) return;
             bool dep = depOn();
-            if (dep && lsPend(R.sid))
+            if (NOW() < R.ta || (dep && lsPend(R.sid)))
             {
+                if (!R.body && lsThrowOn() && !K.cbase)
+                {
+                    Counts early;
+                    Obj ew = lootWin();
+                    if (VAL(ew) && E().natItems(ew, 1, false, early)) lsBaseTake(R.sid, early, ew, dep || lsListed(R.sid));
+                }
+                if (NOW() < R.ta) return;
+                L.crd->ta = NOW() + F("lsctake", 0.3);
+                return;
+            }
+            Obj w = lootWin();
+            Counts cur;
+            bool nat = VAL(w) && E().natItems(w, 1, false, cur);
+            if (!nat && !R.body && lsThrowOn())
+            {
+                if (!L.crd->flog)
+                {
+                    LOG("NOLA lscont: leitura nativa do recipiente " + R.sid + " indisponivel: fica com a rolagem desta PC (nada tirado, janela aberta)");
+                    L.crd->flog = true;
+                }
                 L.crd->ta = NOW() + F("lsctake", 0.3);
                 return;
             }
             L.crd.reset();
-            Obj w = lootWin();
-            Counts cur;
-            bool nat = VAL(w) && E().natItems(w, 1, false, cur);
             if (R.body)
             {
                 std::vector<std::string> keys;
@@ -3351,6 +3663,7 @@ namespace s2m_items
                 LOG("NOLA lscont: leitura nativa do recipiente " + R.sid + " indisponivel: fica com a rolagem desta PC (nada tirado, janela aberta)");
                 return;
             }
+            if (lsThrowOn()) lsBaseTake(R.sid, cur, w, dep || lsListed(R.sid));
             lsScan();
             if (dep)
             {
@@ -3623,6 +3936,9 @@ namespace s2m_items
             K.cix = 0;
             K.pinst.reset();
             K.winst.clear();
+            K.cbase.reset();
+            K.cthrew.clear();
+            K.cinst.clear();
         }
         void depSample()
         {
@@ -3726,6 +4042,8 @@ namespace s2m_items
             if (!VAL(w)) { w = E().first("InventoryNew"); K.widget = w; }
             bool open = false;
             if (VAL(w)) { bool v = false; if (E().visible(w, v)) open = v; }
+            if (!open)
+                if (Obj o = invWinAny(pw)) { K.widget = w = o; open = true; }
             std::optional<std::string> id;
             Obj a = 0;
             if (open)
@@ -3793,6 +4111,7 @@ namespace s2m_items
                     K.grants += 1;
                     LOG("NOLA LOCK_REQ " + *id);
                     LOG("NOLA LOCK_GRANT " + *id + (held ? " (conflito: host fica)" : ""));
+                    if (K.psid && lsThrowOn() && !S().ls.hold.count(*K.psid)) lsThrowKeep(*K.psid);
                     K.psid = contKey(*id);
                     K.psnap.reset();
                     K.psnapInf = false;
@@ -3835,6 +4154,19 @@ namespace s2m_items
                     LOG("NOLA LOCK_REL " + mine);
                     if (K.psid && K.psnap)
                     {
+                        if (lsThrowOn())
+                        {
+                            bool emit = depOn() || lsListed(*K.psid);
+                            Counts tw;
+                            Obj twW = lootWin();
+                            bool got = VAL(twW) && E().natItems(twW, 1, false, tw);
+                            if (got && emit)
+                            {
+                                lsThrowHeld(*K.psid, tw, twW);
+                                if (K.cbase || K.cfirst) lsThrowNote(*K.psid, tw, twW);
+                            }
+                            else if (!S().ls.hold.count(*K.psid)) lsThrowKeep(*K.psid);
+                        }
                         long long m;
                         Counts after = invSnapI(pw, m);
                         std::string items = invDeltaK(K, after);
@@ -3955,8 +4287,40 @@ namespace s2m_items
                         ssOps(Sx.led, op);
                     }
                 LOG("NOLA stash: livro do host carregado, " + std::to_string(Sx.hist.size()) + " operacoes");
+                std::string dt;
+                if (FON("ssreal") && E().readText("ss_debt.txt", dt))
+                    for (auto& l : lines(dt))
+                    {
+                        auto f = splitAll(l, '\t');
+                        if (f.size() != 2 || !allOf(f[0], isW) || !allOf(f[1], isD)) continue;
+                        long long n = (long long)numOr(f[1], 0);
+                        if (n > 0) Sx.debt[f[0]] = n;
+                    }
             }
+            else if (FON("ssreal")) Sx.seq = ((long long)E().wallSecs() % 10000000) * 100;
             return Sx;
+        }
+        void debtAdd(Ss& Sx, const std::string& sid, long long n)
+        {
+            long long v = g0(Sx.debt, sid) + n;
+            if (v > 0) Sx.debt[sid] = v; else Sx.debt.erase(sid);
+            if (!HOST()) return;
+            std::string out;
+            for (auto& kv : Sx.debt) out += kv.first + "\t" + lld(kv.second) + "\n";
+            E().writeText("ss_debt.txt", out);
+        }
+        long long outSeq(const std::string& s)
+        {
+            size_t c = s.find(',');
+            if (c == std::string::npos || c == 0 || !allOf(s.substr(0, c), isD)) return -1;
+            return (long long)numOr(s.substr(0, c), -1);
+        }
+        bool ssRel() { return FON("ssreal") && !HOST() && MC(); }
+        bool ssPending(Ss& Sx)
+        {
+            for (auto& e : Sx.out)
+                if (!Sx.acked.count(outSeq(e.s))) return true;
+            return false;
         }
         void ssRecord(Ss& Sx, const std::string& op)
         {
@@ -3987,8 +4351,15 @@ namespace s2m_items
             double now = NOW();
             std::vector<ItOutE> keep;
             std::vector<std::string> parts;
-            for (auto& e : Sx.out) if (now - e.t < 2) { keep.push_back(e); parts.push_back(e.s); }
+            bool rel = ssRel();
+            for (auto& e : Sx.out) if (now - e.t < 2 || (rel && !Sx.acked.count(outSeq(e.s)))) { keep.push_back(e); parts.push_back(e.s); }
             Sx.out = keep;
+            if (!Sx.acked.empty())
+            {
+                std::set<long long> live;
+                for (auto& e : Sx.out) { long long q = outSeq(e.s); if (Sx.acked.count(q)) live.insert(q); }
+                Sx.acked = live;
+            }
             std::string r = parts.empty() ? std::string() : "#Y:" + join(parts, "|");
             if (HOST() && E().lookOn())
             {
@@ -4003,6 +4374,7 @@ namespace s2m_items
                 Y.rr = Y.rr % Y.chunks.size() + 1;
                 E().lookPut("YL" + std::to_string(Y.rr) + "~" + Y.chunks[Y.rr - 1]);
                 r += "#YL:" + std::to_string(Y.chunks.size()) + "," + join(Y.hashes, ".");
+                if (FON("ssreal") && Sx.based) r += "#YB:1";
             }
             return r;
         }
@@ -4021,6 +4393,23 @@ namespace s2m_items
             if (i == 2 || i >= t.size() || t[i] != '~') return t;
             return t.substr(i + 1);
         }
+        void ssThrowApply(Ss& Sx, const Counts& base, const Counts& took, const Counts& live, double now)
+        {
+            std::vector<std::string> hop;
+            for (auto& kv : base)
+            {
+                if (qs(kv.first) || !isSid(kv.first)) continue;
+                long long n = kv.second - g0(live, kv.first) - g0(took, kv.first);
+                if (n > 0) hop.push_back("-" + kv.first + "x" + lld(n));
+            }
+            if (hop.empty()) return;
+            std::string op = join(hop, ".");
+            ssOps(Sx.led, op);
+            ssRecord(Sx, op);
+            Sx.seq += 1;
+            Sx.out.push_back(ItOutE{now, lld(Sx.seq) + "," + op});
+            LOG("NOLA stash: jogado da caixa: " + op);
+        }
         void ssTick()
         {
             if (!FON("sstash")) return;
@@ -4030,7 +4419,8 @@ namespace s2m_items
             Obj pw = E().pawn();
             if (!VAL(pw)) return;
             uint64_t addr = E().addr(pw);
-            if (!Sx.addr || *Sx.addr != addr) { Sx.addr = addr; Sx.addrAt = now; Sx.addrN += 1; Sx.open.reset(); }
+            if (!Sx.addr || *Sx.addr != addr) { Sx.addr = addr; Sx.addrAt = now; Sx.addrN += 1; Sx.open.reset(); Sx.boxHold.reset(); Sx.based = false; Sx.recSig.clear(); Sx.recDone.clear(); }
+            bool real = FON("ssreal");
             if (HOST() && !Sx.hist.empty() && now >= Sx.rbAt)
             {
                 Sx.rbAt = now + 5;
@@ -4046,6 +4436,10 @@ namespace s2m_items
                     Sx.hist = keep;
                     ssRewrite();
                     Sx.yl.reset();
+                    Sx.based = false;
+                    Sx.recSig.clear();
+                    // the loaded box is the truth again: a debt from the dropped history would hide real items
+                    if (real && !Sx.debt.empty()) { Sx.debt.clear(); debtAdd(Sx, std::string(), 0); LOG("NOLA stash: divida da caixa zerada (save mais antigo)"); }
                 }
                 if (now - Sx.addrAt >= 12) Sx.rbAddr = addr;
             }
@@ -4062,16 +4456,92 @@ namespace s2m_items
                 if (ia && E().guidHex(ia, g)) o.guid = g;
                 Sx.open = o;
                 LOG("NOLA stash: caixa aberta; inventario anotado");
+                if (real)
+                {
+                    Counts R, W;
+                    bool a = !Sx.realBad && E().natStash(R);
+                    Obj w = lootWin();
+                    bool b = VAL(w) && E().natItems(w, 1, true, W);
+                    long long n = 0;
+                    for (auto& kv : R) n += kv.second;
+                    LOG(sf("NOLA stash: caixa real lida=%s: %lld itens de %d tipos; janela lida=%s igual=%s", bstr(a).c_str(), n, (int)R.size(), bstr(b).c_str(), bstr(a && b && R == W).c_str()));
+                    if (a && b && R != W)
+                    {
+                        Sx.realBad = true;
+                        Sx.based = false;
+                        Sx.boxHold.reset();
+                        LOG("NOLA stash: a caixa real lida nao e a da janela: leitura real desligada");
+                    }
+                    else if (a)
+                    {
+                        if (Sx.boxHold)
+                        {
+                            ssThrowApply(Sx, Sx.boxHold->base, Sx.boxHold->took, R, now);
+                            Sx.boxHold.reset();
+                        }
+                        Sx.open->box = R;
+                    }
+                }
             }
             else if (Sx.open && (!mine || *mine != Sx.open->id))
             {
                 long long m;
                 Counts after = invSnapI(pw, m);
+                Counts toss;
+                if (real && !Sx.realBad)
+                {
+                    Counts nowBox;
+                    bool got = E().natStash(nowBox);
+                    if (got && Sx.boxHold)
+                    {
+                        ssThrowApply(Sx, Sx.boxHold->base, Sx.boxHold->took, nowBox, now);
+                        Sx.boxHold.reset();
+                    }
+                    if (got && Sx.open->box)
+                    {
+                        for (auto& kv : *Sx.open->box)
+                        {
+                            if (qs(kv.first) || !isSid(kv.first)) continue;
+                            long long gain = std::max<long long>(0, g0(after, kv.first) - g0(Sx.open->snap, kv.first));
+                            long long n = kv.second - g0(nowBox, kv.first) - gain;
+                            if (n > 0) toss[kv.first] = n;
+                        }
+                    }
+                    else if (!got && Sx.open->box)
+                    {
+                        SsHold h;
+                        h.base = *Sx.open->box;
+                        for (auto& kv : after)
+                        {
+                            long long g = kv.second - g0(Sx.open->snap, kv.first);
+                            if (g > 0 && isSid(kv.first) && !qs(kv.first)) h.took[kv.first] = g;
+                        }
+                        Sx.boxHold = h;
+                    }
+                }
                 std::vector<std::string> ops;
                 long long ghost = 0;
+                std::vector<std::string> extra;
                 for (auto& sid : sids())
                 {
                     long long d = g0(after, sid) - g0(Sx.open->snap, sid);
+                    if (real)
+                    {
+                        if (d > 0)
+                        {
+                            long long have = g0(Sx.led, sid);
+                            if (d > have)
+                            {
+                                long long s = std::min<long long>(d - have, g0(Sx.debt, sid));
+                                if (s > 0) { rmP(sid, s); ghost += s; debtAdd(Sx, sid, -s); }
+                                if (d - have > s) extra.push_back(sid + "x" + lld(d - have - s));
+                                d = have;
+                            }
+                            if (d > 0) ops.push_back("-" + sid + "x" + lld(d));
+                        }
+                        else if (d < 0) ops.push_back("+" + sid + "x" + lld(-d));
+                        continue;
+                    }
                     if (d != 0 && FON("ssbox")) boxAdd(sid, -d);
                     if (d > 0)
                     {
@@ -4085,6 +4555,7 @@ namespace s2m_items
                     }
                     else if (d < 0) ops.push_back("+" + sid + "x" + lld(-d));
                 }
+                for (auto& kv : toss) ops.push_back("-" + kv.first + "x" + lld(kv.second));
                 SsOpen opened = *Sx.open;
                 Sx.open.reset();
                 if (!ops.empty())
@@ -4096,6 +4567,7 @@ namespace s2m_items
                     Sx.out.push_back(ItOutE{now, lld(Sx.seq) + "," + op + (opened.guid ? (".@" + *opened.guid) : std::string())});
                 }
                 LOG(sf("NOLA stash: caixa fechada: %s%s", ops.empty() ? "nada mudou" : join(ops, " ").c_str(), ghost > 0 ? (" | " + lld(ghost) + " itens fantasma tirados de mim").c_str() : ""));
+                if (!extra.empty()) LOG("NOLA stash: tirados da caixa e fora do livro, ficam com o jogador: " + join(extra, " "));
             }
             if (now - Sx.pruneAt.value_or(-10) >= 1)
             {
@@ -4115,8 +4587,10 @@ namespace s2m_items
             if (mc && now - M.yPrune.value_or(-10) >= 1)
             {
                 M.yPrune = now;
+                // ssreal: a client resends every tick until acked, so a key only goes stale once the client stopped
+                double age = real ? 600 : 5;
                 for (auto it = M.yseen.begin(); it != M.yseen.end();)
-                    if (now - it->second > 5) it = M.yseen.erase(it); else ++it;
+                    if (now - it->second > age) { M.yecho.erase(it->first); it = M.yseen.erase(it); } else ++it;
             }
             std::string ys;
             if (mc && HOST())
@@ -4145,6 +4619,13 @@ namespace s2m_items
                         size_t c0 = ev.find(',');
                         if (c0 == std::string::npos) continue;
                         int pid = tokPid(ev.substr(0, c0));
+                        if (real && pid == me)
+                        {
+                            long long q = outSeq(ev.substr(c0 + 1));
+                            bool mine = false;
+                            for (auto& e : Sx.out) if (outSeq(e.s) == q) mine = true;
+                            if (mine && Sx.acked.insert(q).second) LOG(sf("NOLA stash: o host confirmou a minha mexida (seq %lld)", q));
+                        }
                         if (pid < 0 || pid == me) continue;
                         yins.push_back(YIn{ev.substr(c0 + 1), ev.substr(0, c0), pid});
                     }
@@ -4162,7 +4643,13 @@ namespace s2m_items
                     std::string key = yi.tok + ":" + ev.substr(0, cm);
                     bool was = M.yseen.count(key) != 0;
                     M.yseen[key] = now;
-                    if (was) continue;
+                    if (was)
+                    {
+                        // the client still has no ack (its echo was lost): echo again, at most once a second
+                        if (HOST() && real && now - M.yecho[key] >= 1) { M.yecho[key] = now; M.yr.push_back(McRel{now, yi.tok + "," + ev}); }
+                        continue;
+                    }
+                    M.yecho[key] = now;
                     M.yIn += 1;
                     if (HOST()) M.yr.push_back(McRel{now, yi.tok + "," + ev});
                     LOG(sf("NOLA stash: mexida do pid %d na caixa (seq %s)", yi.pid, ev.substr(0, cm).c_str()));
@@ -4185,12 +4672,23 @@ namespace s2m_items
                         ++p;
                     }
                 }
+                Counts R;
+                bool rd = false, rdTried = false;
+                long long rmN = 0, owe = 0;
                 for (auto& it : signItems(op))
                 {
                     if (it.sign == '+')
                     {
                         ssQueue("S2U_SA_", it.sid, it.n);
-                        if (FON("ssbox")) boxAdd(it.sid, it.n);
+                        if (!real && FON("ssbox")) boxAdd(it.sid, it.n);
+                    }
+                    else if (real)
+                    {
+                        if (!rdTried) { rdTried = true; rd = !Sx.realBad && E().natStash(R); }
+                        long long phys = rd ? std::min<long long>(it.n, g0(R, it.sid)) : it.n;
+                        long long done = 0;
+                        if (rd && phys > 0 && E().natStashRm(it.sid, phys, done)) { R[it.sid] = g0(R, it.sid) - done; rmN += done; }
+                        if (phys > done) { debtAdd(Sx, it.sid, phys - done); owe += phys - done; }
                     }
                     else if (FON("ssremove") && g)
                     {
@@ -4198,7 +4696,12 @@ namespace s2m_items
                         for (long long j = 0; j < k; ++j) st.it.run.push_back("S2U_SR_" + *g + "_" + it.sid + "_1");
                     }
                 }
-                LOG("NOLA stash: o outro jogador mexeu na caixa: " + op + (FON("ssremove") ? "" : " (retiradas so no livro)"));
+                if (real)
+                {
+                    if (rmN > 0 && Sx.open) E().natRefresh(lootWin());
+                    LOG(sf("NOLA stash: o outro jogador mexeu na caixa: %s (tirados da minha caixa: %lld, a dever: %lld)", op.c_str(), rmN, owe));
+                }
+                else LOG("NOLA stash: o outro jogador mexeu na caixa: " + op + (FON("ssremove") ? "" : " (retiradas so no livro)"));
             }
             if (!HOST() && E().lookOn())
             {
@@ -4227,7 +4730,7 @@ namespace s2m_items
                             Sx.ylOk = true;
                         }
                     }
-                    if (Sx.ylOk && (!Sx.fillAddr || *Sx.fillAddr != addr) && now - Sx.addrAt >= F("ssdelay", 10))
+                    if (!real && Sx.ylOk && (!Sx.fillAddr || *Sx.fillAddr != addr) && now - Sx.addrAt >= F("ssdelay", 10))
                     {
                         Sx.fillAddr = addr;
                         long long n = 0, kinds = 0;
@@ -4250,6 +4753,65 @@ namespace s2m_items
                     }
                 }
             }
+            if (!real) return;
+            if (!HOST())
+            {
+                std::string yb;
+                Sx.peerBased = PART("YB", yb) && yb == "1";
+            }
+            if (Sx.open || now < Sx.recAt || !st.it.run.empty()) return;
+            if (now - Sx.addrAt < (HOST() ? 12 : F("ssdelay", 10))) return;
+            if (!HOST() && (!Sx.ylOk || ssPending(Sx))) return;
+            Sx.recAt = now + 5;
+            Counts R;
+            if (Sx.realBad || !E().natStash(R)) return;
+            if (Sx.boxHold)
+            {
+                ssThrowApply(Sx, Sx.boxHold->base, Sx.boxHold->took, R, now);
+                Sx.boxHold.reset();
+            }
+            bool trim = !HOST() && Sx.peerBased && FON("csave");
+            std::vector<std::string> ops;
+            for (auto& sid : sids())
+            {
+                long long have = g0(Sx.led, sid);
+                long long d = HOST() ? std::max<long long>(0, g0(R, sid) - g0(Sx.debt, sid)) - have : have - g0(R, sid);
+                if (d > 0) ops.push_back("+" + sid + "x" + lld(d));
+                else if (d < 0 && trim) ops.push_back("-" + sid + "x" + lld(-d));
+            }
+            std::string sig = join(ops, ".");
+            if (sig.empty())
+            {
+                Sx.recSig.clear();
+                Sx.recDone.clear();
+                if (HOST()) Sx.based = true;
+                return;
+            }
+            if (sig != Sx.recSig) { Sx.recSig = sig; return; }
+            Sx.recSig.clear();
+            if (HOST())
+            {
+                ssOps(Sx.led, sig);
+                ssRecord(Sx, sig);
+                Sx.based = true;
+                LOG("NOLA stash: livro do host igualado a caixa real (itens que o livro nao conhecia): " + sig);
+                return;
+            }
+            if (sig == Sx.recDone) return;
+            Sx.recDone = sig;
+            long long add = 0, rm = 0, left = 0;
+            for (auto& it : signItems(sig))
+            {
+                if (it.sign == '+') { ssQueue("S2U_SA_", it.sid, it.n); add += it.n; }
+                else
+                {
+                    long long done = 0;
+                    E().natStashRm(it.sid, it.n, done);
+                    rm += done;
+                    left += it.n - done;
+                }
+            }
+            LOG(sf("NOLA stash: copia igualada a caixa do host: %s (postos %lld, tirados %lld, nao tirados %lld)", sig.c_str(), add, rm, left));
         }
 
         const char* ART_QUIET[] = {"/Script/AkAudio.AkComponent", "/Script/Niagara.NiagaraComponent", "/Script/Stalker2.PhysicsInteractionComponent", "/Script/Stalker2.ArtifactInteractableComponent"};
@@ -4365,6 +4927,7 @@ namespace s2m_items
             }
             LOG(sf("NOLA art2: artefato %s %s (%d componentes%s)", id.c_str(), on ? "silenciado" : "reativado", n, ""));
         }
+        void dropArtQuiet(Obj o) { apSilence(S().ap, E().name(o), o, true); }
         void apTick()
         {
             Ap& P = apInit();
@@ -4447,6 +5010,11 @@ namespace s2m_items
                     }
                     continue;
                 }
+                if (dropArtOwn(o, q, now))
+                {
+                    P.track.erase(id);
+                    continue;
+                }
                 ApTrack& T = P.track[id];
                 T.place = apPlace(P, q.x, q.y);
                 if (hasPp) T.pd = std::sqrt(sq(q.x - ppv.x) + sq(q.y - ppv.y) + sq(q.z - ppv.z)); else T.pd.reset();
@@ -4454,7 +5022,7 @@ namespace s2m_items
                 if (closed && !P.hid.count(id))
                 {
                     P.hid[id] = o;
-                    gHide(o);
+                    gHide(o, false);
                     apSilence(P, id, o, true);
                 }
                 else if (!closed && P.hid.count(id))
@@ -4598,6 +5166,28 @@ namespace s2m_items
             E().setCollision(o, false);
             E().setInteraction(o, false);
         }
+        bool clXOn() { return F("clmark", 1) == 1; }
+        void clXEval(const std::string& hid, Obj o)
+        {
+            if (!clXOn() || !o || !E().lootMark(o)) return;
+            if (!FON("cllog")) return;
+            Counts c;
+            bool ok = E().natItems(o, 0, false, c);
+            LOG("NOLA cloot: marca de saque de " + hid + " reavaliada pelo jogo (CreateDeathBodyMarker): " + (ok ? "itens pegaveis=" + clEnc(c) : std::string("sem leitura nativa")));
+        }
+        bool clXEmpty(Cl& C, const std::string& hid, Obj o)
+        {
+            if (!clXOn() || !o || !E().invReadable(o)) return false;
+            Counts t, q;
+            clCount(o, true, t, q);
+            for (auto& kv : clAdd(t, q))
+            {
+                long long r = 0;
+                if (E().removeItem(o, kv.first, kv.second, r)) C.s.rmv += r;
+            }
+            clXEval(hid, o);
+            return true;
+        }
         bool clOwn(Obj o)
         {
             State& st = S();
@@ -4639,7 +5229,7 @@ namespace s2m_items
         {
             Obj w = E().first("InventoryNew");
             bool vis = false;
-            if (!VAL(w) || !E().visible(w, vis) || !vis) return std::nullopt;
+            if ((!VAL(w) || !E().visible(w, vis) || !vis) && !invWinAny(lp)) return std::nullopt;
             Obj a = interacted(lp);
             if (!a) return std::nullopt;
             return E().addr(a);
@@ -4708,6 +5298,7 @@ namespace s2m_items
             }
             if (o && std::string(why) == "vazio" && clKeep(C, hid, B, o, now))
             {
+                clXEmpty(C, hid, o);
                 C.B.erase(f);
                 C.s.drop += 1;
                 if (FON("cllog")) LOG("NOLA cloot: corpo de saque de " + hid + " fica como corpo vazio (sem interacao)");
@@ -4758,6 +5349,7 @@ namespace s2m_items
             {
                 int st = 0;
                 Obj o = clAt(C, now, E().natBody(hid, st));
+                if (st == s2nat::kBodyRestoring) { wait = true; return 0; }
                 if (o && st == 3 && !aliveOr(o, true)) return o;
                 if (o) wait = true;
             }
@@ -4841,6 +5433,7 @@ namespace s2m_items
             C.s.nat += 1;
             C.s.rmv += r.first;
             if (FON("cllog")) LOG(sf("NOLA cloot: %s: o corpo nativo %s (uid=%s) vira o corpo de saque, sem corpo extra (clnat): tirados=%lld criados=%lld lista=%s", hid.c_str(), B.nm.c_str(), uidStr(B.uid).c_str(), r.first, r.second, W.str.c_str()));
+            if (r.first + r.second > 0) clXEval(hid, o);
             return true;
         }
         void clNatStep(Cl& C, const std::string& hid, ClB& B, double now)
@@ -4861,6 +5454,7 @@ namespace s2m_items
                 C.s.rmv += r.first;
                 B.st = "n2";
                 B.at = now;
+                if (r.first + r.second > 0) clXEval(hid, o);
                 return;
             }
             Counts t, q;
@@ -5260,6 +5854,7 @@ namespace s2m_items
             C.s.tin += 1;
             C.s.hrm += rm;
             if (FON("cllog")) LOG(sf("NOLA cloot: retirada do cliente em %s feita no corpo real (clnat): tirados=%lld criados=%lld ver=%lld lista=%s", hid.c_str(), rm, add, E_.ver, clEnc(clAdd(t, q)).c_str()));
+            if (rm + add > 0) clXEval(hid, o);
             return true;
         }
         void clTake(Cl& C, const std::string& hid, long long ver, const std::string& list)
@@ -5737,6 +6332,7 @@ namespace s2m_items
                             B.wstr = "-";
                             B.ver = std::max(B.ver, W->ver);
                             if (FON("cllog")) LOG("NOLA cloot: corpo nativo de " + hid + " esvaziado como no host: fica no mundo sem interacao");
+                            if (r.first > 0) clXEval(hid, o);
                         }
                         continue;
                     }
@@ -5748,6 +6344,7 @@ namespace s2m_items
                     auto r = clNatApply(o, B, W->str, false, bad);
                     C.s.rmv += r.first;
                     if (FON("cllog")) LOG(sf("NOLA cloot: corpo nativo de %s acompanha a lista nova do host: tirados=%lld criados=%lld lista=%s", hid.c_str(), r.first, r.second, W->str.c_str()));
+                    if (r.first + r.second > 0) clXEval(hid, o);
                     continue;
                 }
                 if (why && (!C.open || *C.open != hid)) clDrop(C, hid, now, why);
@@ -5771,6 +6368,29 @@ namespace s2m_items
                         }
                     }
                 }
+            }
+            if (!HOST() && clNatOn() && clXOn())
+            {
+                int n = 0;
+                for (auto& kv : w)
+                {
+                    if (kv.second.str != "-")
+                    {
+                        C.xe.erase(kv.first);
+                        continue;
+                    }
+                    if (n >= 2 || C.xe.count(kv.first) || (C.open && *C.open == kv.first)) continue;
+                    auto bf = C.B.find(kv.first);
+                    if (bf != C.B.end() && bf->second.nat) continue;
+                    bool wait = false;
+                    Obj o = clNative(C, kv.first, now, wait);
+                    if (!o || !clXEmpty(C, kv.first, o)) continue;
+                    C.xe.insert(kv.first);
+                    ++n;
+                    if (FON("cllog")) LOG("NOLA cloot: corpo local de " + kv.first + " (" + E().name(o) + ") esvaziado como no host (lista vazia do host)");
+                }
+                for (auto it = C.xe.begin(); it != C.xe.end();)
+                    if (!w.count(*it)) it = C.xe.erase(it); else ++it;
             }
             bool gate = (!FON("bodysafe") || E().worldOpen()) && !E().bodySpawning();
             if (!gate) return;
@@ -6072,14 +6692,14 @@ namespace s2m_items
             Cl& C = clSt();
             double now = NOW();
             if (now < C.lt) return;
-            C.lt = now + 0.2;
+            C.lt = now + F("cllight", 0.2);  // take requests and host confirmations (cllight) / new corpses (clheavy)
             bool ok = true;
             std::string err;
             try { clLight(C, lp, now); }
             catch (const std::exception& e) { ok = false; err = e.what(); }
             if (ok && now >= C.ht)
             {
-                C.ht = now + 1;
+                C.ht = now + F("clheavy", 1.0);
                 try { clHeavy(C, lp, now); }
                 catch (const std::exception& e) { ok = false; err = e.what(); }
             }
@@ -6327,9 +6947,359 @@ namespace s2m_items
             try { return fn(); }
             catch (const std::exception&) { return ""; }
         }
+
+        bool hex32(const std::string& g)
+        {
+            if (g.size() != 32) return false;
+            for (char c : g)
+                if (!isX(c)) return false;
+            return true;
+        }
+        std::string guidUp(std::string g)
+        {
+            for (char& c : g)
+                if (c >= 'a' && c <= 'z') c = (char)(c - 'a' + 'A');
+            return g;
+        }
+        std::string campKey()
+        {
+            std::string o;
+            for (unsigned char c : E().campaign())
+                if (std::isalnum(c)) o += (char)c;
+            return o.empty() ? std::string("_") : o;
+        }
+        std::string snapName(const std::string& guid) { return "taken." + campKey() + "." + guid + ".txt"; }
+        std::string allName() { return "taken." + campKey() + ".all.txt"; }
+        std::string idxName() { return "taken." + campKey() + ".idx.txt"; }
+        const size_t kTakenCopies = 200;
+        std::string bodyOf(const std::vector<std::string>& keys)
+        {
+            std::string s;
+            for (auto& k : keys) s += k + "\n";
+            return s;
+        }
+        std::vector<std::string> keysOf(const std::string& body)
+        {
+            std::vector<std::string> keys;
+            std::set<std::string> seen;
+            for (auto& l : lines(body))
+            {
+                std::string k = stripWs(l);
+                if (k.empty() || seen.count(k)) continue;
+                seen.insert(k);
+                keys.push_back(k);
+            }
+            return keys;
+        }
+
+        // Every key the campaign ever had. A load of a save without its own copy gets this list: it may hide loot that
+        // save still had, but it never opens a container a player already emptied (the behaviour before save copies).
+        std::vector<std::string>& takenAll()
+        {
+            Taken& T = S().tk;
+            if (!T.loaded) takenLoad();
+            if (!T.allLoaded)
+            {
+                T.allLoaded = true;
+                T.all.clear();
+                T.allList.clear();
+                std::string body;
+                T.allOn = E().readText(allName(), body);
+                for (auto& k : keysOf(body))
+                    if (T.all.insert(k).second) T.allList.push_back(k);
+            }
+            for (auto& k : T.list)
+                if (T.all.insert(k).second)
+                {
+                    T.allList.push_back(k);
+                    if (T.allOn && !E().appendText(allName(), k + "\n")) LOG("NOLA TAKEN: nao gravou " + k + " em " + allName());
+                }
+            return T.allList;
+        }
+        // Called before a load replaces the list: from then on taken.txt is no longer every key, so this file keeps them.
+        void takenAllKeep()
+        {
+            Taken& T = S().tk;
+            takenAll();
+            if (T.allOn) return;
+            T.allOn = E().writeText(allName(), bodyOf(T.allList));
+            if (!T.allOn) LOG("NOLA TAKEN: nao gravou " + allName() + ": um save sem copia volta para a lista atual");
+        }
+        std::string takenSess()
+        {
+            Taken& T = S().tk;
+            static unsigned made = 0;
+            if (T.sess.empty()) T.sess = sf("%llx%x", (unsigned long long)E().wallSecs(), ++made & 0xff);
+            return T.sess;
+        }
+        void takenEver(const std::string& key)
+        {
+            Taken& T = S().tk;
+            T.addAt[key] = NOW();
+            T.ever.insert(key);
+            auto it = std::find(T.gone.begin(), T.gone.end(), key);
+            if (it != T.gone.end())
+            {
+                T.gone.erase(it);
+                T.goneIx = 0;
+            }
+            if (T.allLoaded && T.allOn) takenAll();
+        }
+        void takenGenReset()
+        {
+            Taken& T = S().tk;
+            T.genKnown = false;
+            T.gSess.clear();
+            T.gEpoch = 0;
+            T.rec = false;
+            T.recSeen.clear();
+            T.recLocal.clear();
+            T.undoOn = false;
+            T.allLoaded = false;
+            T.allOn = false;
+            T.all.clear();
+            T.allList.clear();
+            T.addAt.clear();
+            T.gone.clear();
+            T.goneIx = 0;
+            T.ever = T.set;
+        }
+        // Joiner: the host owns the list. A new generation (a load on the host, or a new host session) keeps every key
+        // the joiner has, so nothing taken shows as free while the list arrives; "-key" drops a key the host no longer
+        // has at once, and once the host has sent as many keys of this generation as its list holds, keys it never
+        // sent go too.
+        bool takenGenIn(const XGen& g, const std::vector<std::string>& keys)
+        {
+            Taken& T = S().tk;
+            if (!g.has || HOST()) return true;
+            if (!T.loaded) takenLoad();
+            if (T.genKnown && g.sess == T.gSess && g.epoch < T.gEpoch) return false;
+            if (!T.genKnown || g.sess != T.gSess || g.epoch > T.gEpoch)
+            {
+                if (T.genKnown)
+                    LOG(sf("NOLA TAKEN: lista do host mudou (geracao %d/%s -> %d/%s): as %d chaves ficam ate o host confirmar a lista nova", T.gEpoch, T.gSess.c_str(), g.epoch,
+                           g.sess.c_str(), (int)T.list.size()));
+                T.genKnown = true;
+                T.gSess = g.sess;
+                T.gEpoch = g.epoch;
+                T.rec = true;
+                T.recSeen.clear();
+                T.recLocal.clear();
+            }
+            if (!g.gone.empty())
+            {
+                std::set<std::string> drop;
+                for (auto& k : g.gone)
+                    if (T.set.count(k) && !T.recLocal.count(k) && !T.recSeen.count(k)) drop.insert(k);
+                if (!drop.empty())
+                {
+                    std::vector<std::string> keep;
+                    for (auto& k : T.list)
+                        if (!drop.count(k)) keep.push_back(k);
+                    takenInstall(keep, false);
+                    LOG(sf("NOLA TAKEN: o host tirou %d chave(s) da lista (%s): o cliente fica com %d", (int)drop.size(), drop.begin()->c_str(), (int)T.list.size()));
+                }
+            }
+            if (T.rec) T.recSeen.insert(keys.begin(), keys.end());
+            return true;
+        }
+        void takenGenDone(const XGen& g)
+        {
+            Taken& T = S().tk;
+            if (!g.has || HOST() || !T.rec || (long long)T.recSeen.size() < g.n) return;
+            T.rec = false;
+            std::vector<std::string> keep;
+            for (auto& k : T.list)
+                if (T.recSeen.count(k) || T.recLocal.count(k)) keep.push_back(k);
+            int was = (int)T.list.size();
+            T.recSeen.clear();
+            T.recLocal.clear();
+            if (keep.size() == T.list.size()) return;
+            takenInstall(keep, false);
+            LOG(sf("NOLA TAKEN: lista do host confirmada (geracao %d/%s, %lld chaves): o cliente ficou com %d (tinha %d)", T.gEpoch, T.gSess.c_str(), g.n, (int)T.list.size(), was));
+        }
+        void takenInstall(const std::vector<std::string>& keys, bool writeFile)
+        {
+            State& st = S();
+            Taken& T = st.tk;
+            T.loaded = true;
+            T.set.clear();
+            T.list.clear();
+            for (auto& k : keys)
+            {
+                std::string s = stripWs(k);
+                if (s.empty() || T.set.count(s)) continue;
+                T.set.insert(s);
+                T.list.push_back(s);
+            }
+            if (HOST())
+            {
+                if (writeFile && !E().writeText("taken.txt", bodyOf(T.list)))
+                    LOG(sf("NOLA TAKEN: nao gravou taken.txt (%d chaves): a lista em memoria vale ate o proximo jogo, o arquivo ficou com a lista anterior", (int)T.list.size()));
+                T.addAt.clear();
+                T.gone.clear();
+                for (auto& k : T.ever)
+                    if (!T.set.count(k)) T.gone.push_back(k);
+                T.goneIx = 0;
+            }
+            st.pt.applied.clear();
+            st.pt.base = T.set;
+            st.pt.init = false;
+            Ls& L = st.ls;
+            L.canon.clear();
+            L.mine.clear();
+            L.cb.clear();
+            L.done.clear();
+            L.rc.clear();
+            L.emp.clear();
+            L.ix = 0;
+            L.crd.reset();
+            L.hold.clear();
+            st.lock.cbase.reset();
+            st.lock.cthrew.clear();
+            st.lock.cinst.clear();
+            st.loot.xi = 0;
+            st.loot.given.clear();
+            gClear();
+        }
+        // Copies of saves that no longer exist go, and at most kTakenCopies stay (oldest first out).
+        void takenCopies(const std::string& add, const std::string& drop, const std::vector<std::string>& live)
+        {
+            std::string body;
+            E().readText(idxName(), body);
+            std::vector<std::string> idx;
+            for (auto& k : keysOf(body))
+                if (hex32(k) && k != add && k != drop) idx.push_back(k);
+            if (!add.empty()) idx.push_back(add);
+            std::set<std::string> alive;
+            for (auto& g : live) alive.insert(guidUp(g));
+            std::vector<std::string> mid, keep;
+            int rm = 0;
+            if (!drop.empty() && E().removeText(snapName(drop))) ++rm;
+            for (auto& g : idx)
+            {
+                if (alive.count(add) && !alive.count(g) && E().removeText(snapName(g))) { ++rm; continue; }
+                mid.push_back(g);
+            }
+            for (size_t i = 0; i < mid.size(); ++i)
+            {
+                if (mid.size() - i > kTakenCopies && E().removeText(snapName(mid[i]))) { ++rm; continue; }
+                keep.push_back(mid[i]);
+            }
+            std::string out = bodyOf(keep);
+            if (out != body && !E().writeText(idxName(), out)) LOG("NOLA TAKEN: nao gravou " + idxName());
+            if (rm) LOG(sf("NOLA TAKEN: %d copia(s) da lista apagada(s) (save apagado, trocado ou alem de %d copias); ficam %d", rm, (int)kTakenCopies, (int)keep.size()));
+        }
+        void takenSnapI(const std::string& guid, double age, const std::vector<std::string>& live)
+        {
+            if (!HOST()) return;
+            std::string g = guidUp(guid);
+            if (!hex32(g)) return;
+            Taken& T = S().tk;
+            if (!T.loaded) takenLoad();
+            double cut = NOW() - std::max(0.0, age);
+            std::vector<std::string> keys;
+            int late = 0;
+            for (auto& k : T.list)
+            {
+                auto it = T.addAt.find(k);
+                if (it != T.addAt.end() && it->second > cut) { ++late; continue; }
+                keys.push_back(k);
+            }
+            std::string name = snapName(g);
+            if (!E().writeText(name, bodyOf(keys)))
+            {
+                LOG("NOLA TAKEN: save " + g.substr(0, 8) + ": nao gravou a copia da lista");
+                E().removeText(name);
+                return;
+            }
+            LOG(sf("NOLA TAKEN: save %s guardou %d chaves (gravado ha %.1f s; %d pegas depois disso ficaram fora)", g.substr(0, 8).c_str(), (int)keys.size(), age, late));
+            takenCopies(g, "", live);
+        }
+        void takenStaleI(const std::string& guid)
+        {
+            if (!HOST()) return;
+            std::string g = guidUp(guid);
+            if (!hex32(g)) return;
+            takenCopies("", g, {});
+            LOG("NOLA TAKEN: save " + g.substr(0, 8) + " mudou sem par certo: a copia antiga da lista nao vale mais");
+        }
+        void takenOnLoadI(const std::string& guid)
+        {
+            if (!HOST()) return;
+            std::string g = guidUp(guid);
+            if (!hex32(g)) return;
+            Taken& T = S().tk;
+            if (!T.loaded) takenLoad();
+            std::string body;
+            std::vector<std::string> keys;
+            bool copy = E().readText(snapName(g), body);
+            if (copy) keys = keysOf(body);
+            else
+            {
+                keys = T.list;
+                std::set<std::string> have(keys.begin(), keys.end());
+                for (auto& k : takenAll())
+                    if (have.insert(k).second) keys.push_back(k);
+            }
+            if (keys == T.list)
+            {
+                LOG(sf("NOLA TAKEN: load %s: a lista ja era a deste save (%d chaves%s)", g.substr(0, 8).c_str(), (int)keys.size(), copy ? "" : ", sem copia"));
+                return;
+            }
+            takenAllKeep();
+            T.undoKeys = T.list;
+            T.undoPawn = E().pawn();
+            T.undoGen = E().worldGen();
+            T.undoAt = NOW();
+            T.undoOn = true;
+            int was = (int)T.list.size();
+            takenInstall(keys, true);
+            T.epoch += 1;
+            if (copy) LOG(sf("NOLA TAKEN: load %s: a lista voltou para %d chaves (estava %d)", g.substr(0, 8).c_str(), (int)T.list.size(), was));
+            else
+                LOG(sf("NOLA TAKEN: load %s: sem copia deste save (save antigo, solo ou sem par): a lista fica com todas as %d chaves da campanha (estava %d); nada ja pego volta",
+                       g.substr(0, 8).c_str(), (int)T.list.size(), was));
+        }
+        // A load that never replaced the world (cancelled or failed) gives the list back after 90 s. The world counter,
+        // not the pawn pointer, tells a new world: a reloaded pawn can sit at the old address.
+        void takenUndoTick()
+        {
+            Taken& T = S().tk;
+            if (!T.undoOn) return;
+            Obj pw = E().pawn();
+            if (E().worldGen() != T.undoGen || (VAL(pw) && pw != T.undoPawn))
+            {
+                T.undoOn = false;
+                return;
+            }
+            if (!(VAL(pw) && NOW() - T.undoAt >= 90)) return;
+            std::vector<std::string> back = T.undoKeys;
+            int was = (int)T.list.size();
+            T.undoOn = false;
+            takenInstall(back, true);
+            T.epoch += 1;
+            LOG(sf("NOLA TAKEN: carga cancelada: a lista voltou a %d chaves (a carga tinha deixado %d)", (int)T.list.size(), was));
+        }
+        void takenSyncTick()
+        {
+            if (HOST()) takenUndoTick();
+        }
     }
 
     void bind(Env* env) { g_env = env; }
+    void takenSnap(const std::string& guid, double age, const std::vector<std::string>& live)
+    {
+        if (g_env) takenSnapI(guid, age, live);
+    }
+    void takenOnLoad(const std::string& guid)
+    {
+        if (g_env) takenOnLoadI(guid);
+    }
+    void takenStale(const std::string& guid)
+    {
+        if (g_env) takenStaleI(guid);
+    }
     Env* env() { return g_env; }
     void reset()
     {
@@ -6350,6 +7320,14 @@ namespace s2m_items
         T.loaded = false;
         T.mineLoaded = false;
         T.mine.clear();
+        takenGenReset();
+        T.sess.clear();
+        T.epoch = 0;
+        S().ls.hold.clear();
+        S().lock.cbase.reset();
+        S().lock.cthrew.clear();
+        S().lock.cinst.clear();
+        S().ss.boxHold.reset();
         gClear();
         dropClear("role changed");
         S().qg.loaded = false;
@@ -6403,8 +7381,10 @@ namespace s2m_items
 
     void tick100()
     {
-        if (!g_env) return;
+        // The co-op ledgers belong to the session, even when the local role defaults to host.
+        if (!g_env || !E().syncActive()) return;
         State& st = S();
+        takenSyncTick();
         onPeer();
         if (E().cuOn()) guarded("catchupIn", st.b6err, " erro: ", [] { catchupInI(); });
         guarded("itIn", st.b6err, " erro: ", [] { itIn(); });
@@ -6513,6 +7493,14 @@ namespace s2m_items
         return g_env ? sids() : none;
     }
     bool isQuestItem(const std::string& sid) { return g_env && qs(sid); }
+    bool hostQuestGround(Obj actor)
+    {
+        if (!g_env || !VAL(actor)) return false;
+        std::string cls = firstTok(E().full(actor));
+        if (cls != "BP_StaticItemContainer_C") return false;
+        V3 p;
+        return E().loc(actor, p) && s2m_quest_pickup::host_ground(p.x, p.y, p.z, cls, meshOf(actor));
+    }
     bool qshareOn() { return g_env && FON("qshare") && qtOk(); }
     Counts invSnap(Obj pawn, long long* money)
     {
@@ -6536,6 +7524,7 @@ namespace s2m_items
     bool runBusy() { return g_env && !S().it.run.empty(); }
     std::optional<std::string> lockMine() { return g_env ? S().lock.mine : std::nullopt; }
     bool stashOpen() { return g_env && S().ss.open.has_value(); }
+    std::string stashBook() { return g_env ? ssText(S().ss.led) + (S().ss.debt.empty() ? std::string() : " | debt " + ssText(S().ss.debt)) + (S().ss.based ? " | based" : "") + (S().ss.peerBased ? " | host based" : "") : std::string(); }
     bool lootPending() { return g_env && S().cl && S().cl->pend.has_value(); }
     bool isLootBody(Obj o) { return g_env && clOwn(o); }
     bool lootBodySeen(Obj o)

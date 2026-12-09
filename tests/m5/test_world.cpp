@@ -1,6 +1,7 @@
 #include "../../src/s2m_world.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -65,6 +66,7 @@ const std::map<std::string, std::set<std::string>>& methods()
         {"lamp", {"SetEnabled", "Toggle", "StateChange", "IsEnabled", "SetBroken", "PauseSkeletalComponent", "LightOn", "LightOff"}},
         {"destr", {"StartDestructActions", "SetActorHiddenInGame", "SetActorEnableCollision"}},
         {"anom", {"ForceActivateOnce"}},
+        {"navcomp", {"SetComponentTickEnabled"}},
         {"comp", {"SetInteractionActive"}},
         {"meshcomp", {"SetStaticMesh", "SetSimulatePhysics"}},
     };
@@ -100,6 +102,9 @@ class FakeEnv : public Env
     int flushes = 0;
     int list_calls = 0;
     std::vector<std::string> quiets;
+    std::map<int, std::pair<long long, double>> hitsrc;
+    bool hits_on = false, pgate_on = false;
+    unsigned pg260 = 0, pg13c = 0;
 
     void rec(const std::string& s) { trace.push_back(s); }
 
@@ -167,6 +172,12 @@ class FakeEnv : public Env
         return it == vsess.end() ? 0 : it->second;
     }
     bool view_loopback(int view) override { return view == 0 ? loopback : vloop.count(view) > 0; }
+    std::map<int, int> vpid;
+    int view_pid(int view) override
+    {
+        auto it = vpid.find(view);
+        return it == vpid.end() ? view + 1 : it->second;
+    }
     bool local_pawn(Vec3& pos, int64_t& id) override
     {
         if (!pawn_set || pawn < 0) return false;
@@ -294,6 +305,11 @@ class FakeEnv : public Env
             out = it->second;
             return true;
         }
+        if (f == "IsComponentTickEnabled" && o->kind == "navcomp")
+        {
+            out = o->pb.count("tick") && o->pb["tick"];
+            return true;
+        }
         if (!allowed(*o, f)) return false;
         rec("CALL " + o->id + "." + f + "()");
         if (f == "IsEnabled")
@@ -368,6 +384,7 @@ class FakeEnv : public Env
             if (lf != o->comps.end()) objs[(size_t)lf->second].yaw = objs[(size_t)lf->second].sc[0];
         }
         else if (f == "SetEnabled") o->pb["bEnabled"] = b0;
+        else if (f == "SetComponentTickEnabled") o->pb["tick"] = b0;
         else if (f == "Toggle") o->pb["bEnabled"] = !(o->pb.count("bEnabled") && o->pb["bEnabled"]);
         else if (f == "LightOn" || f == "LightOff")
         {
@@ -451,10 +468,33 @@ class FakeEnv : public Env
         rec("ANIM DoorState=" + std::to_string(value));
         return true;
     }
+    bool set_location(Ref r, const Vec3& v) override
+    {
+        Obj* o = live(r);
+        if (!o || !o->has_pos) return false;
+        o->pos = v;
+        rec("SETLOC " + o->id + " " + str_num(v.x) + "," + str_num(v.y) + "," + str_num(v.z));
+        return true;
+    }
     void flush_out() override { ++flushes; }
     void note_anom_quiet(double x, double y, double r, double until) override
     {
         quiets.push_back(str_num(x) + "," + str_num(y) + "," + str_num(r) + "," + str_num(until));
+    }
+    bool anom_hits(const std::vector<int>& srcs, long long& n, double& sum) override
+    {
+        n = 0;
+        sum = 0;
+        if (!hits_on) return false;
+        for (int x : srcs) { n += hitsrc[x].first; sum += hitsrc[x].second; }
+        return !srcs.empty();
+    }
+    bool player_gate(unsigned& f260, unsigned& f13c) override
+    {
+        if (!pgate_on) return false;
+        f260 = pg260;
+        f13c = pg13c;
+        return true;
     }
 };
 
@@ -498,12 +538,18 @@ struct Runner
         env.rec("TICK " + std::to_string(++ticks));
         w->frame();
         w->tick100();
-        std::string o[4] = {w->out_o(), w->out_z(), w->out_p(), w->out_an()};
+        std::string o[5] = {w->out_o(), w->out_z(), w->out_p(), w->out_an(), w->out_am()};
         for (auto& s : o)
         {
             std::string n = sorted_tag(s);
             if (!n.empty()) env.rec("OUT " + n);
         }
+        if (env.host && env.nviews > 1)
+            for (int v = 0; v < env.nviews; ++v)
+            {
+                std::string n = sorted_tag(w->out_an_v(v));
+                if (!n.empty()) env.rec("OUTV" + std::to_string(v) + " " + n);
+            }
     }
 
     bool any_since(const std::string& sub) const
@@ -644,12 +690,42 @@ struct Runner
             e.objs[(size_t)hi].anim = ai;
             e.objs[(size_t)idx(1)].comps[t[2]] = hi;
         }
+        else if (c == "navcomp")
+        {
+            int ni = e.add(t[1] + "/Nav", "LightningBallNavigationComponent", {}, "navcomp");
+            e.objs[(size_t)ni].pb["tick"] = t.size() < 3 || t[2] == "1";
+            e.objs[(size_t)idx(1)].comps["AnomalyNavigationComponent"] = ni;
+        }
+        else if (c == "navtick") e.objs[(size_t)e.objs[(size_t)idx(1)].comps["AnomalyNavigationComponent"]].pb["tick"] = t[2] == "1";
+        else if (c == "frame")
+        {
+            tick_from = env.trace.size();
+            env.rec("FRAME");
+            w->frame();
+        }
+        else if (c == "expect_pos")
+        {
+            const Obj& o = e.objs[(size_t)idx(1)];
+            if (std::abs(o.pos.x - num(2)) > 0.5 || std::abs(o.pos.y - num(3)) > 0.5 || std::abs(o.pos.z - num(4)) > 0.5)
+            {
+                ++fails;
+                std::printf("EXPECT FAIL pos %s = %g,%g,%g want %s,%s,%s\n", t[1].c_str(), o.pos.x, o.pos.y, o.pos.z, t[2].c_str(), t[3].c_str(), t[4].c_str());
+            }
+        }
+        else if (c == "expect_navtick")
+        {
+            Obj& n = e.objs[(size_t)e.objs[(size_t)idx(1)].comps["AnomalyNavigationComponent"]];
+            bool on = n.pb.count("tick") && n.pb["tick"];
+            if (on != (t[2] == "1")) { ++fails; std::printf("EXPECT FAIL nav tick of %s = %d want %s\n", t[1].c_str(), on ? 1 : 0, t[2].c_str()); }
+        }
         else if (c == "fn") e.objs[(size_t)idx(1)].fns[t[2]] = t[3];
         else if (c == "move") { Obj& o = e.objs[(size_t)idx(1)]; o.pos = {num(2), num(3), num(4)}; }
         else if (c == "setyaw") e.objs[(size_t)e.objs[(size_t)idx(1)].comps["FirstLeafMeshComponent"]].yaw = num(2);
         else if (c == "destroy") { Obj& o = e.objs[(size_t)idx(1)]; o.dead = true; o.listed = false; }
         else if (c == "kill") e.objs[(size_t)idx(1)].dead = true;
         else if (c == "deny") e.deny.insert(t[1]);
+        else if (c == "throwat") w->note_proj((int)num(1), num(2), num(3), num(4), num(5), num(6), num(7), num(8));
+        else if (c == "vpid") e.vpid[(int)num(1)] = (int)num(2);
         else if (c == "tick") tick();
         else if (c == "loop")
         {
@@ -658,6 +734,8 @@ struct Runner
             for (int i = 0; i < n; ++i) { e.t += dt; tick(); }
         }
         else if (c == "mark") e.rec("MARK " + t[1]);
+        else if (c == "hits") { e.hits_on = true; e.hitsrc[(int)num(1)].first += (long long)num(2); e.hitsrc[(int)num(1)].second += num(3); }
+        else if (c == "pgate") { e.pgate_on = true; e.pg260 = (unsigned)num(1); e.pg13c = (unsigned)num(2); }
         else if (c == "expect_new")
         {
             std::string sub = line.substr(line.find(t[1]));

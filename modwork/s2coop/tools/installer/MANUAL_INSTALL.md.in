@@ -79,7 +79,7 @@ Skip this step if you chose Steam friends in step 6: Steam carries the traffic a
 
 Do this once per PC. The rule allows inbound UDP on the two co-op ports ({{HOST_PORT}} for hosting, {{CLIENT_PORT}} for joining) for the game program only, on the Private network profile. Your network must be set to Private in Windows (Settings > Network and Internet), or the rule does not apply.
 
-**Command (recommended).** Open the Start menu, type `cmd`, right-click Command Prompt > Run as administrator, and run these lines. Replace `<GAME>` by the full path of `GAME`, for example `C:\Program Files (x86)\Steam\steamapps\common\{{GAME_FOLDER}}`.
+**Command (recommended).** Open the Start menu, type `cmd`, right-click Command Prompt > Run as administrator, and run these lines. Replace `<GAME>` by the full path of `GAME`, for example `D:\SteamLibrary\steamapps\common\{{GAME_FOLDER}}`.
 
 ```
 netsh advfirewall firewall delete rule name="S2Coop relay"

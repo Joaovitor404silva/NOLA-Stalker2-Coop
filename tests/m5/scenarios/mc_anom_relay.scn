@@ -1,0 +1,54 @@
+role host
+flag anomsync 1
+flag anomdmgchk 0
+views 3
+vpid 0 1
+vpid 1 2
+vpid 2 3
+pawn 5000 5000 0
+obj AN1 BP_ElectroAnomaly_C Anomaly anom 0 0 0
+obj AN2 BP_CarouselAnomaly_C Anomaly anom 2000 0 0
+time 1
+tick
+expect_none OUTV
+# client pid 2 (view 1) walks in: the host fires it and passes it on to views 0 and 2, not back to view 1
+vremote 1 AN 4;BP_ElectroAnomaly_C;10,0,0
+time 2
+tick
+expect_new ANOM: 4;BP_ElectroAnomaly_C;10,0,0 -> ForceActivateOnce
+expect_new ANOM: 4;BP_ElectroAnomaly_C;10,0,0 do cliente 2 repassado aos outros
+expect_new OUTV0 #AN:4;BP_ElectroAnomaly_C;10,0,0;2
+expect_new OUTV2 #AN:4;BP_ElectroAnomaly_C;10,0,0;2
+expect_none OUTV1
+expect_none OUT #AN:
+# the same entry again is not relayed twice
+time 3
+tick
+expect_none repassado
+expect_none ForceActivateOnce
+# an already relayed entry (4th field) coming from a client is never relayed again (no loops)
+vremote 1 AN -
+vremote 2 AN 5;BP_CarouselAnomaly_C;2000,0,0;9
+time 4
+tick
+expect_new ANOM: 5;BP_CarouselAnomaly_C;2000,0,0;9 -> ForceActivateOnce
+expect_none repassado
+expect_none #AN:5;
+# the host's own walk-in goes to every client
+vremote 2 AN -
+pawn 2000 0 0
+time 8
+tick
+expect_new OUTV0 #AN:1;BP_CarouselAnomaly_C;2000,0,0
+expect_new OUTV1 #AN:1;BP_CarouselAnomaly_C;2000,0,0
+expect_new OUTV2 #AN:1;BP_CarouselAnomaly_C;2000,0,0
+expect_new OUT #AN:1;BP_CarouselAnomaly_C;2000,0,0
+# a client receives the relayed entry of another client and fires it; it relays nothing itself
+role client
+views 1
+pawn 5000 5000 0
+remote AN 4;BP_ElectroAnomaly_C;10,0,0;2
+time 20
+tick
+expect_new ANOM: 4;BP_ElectroAnomaly_C;10,0,0;2 -> ForceActivateOnce
+expect_none repassado

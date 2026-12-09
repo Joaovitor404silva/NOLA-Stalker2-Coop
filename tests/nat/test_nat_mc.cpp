@@ -554,10 +554,11 @@ static void t_qg()
 
 struct FdPawn { uintptr_t k; double born, died, x, y; bool quest; };
 
-static bool fd_listed(bool on, const std::vector<FdPawn>& ps, uintptr_t want, double tEnd, std::vector<std::pair<double, double>> host = {}, bool all = false)
+static bool fd_listed(bool on, const std::vector<FdPawn>& ps, uintptr_t want, double tEnd, std::vector<std::pair<double, double>> host = {}, bool all = false, bool questOk = false)
 {
     s2nmc::FreshDead fd;
     fd.all = all;
+    fd.questOk = questOk;
     std::unordered_set<uintptr_t> sel;
     const double R2 = 7000.0 * 7000.0;
     double hx = 0, px = 0;
@@ -840,6 +841,11 @@ static void t_far()
     CHECK(!s2nmc::far_out(true, 4500, dead), "far: on the radius still counts as in range");
     CHECK(!s2nmc::far_out(true, -1, dead), "far: unknown player position never blocks");
     CHECK(!s2nmc::far_out(false, 11093, dead), "far: natfar=0 old rule, nothing is out of range");
+    CHECK(s2nmc::spawn_far(true, true, 19000, live, dead), "far spawn: a live row 190 m from the client is not spawned (npcp4 split, uid 1438 'spawn sem corpo')");
+    CHECK(!s2nmc::spawn_far(true, true, 3000, live, dead), "far spawn: a live row 30 m away is spawned");
+    CHECK(s2nmc::spawn_far(true, false, 8006, live, dead), "far spawn: a corpse row 80 m away is not spawned (old rule kept)");
+    CHECK(!s2nmc::spawn_far(true, true, -1, live, dead), "far spawn: unknown player position never blocks");
+    CHECK(!s2nmc::spawn_far(false, true, 19000, live, dead), "far spawn: natfar=0 spawns everything");
     CHECK(s2nmc::dead_row_copy(true, false, s2nmc::far_had_body(true, true, true)), "far: a dead row whose copy was lost far away is copied again");
     CHECK(!s2nmc::dead_row_copy(true, false, s2nmc::far_had_body(true, true, false)), "far: a dead row whose copy was lost near is not copied again (natlostfix rule kept)");
     CHECK(!s2nmc::dead_row_copy(true, false, s2nmc::far_had_body(false, true, true)), "far: natfar=0 keeps the old dead row rule");
@@ -872,7 +878,7 @@ static void t_deadall()
     CHECK(fd_listed(true, tele, 14, 6, {{0, 0}, {3.0, 50000}}, true), "deadall: corpses around a teleport target are listed");
     std::vector<FdPawn> quest = {{11, -100, -50, 400, 0, true}};
     CHECK(!fd_listed(true, quest, 11, 5, {}, true), "deadall: a quest body is still excluded");
-    std::vector<FdPawn> outR = {{15, -100, -50, 9000, 0, false}};
+    CHECK(fd_listed(true, quest, 11, 5, {}, true, true), "natfdq: a quest body that spawned dead is listed (host owns A-Life)");    std::vector<FdPawn> outR = {{15, -100, -50, 9000, 0, false}};
     CHECK(!fd_listed(true, outR, 15, 5, {}, true), "deadall: a corpse outside R is not listed");
     {
         s2nmc::FreshDead fd;
@@ -979,9 +985,632 @@ static void t_deadpos()
     CHECK(s2nmc::dead_row_pos(true, a, p, true).x == 15 && s2nmc::dead_row_pos(true, a, p, false).x == 10 && s2nmc::dead_row_pos(false, a, p, true).x == 10, "deadpos: a dead row carries the pelvis, a live row the actor");
 }
 
+static void t_dead_mutant_audio()
+{
+    s2nmc::DeadMutantAudio audio;
+    CHECK(!audio.due(false, 10), "dead mutant audio: a live local copy can still play audio");
+    CHECK(!audio.due(true, 11) && !audio.due(true, 13), "dead mutant audio: give the local death sound time to play");
+    CHECK(audio.due(true, 14), "dead mutant audio: stop lingering attached sounds three seconds after local death");
+    audio.stopped = true;
+    CHECK(!audio.due(true, 40), "dead mutant audio: stop once per body");
+
+    audio = {};
+    CHECK(!audio.due(true, 50) && !audio.due(false, 51), "dead mutant audio: a return to life clears the death timer");
+    CHECK(!audio.due(true, 54) && audio.due(true, 57), "dead mutant audio: a replacement body gets its own grace period");
+}
+
+static void t_corpse_restore()
+{
+    s2nmc::CorpseRestore seenAlive;
+    CHECK(seenAlive.settled(false, 10), "corpse restore: a live copy that is already bound can show its normal death");
+
+    s2nmc::CorpseRestore restored{true};
+    CHECK(!restored.settled(false, 1) && !restored.settled(false, 10),
+          "corpse restore: a late copy stays hidden even if its local kill is delayed");
+    CHECK(!restored.settled(true, 11) && !restored.settled(true, 13.9) && restored.settled(true, 14),
+          "corpse restore: the settle window starts at confirmed local death");
+
+    s2nmc::CorpseRestore retried{true};
+    CHECK(!retried.settled(true, 20) && !retried.settled(false, 21),
+          "corpse restore: a false local death reading clears the timer");
+    CHECK(!retried.settled(true, 23) && retried.settled(true, 26),
+          "corpse restore: a new death confirmation starts a fresh settle window");
+}
+
+static void t_playout()
+{
+    const double lo = 0.1, hi = 0.4;
+    // steady 10 Hz, 60 ms transit: the newest sample is 160 ms old when the next one lands -> delay settles just above it
+    {
+        s2nmc::Playout p; double d = 0, now = 0;
+        for (int i = 0; i < 400; ++i) { now += 0.1; d = s2nmc::playout_step(p, 0.16, now, lo, hi); }
+        CHECK(d > 0.165 && d < 0.2, "playout: steady 160 ms staleness gives a delay of about 180 ms (got %.0f)", d * 1000);
+    }
+    // a clean LAN never goes under the floor
+    {
+        s2nmc::Playout p; double d = 0, now = 0;
+        for (int i = 0; i < 200; ++i) { now += 0.1; d = s2nmc::playout_step(p, 0.05, now, lo, hi); }
+        CHECK(d == lo, "playout: staleness under the floor keeps natkind (got %.0f)", d * 1000);
+    }
+    // one lost snapshot in 50 is an outlier: the delay does not chase it (extrapolation covers it)
+    {
+        s2nmc::Playout p; double d = 0, now = 0;
+        for (int i = 0; i < 600; ++i) { now += 0.1; d = s2nmc::playout_step(p, i % 50 == 49 ? 0.26 : 0.16, now, lo, hi); }
+        CHECK(d < 0.2, "playout: rare lost snapshots do not raise the delay (got %.0f)", d * 1000);
+    }
+    // heavy jitter: the delay rises to cover it, never above the cap, and comes back down when the link calms
+    {
+        s2nmc::Playout p; double d = 0, now = 0;
+        for (int i = 0; i < 300; ++i) { now += 0.1; d = s2nmc::playout_step(p, i % 3 == 0 ? 0.3 : 0.18, now, lo, hi); }
+        CHECK(d > 0.3 && d <= hi, "playout: frequent 300 ms gaps raise the delay above 300 ms (got %.0f)", d * 1000);
+        for (int i = 0; i < 300; ++i) { now += 0.1; d = s2nmc::playout_step(p, 5.0, now, lo, hi); }
+        CHECK(d <= hi, "playout: a stall never pushes the delay over the cap (got %.0f)", d * 1000);
+        for (int i = 0; i < 600; ++i) { now += 0.1; d = s2nmc::playout_step(p, 0.12, now, lo, hi); }
+        CHECK(d < 0.16, "playout: the delay falls back when the link is calm again (got %.0f)", d * 1000);
+    }
+    // the applied delay glides: while the target jumps 100 -> 400 -> 100 ms the render time never goes back and never
+    // advances faster than 1.1x or slower than 0.9x real time (review 5bb0e995 #1)
+    {
+        double a = 0, now = 0, rt0 = -1, lo_rate = 9, hi_rate = 0; const double dt = 1.0 / 60;
+        for (int i = 0; i < 1200; ++i)
+        {
+            now += dt;
+            double tgt = (i < 100 || i >= 700) ? 0.1 : 0.4;
+            a = s2nmc::playout_slew(a, tgt, dt);
+            double rt = now - a;
+            if (rt0 >= 0) { lo_rate = std::min(lo_rate, (rt - rt0) / dt); hi_rate = std::max(hi_rate, (rt - rt0) / dt); }
+            rt0 = rt;
+        }
+        CHECK(lo_rate > 0.89 && hi_rate < 1.11, "playout: render time rate stays in 0.9..1.1 (got %.3f..%.3f)", lo_rate, hi_rate);
+        CHECK(std::fabs(a - 0.1) < 0.001, "playout: the applied delay reaches the target (got %.0f)", a * 1000);
+        CHECK(s2nmc::playout_slew(0, 0.25, dt) == 0.25, "playout: the first use takes the target at once");
+    }
+    // feed (sample time = arrival - age, one clock): a silence over 5 s or a sample time far in the past starts over;
+    // a small step back only re-anchors (review 5bb0e995 #5)
+    {
+        s2nmc::Playout p; double now = 10, d = 0;
+        for (int i = 0; i < 300; ++i) { now += 0.1; double late = i % 3 == 0 ? 0.09 : 0.0; d = s2nmc::playout_feed(p, now - 0.03, now + late, lo, hi); }
+        CHECK(d > 0.19 && d < 0.26, "playout feed: every third snapshot 90 ms late raises the delay to about 240 ms (got %.0f)", d * 1000);
+        now += 30;
+        d = s2nmc::playout_feed(p, now - 0.03, now, lo, hi);
+        CHECK(d == lo && p.n == 0, "playout feed: a 30 s silence starts over (got %.0f)", d * 1000);
+        for (int i = 0; i < 100; ++i) { now += 0.1; d = s2nmc::playout_feed(p, now - 0.03, now, lo, hi); }
+        CHECK(d > 0.14 && d < 0.16, "playout feed: steady 100 ms steps, 30 ms old, settle at 150 ms (got %.0f)", d * 1000);
+        d = s2nmc::playout_feed(p, now - 3600, now + 0.1, lo, hi);
+        CHECK(p.t == now - 3600 && d == lo && p.n == 0, "playout feed: a sample time one hour back starts over (got %.0f)", d * 1000);
+        s2nmc::Playout q; s2nmc::playout_feed(q, 50.0, 50.03, lo, hi); s2nmc::playout_feed(q, 49.99, 50.13, lo, hi);
+        CHECK(q.t == 49.99 && q.n == 0, "playout feed: a 10 ms step back re-anchors without a sample");
+    }
+}
+
+static void t_telewait()
+{
+    CHECK(s2nmc::tele_wait(0) == 0 && s2nmc::tele_wait(1) == 0, "tele: the first teleport and one retry are immediate");
+    CHECK(s2nmc::tele_wait(2) == 2 && s2nmc::tele_wait(3) == 4 && s2nmc::tele_wait(4) == 8, "tele: then 2, 4, 8 s");
+    CHECK(s2nmc::tele_wait(7) == 60 && s2nmc::tele_wait(1000) == 60, "tele: never more than a minute apart");
+    // a copy that no teleport can move: how many teleports in 10 minutes at 10 ticks per second (was 6000)
+    int n = 0, fails = 0; double last = -100;
+    for (int tick = 0; tick < 6000; ++tick) { double now = tick * 0.1; if (now - last >= s2nmc::tele_wait(fails)) { ++n; ++fails; last = now; } }
+    CHECK(n >= 10 && n <= 20, "tele: a stuck copy is teleported about 15 times in 10 minutes, not 6000 (got %d)", n);
+}
+
+static void t_covernear()
+{
+    CHECK(!s2nmc::cover_near(60, 100, false), "#68: a copy 1 m short of the host cover spot is not held in cover (it walks the rest)");
+    CHECK(!s2nmc::cover_near(60, 400, false), "#68: 4 m short is not held either (the stuck copies of the report)");
+    CHECK(s2nmc::cover_near(60, 40, false), "#68: inside 60 cm the copy takes cover");
+    CHECK(s2nmc::cover_near(60, 140, true), "#68: once in cover a small drift (< 150 cm) keeps the hold");
+    CHECK(!s2nmc::cover_near(60, 200, true), "#68: a held copy 2 m off is let go to walk back");
+    CHECK(s2nmc::cover_near(0, 800, false), "#68: natcovr=0 = old behaviour, any distance");
+    double err = 300;
+    int held = 0;
+    bool in = false;
+    for (int tick = 0; tick < 100; ++tick)
+    {
+        in = s2nmc::cover_near(60, err, in);
+        if (in) ++held;
+        else err = std::max(0.0, err - 30);
+    }
+    CHECK(in && err <= 60 && held > 0, "#68: a copy that arrives short walks in and then holds cover at the host spot (err %.0f)", err);
+}
+
+static void t_vendsync()
+{
+    // live 2026-12-09: the host's Sidorovich sat at his desk, the guest's copy stood with its own idle (vendor copies were soft)
+    CHECK(!s2nmc::soft_copy(3, true, true), "vendsync: a visible adopted vendor follows the host with the flag on");
+    CHECK(!s2nmc::soft_copy(2, true, true), "vendsync: a created vendor copy follows the host with the flag on");
+    CHECK(s2nmc::soft_copy(3, true, false), "vendsync: natvendsync=0 = old soft vendor (how 3)");
+    CHECK(s2nmc::soft_copy(2, true, false), "vendsync: natvendsync=0 = old soft vendor (created copy too)");
+    CHECK(s2nmc::soft_copy(3, false, true), "vendsync: a kept soft NPC stays soft, the flag is for vendors only");
+    CHECK(!s2nmc::soft_copy(4, false, true) && !s2nmc::soft_copy(2, false, false), "vendsync: other copies are never soft");
+    // a dialog with the vendor: let go once when it opens, taken back once when it closes, nothing in between
+    bool held = false;
+    int in = 0, out = 0, bad = 0;
+    const bool talk[] = {false, false, true, true, true, false, false, true, false};
+    for (bool t : talk)
+    {
+        int s = s2nmc::vend_hand(true, t, held);
+        if (s > 0) ++in; else if (s < 0) ++out;
+        if (s) held = s > 0;
+        if (held != t) ++bad;
+    }
+    CHECK(in == 2 && out == 2 && bad == 0 && !held, "vendsync: two dialogs -> let go 2 and taken back 2 (in=%d out=%d bad=%d)", in, out, bad);
+    CHECK(s2nmc::vend_hand(false, true, true) == -1, "vendsync: flag turned off mid-dialog -> the held state is cleared");
+    CHECK(s2nmc::vend_hand(false, true, false) == 0, "vendsync: a soft vendor is never let go / taken (it is never held)");
+    CHECK(s2nmc::seat_hold_from(1) && s2nmc::seat_hold_from(2), "vendsync: the seat hold replaces walking and nav walking");
+    // live 2026-12-09 13:15: host uid 863 = Sidorovich (Sidorovic), guest uid 863 = Baleia (kit_0)
+    CHECK(s2nmc::pid_other(5, 7) && !s2nmc::pid_other(5, 5), "pidchk: two known different prototypes are two NPCs, equal ones are not");
+    CHECK(!s2nmc::pid_other(0, 7) && !s2nmc::pid_other(5, 0), "pidchk: an unknown prototype never blocks the uid adoption");
+    CHECK(s2nmc::pid_same(5, 5) && !s2nmc::pid_same(0, 0) && !s2nmc::pid_same(5, 0), "pidchk: a vendor pair is checked only with both prototypes known and equal");
+    // live 2026-12-09 13:31: no prototype id on either side; the SID decides
+    CHECK(s2nmc::id_other("Sidorovic", "kit_0", 0, 0) && !s2nmc::id_other("Sidorovic", "Sidorovic", 0, 0), "pidchk: the SID tells Sidorovich from Baleia");
+    CHECK(s2nmc::id_same("Sidorovic", "Sidorovic", 0, 0) && !s2nmc::id_same("Sidorovic", "kit_0", 7, 7), "pidchk: a SID match decides over the prototype id");
+    CHECK(!s2nmc::id_known("", "kit_0", 0, 0) && s2nmc::id_known("", "", 4, 4) && !s2nmc::id_other("", "kit_0", 0, 0), "pidchk: nothing to compare never blocks");
+    CHECK(s2nmc::id_other("", "kit_0", 4, 5) && s2nmc::id_same("", "x", 4, 4), "pidchk: without a SID on one side the prototype id decides");
+    const std::string row = "863,0,2147450871,443581,654400,-3109,90,0,0,512,100,0000abcd,0,0,0,0,0,0,0,0,GeneralNPC";
+    CHECK(s2nmc::nsid_field(row + ",NSidorovic") == "Sidorovic", "pidchk: the N field after the 21 fixed fields");
+    CHECK(s2nmc::nsid_field(row + ",1A9159704726B34CDB0BA4B757997F4E,Nkit_0") == "kit_0", "pidchk: the N field after the quest guid");
+    CHECK(s2nmc::nsid_field(row).empty() && s2nmc::qg_field(row + ",NSidorovic").empty(), "pidchk: no N field = unknown, and the N field is never read as a quest guid");
+    CHECK(!s2nmc::qg_other_row(true, 863, 863) && s2nmc::qg_other_row(true, 1088, 863) && !s2nmc::qg_other_row(false, 0, 863), "pidchk: the row's own quest guid does not hide its NPC from the search");
+    CHECK(!s2nmc::seat_hold_from(0) && !s2nmc::seat_hold_from(3) && !s2nmc::seat_hold_from(6) && !s2nmc::seat_hold_from(-1),
+          "vendsync: none / falling / custom (cover, scenes) / unreadable are never replaced");
+    // natvendsync 8: the host's Sidorovich sits in a contextual action (AnimBP bSitting + bIsInContextualAction, live 2026-12-09); the
+    // row carries kSeat and the guest writes the sit flags on its copy (without them its leg IK lifted the hips 73 cm).
+    CHECK(s2nmc::host_seated(true, true), "vendseat: sitting in a contextual action (Sidorovich at his desk) is seated");
+    CHECK(!s2nmc::host_seated(true, false) && !s2nmc::host_seated(false, true) && !s2nmc::host_seated(false, false),
+          "vendseat: a sit without the contextual action, a standing contextual action and an idle body are not seated");
+    CHECK(s2nmc::kSdCtx == 0x08 && s2nmc::kSdNoLegIk == 0x0a && s2nmc::kSdSit == 0x15, "vendseat: StateData offsets read live from the struct");
+    CHECK(s2nmc::seat_write(true, true, true, false, false, false) == 1, "vendseat: a kSeat row on a following copy writes the sit flags");
+    CHECK(s2nmc::seat_write(true, true, true, false, true, true) == 0, "vendseat: already set: nothing to do");
+    CHECK(s2nmc::seat_write(true, true, true, false, false, true) == 1, "vendseat: the game cleared them (after a dialog): written again");
+    CHECK(s2nmc::seat_write(true, true, true, true, false, false) == 0 && s2nmc::seat_write(false, true, true, true, true, true) == 0,
+          "vendseat: while the local player talks / trades the game owns the body: neither set nor cleared");
+    CHECK(s2nmc::seat_write(false, true, true, false, true, true) == -1, "vendseat: the host's vendor stood up: the flags we set are cleared");
+    CHECK(s2nmc::seat_write(false, true, true, false, true, false) == 0, "vendseat: a sit the game set itself on the copy is left alone");
+    CHECK(s2nmc::seat_write(true, false, true, false, false, false) == 0 && s2nmc::seat_write(true, false, true, false, true, true) == -1,
+          "vendseat: natvendsync without bit 8 writes nothing, and turning it off live clears what was written");
+    CHECK(s2nmc::seat_write(true, true, false, false, false, false) == 0 && s2nmc::seat_write(true, true, false, false, true, true) == -1,
+          "vendseat: a soft (not following) vendor gets nothing, and a copy that stops following is cleared");
+    {
+        // kSeat must not collide with any other bit of the host NPC row flags
+        const uint32_t used = 1u | 2u | 4u | 8u | 16u | 32u | 64u | 128u | 256u | 512u | 1024u | (7u << 11) | (0xFu << 16) | (1u << 20) | (1u << 21) |
+                              (1u << 22) | (1u << 23) | (0xFu << 24) | (1u << 28);
+        CHECK((s2nmc::kSeat & used) == 0 && s2nmc::kSeat == (1u << 14), "vendseat: kSeat is the free row-flag bit 14");
+    }
+    // natvendsync 8 clear grace: the host's bSitting dips ~2.3 s a few times a minute (live 17:29)
+    CHECK(s2nmc::seat_write(false, true, true, false, true, true, 2.3) == 0, "vendseat: a 2.3 s dip of the host's sit does not clear the copy");
+    CHECK(s2nmc::seat_write(false, true, true, false, true, true, 5.0) == -1, "vendseat: 5 s without kSeat (a real stand-up) clears it");
+    CHECK(s2nmc::seat_write(false, true, false, false, true, true, 0.1) == -1 && s2nmc::seat_write(false, false, true, false, true, true, 0.1) == -1,
+          "vendseat: a copy that stops following, or bit 8 turned off, is cleared at once");
+    CHECK(s2nmc::vend_spawn_npc(true, true, true, 0) && s2nmc::vend_spawn_npc(true, true, true, 1), "vendnpc: a vendor copy with no local body spawns from the host NPC SID (#124), two tries");
+    CHECK(!s2nmc::vend_spawn_npc(true, true, true, 2), "vendnpc: after two tries the old Nola_NpcCopy, so a SID that never spawns still gets a copy");
+    CHECK(!s2nmc::vend_spawn_npc(true, false, true, 0) && !s2nmc::vend_spawn_npc(true, true, false, 0) && !s2nmc::vend_spawn_npc(false, true, true, 0), "vendnpc: not a vendor row, no NPC SID, or natvendnpc=0: Nola_NpcCopy as before");
+    CHECK(s2nmc::vend_seated(true, true, 99) && s2nmc::vend_seated(true, false, 2.3), "vendseat: seated now, or through a 2.3 s dip, is never let go");
+    CHECK(!s2nmc::vend_seated(true, false, 5.0) && !s2nmc::vend_seated(false, true, 0), "vendseat: stood up 5 s, or bit 8 off: let go as before");
+    // natvendsync take-back grace: GetInteractedActor blinks to null for one tick every ~4 s while the player looks at the vendor
+    CHECK(s2nmc::vend_hand_db(true, false, true, 0.1) == 0, "vendgrace: a one-tick aim drop does not take the body back");
+    CHECK(s2nmc::vend_hand_db(true, false, true, 0.49) == 0 && s2nmc::vend_hand_db(true, false, true, 0.5) == -1,
+          "vendgrace: looked away 0.5 s in a row: taken back");
+    CHECK(s2nmc::vend_hand_db(true, true, false, 99) == 1, "vendgrace: aiming / talking still lets the body go at once");
+    CHECK(s2nmc::vend_hand_db(false, false, true, 0.0) == -1, "vendgrace: a vendor that turns soft is taken back at once");
+    CHECK(s2nmc::vend_hand_db(true, true, true, 0.0) == 0 && s2nmc::vend_hand_db(true, false, false, 0.0) == 0, "vendgrace: no change when the state matches");
+    // natdmg host capture: friendly fire. A hit on a joiner's puppet by a friendly NPC carries that NPC's id like any attacker and is
+    // forwarded (no friend/foe check); only no-attacker, the host player itself, bleeding and an idle view are dropped.
+    const uint32_t hostPl = 0x101, friendly = 0x92f, hostile = 0x92e;
+    CHECK(s2nmc::dd_keep(friendly, hostPl, 0, 0, 10) == s2nmc::kDdKeep, "natdmg: a friendly NPC's bullet on the joiner is forwarded");
+    CHECK(s2nmc::dd_keep(hostile, hostPl, 0, 0, 10) == s2nmc::kDdKeep, "natdmg: a hostile's bullet is forwarded the same way");
+    CHECK(s2nmc::dd_keep(0x8000000u, hostPl, 0, 0, 10) == s2nmc::kDdNoAtk && s2nmc::dd_keep(0xFFFFFFFFu, hostPl, 0, 0, 10) == s2nmc::kDdNoAtk,
+          "natdmg: no attacker (fall, anomaly without an owner) is dropped");
+    CHECK(s2nmc::dd_keep(hostPl, hostPl, 0, 0, 10) == s2nmc::kDdHost, "natdmg: the host player's own hit is dropped (its own route)");
+    CHECK(s2nmc::dd_keep(friendly, hostPl, 10, 0, 10) == s2nmc::kDdBleed && s2nmc::dd_keep(friendly, hostPl, 0, 19, 10) == s2nmc::kDdBleed,
+          "natdmg: bleeding (type 10 / source 19) is dropped");
+    CHECK(s2nmc::dd_keep(friendly, hostPl, 0, 0, 501) == s2nmc::kDdIdle && s2nmc::dd_keep(friendly, hostPl, 0, 0, 500) == s2nmc::kDdKeep,
+          "natdmg: a view not sent to for more than 500 ms is dropped, 500 ms is still kept");
+}
+
+static void t_talkkeep()
+{
+    // #32: a copy under a NOLA move order answered the guest's press with its Busy line, never the dialog (Hamster).
+    CHECK(s2nmc::talk_keep(true, false, 0), "talk: a calm human copy with the byte at 0 gets it back to 1");
+    CHECK(!s2nmc::talk_keep(true, false, 1), "talk: a byte already at 1 is not written again");
+    CHECK(!s2nmc::talk_keep(true, true, 0), "talk: a copy that fights on the host stays busy");
+    CHECK(!s2nmc::talk_keep(false, false, 0), "talk: a mutant copy is left alone");
+    CHECK(!s2nmc::talk_keep(true, false, -1), "talk: an unreadable AI state is not written");
+}
+
+namespace clsbind
+{
+    using s2nmc::RowNpc;
+    struct Row { bool mut; std::string sid; std::string nm; };
+    struct Ent { bool had = false; bool mut = false; std::string sid, nm; int body = -1; int fresh = 0; int gen = 0; };
+    const int kHuman = 0, kTushkan = 1, kDog = 2;
+    int cls_by_sid(bool mut, const std::string& sid)
+    {
+        if (sid.empty()) return mut ? -1 : kHuman;
+        if (sid == "GeneralNPC_Bandit_Stormtrooper") return kHuman;
+        if (sid == "Tushkan") return kTushkan;
+        if (sid == "Blinddog") return kDog;
+        return -1;
+    }
+    bool feed(Ent& e, const Row& r, bool on, int snap)
+    {
+        RowNpc rn = s2nmc::row_npc(on, e.had, e.gen == snap, e.mut, e.sid, r.mut, r.sid);
+        if (rn == RowNpc::twice) return false;
+        if (rn == RowNpc::other) { e = Ent{}; e.fresh = 1; }
+        e.had = true; e.mut = r.mut; e.sid = r.sid; e.nm = r.nm; e.gen = snap;
+        return true;
+    }
+    bool adopt(Ent& e, int localCls, bool on)
+    {
+        if (s2nmc::cls_other(on, cls_by_sid(e.mut, e.sid), localCls)) return false;
+        e.body = localCls;
+        return true;
+    }
+}
+
+namespace uidnm
+{
+    // Model of the client entry map of i94: key = uid, or nm_key(nm) for a row without uid / an actor split off its uid.
+    struct HRow { int32_t uid; std::string nm; bool alive; };
+    struct Ent { std::string nm; bool alive = false; int gen = 0; int copies = 1; };
+    struct Cli
+    {
+        std::unordered_map<int32_t, Ent> E;
+        int gen = 0, splits = 0, routes = 0;
+        void feed(const std::vector<HRow>& host, bool on)
+        {
+            ++gen;
+            std::vector<s2nmc::UidRowIn> in;
+            for (const HRow& r : host) in.push_back({r.uid, std::stoll(r.nm), r.alive, true});
+            std::vector<HRow> rows = host;
+            if (on) for (size_t i : s2nmc::uid_dups(in)) rows[i].uid = 0;
+            for (const HRow& r : rows)
+            {
+                int32_t key = r.uid ? r.uid : s2nmc::nm_key(r.nm);
+                if (r.uid)
+                {
+                    auto cur = E.find(key);
+                    bool has = cur != E.end();
+                    s2nmc::UidRow ur = s2nmc::uid_row(on, has ? cur->second.nm : std::string(), r.nm, has && cur->second.gen == gen, has && !cur->second.alive, !r.alive, E.count(s2nmc::nm_key(r.nm)) > 0);
+                    if (ur == s2nmc::UidRow::split) { Ent o = cur->second; E.erase(cur); E.emplace(s2nmc::nm_key(o.nm), o); ++splits; }
+                    else if (ur == s2nmc::UidRow::route) { key = s2nmc::nm_key(r.nm); ++routes; }
+                }
+                Ent& e = E[key];
+                e.nm = r.nm; e.alive = r.alive; e.gen = gen;
+            }
+        }
+        const Ent* by_nm(const std::string& nm) const
+        {
+            const Ent* f = nullptr;
+            int n = 0;
+            for (auto& [k, e] : E) if (e.nm == nm) { f = &e; ++n; }
+            return n == 1 ? f : nullptr;
+        }
+    };
+}
+
+static void t_uidnm()
+{
+    using namespace uidnm;
+    using s2nmc::UidRow;
+    CHECK(s2nmc::uid_row(true, "", "2147360116", false, false, false, false) == UidRow::keep, "uidnm: first row of a uid keeps the uid key");
+    CHECK(s2nmc::uid_row(true, "2147360116", "2147360116", true, false, false, false) == UidRow::keep, "uidnm: same actor keeps the uid key");
+    CHECK(s2nmc::uid_row(true, "2147360116", "2147353507", false, true, false, false) == UidRow::split, "uidnm: a dead entry whose uid comes back on another actor splits");
+    CHECK(s2nmc::uid_row(true, "2147360116", "2147353507", false, false, true, false) == UidRow::split, "uidnm: a dead row on another actor splits");
+    CHECK(s2nmc::uid_row(true, "2147360116", "2147353507", false, false, false, false) == UidRow::keep, "uidnm: alive to alive on another actor stays one entry (old rename)");
+    CHECK(s2nmc::uid_row(true, "2147360116", "2147353507", true, false, false, false) == UidRow::route, "uidnm: two actors in one snapshot: the second gets its own entry");
+    CHECK(s2nmc::uid_row(true, "2147360116", "2147353507", false, false, false, true) == UidRow::route, "uidnm: an actor that already has a name entry goes there");
+    CHECK(s2nmc::uid_row(false, "2147360116", "2147353507", false, true, false, false) == UidRow::keep, "uidnm: natclsbind 0 keeps the old uid-only key");
+    CHECK(s2nmc::uid_row(true, "2147360116", "0", false, true, false, false) == UidRow::keep, "uidnm: a row without a name number cannot be split");
+    CHECK(s2nmc::nm_key("2147360116") == -2147360116, "uidnm: nm_key = minus the name number");
+    CHECK(s2nmc::rec_uid0("3261,0,2147360116,1,2,3") == "0,0,2147360116,1,2,3", "uidnm: rec_uid0 zeroes only the uid field");
+    {
+        std::vector<s2nmc::UidRowIn> v = {{3261, 2147464177, false, true}, {3261, 2147416072, true, true}, {7, 1, true, true}, {3261, 2147415971, true, true}, {0, 5, true, true}};
+        std::vector<size_t> d = s2nmc::uid_dups(v);
+        CHECK(d.size() == 2 && d[0] == 0 && d[1] == 1, "uidnm: host keeps the uid on the alive actor with the smallest name number, the rest go out with uid 0");
+        std::swap(v[1], v[3]);
+        d = s2nmc::uid_dups(v);
+        CHECK(d.size() == 2 && d[0] == 0 && d[1] == 3, "uidnm: host pick does not depend on the row order");
+    }
+    for (int on = 0; on < 2; ++on)
+    {
+        // Duga / Faust wave: A is shot dead, B spawns on the same uid while A is still listed as a corpse, then A leaves the list.
+        Cli c;
+        c.feed({{3261, "2147464177", true}}, on);
+        c.feed({{3261, "2147464177", false}}, on);
+        c.feed({{3261, "2147464177", false}, {3261, "2147416072", true}}, on);
+        c.feed({{3261, "2147464177", false}, {3261, "2147416072", true}}, on);
+        const Ent* a = c.by_nm("2147464177");
+        const Ent* b = c.by_nm("2147416072");
+        if (on)
+        {
+            CHECK(a && !a->alive && b && b->alive, "uidnm on: the corpse of A and the living B each have their own entry");
+            CHECK(c.E.count(3261) && c.E[3261].nm == "2147416072", "uidnm on: the living B holds the uid (damage and kills by uid reach it)");
+        }
+        else CHECK(!(a && b), "uidnm off (red): A and B fight over one entry, one of them has no copy");
+        c.feed({{3261, "2147416072", true}}, on);
+        a = c.by_nm("2147464177");
+        b = c.by_nm("2147416072");
+        if (on) CHECK(a && !a->alive && b && b->alive, "uidnm on: A stays a corpse after it leaves the host list, B stays alive");
+        // Sequential reuse (Eena07 log, uid 984): every new actor arrives dead on the reused uid, each one must keep a corpse.
+        Cli s;
+        s.feed({{984, "2147318671", false}}, on);
+        s.feed({{984, "2147318599", false}}, on);
+        s.feed({{984, "2147317366", false}}, on);
+        int corpses = 0;
+        for (auto& [k, e] : s.E) corpses += !e.alive;
+        if (on) CHECK(corpses == 3, "uidnm on: three dead actors on one reused uid leave three corpses");
+        else CHECK(corpses == 1, "uidnm off (red): three dead actors on one reused uid leave one corpse");
+        // Old actor dead and out of the list, new one alive later (Eena07, uid 2911 / 1211): the new one must not drive the old corpse.
+        Cli q;
+        q.feed({{2911, "2147360116", true}}, on);
+        q.feed({{2911, "2147360116", false}}, on);
+        q.feed({{2911, "2147353507", true}}, on);
+        a = q.by_nm("2147360116");
+        b = q.by_nm("2147353507");
+        if (on) CHECK(a && !a->alive && b && b->alive && q.E[2911].nm == "2147353507", "uidnm on: the old corpse stays, the new NPC gets the uid entry");
+        else CHECK(!a, "uidnm off (red): the old corpse entry is taken over by the new NPC");
+    }
+}
+
+static void t_clsbind()
+{
+    using namespace clsbind;
+    const std::string hs = "GeneralNPC_Bandit_Stormtrooper";
+    const Row tushkan{true, "Tushkan", "2147419757"}, human{false, hs, "2147231264"}, human2{false, hs, "2147200001"};
+    const Row dog{true, "Blinddog", "2147254470"}, oldHuman{false, "", "2147231264"}, phantom{true, "", "2147300000"};
+
+    CHECK(s2nmc::row_npc(true, false, false, false, "", true, "Tushkan") == RowNpc::same, "clsbind: the first row of a uid is never another NPC");
+    CHECK(s2nmc::row_npc(true, true, false, true, "Tushkan", true, "Tushkan") == RowNpc::same, "clsbind: same class, same NPC");
+    CHECK(s2nmc::row_npc(true, true, true, true, "Tushkan", true, "Tushkan") == RowNpc::same, "clsbind: same class twice in one snapshot is the old overwrite");
+    CHECK(s2nmc::row_npc(true, true, false, true, "Tushkan", false, hs) == RowNpc::other, "clsbind: a mutant uid that comes back as a human is another NPC");
+    CHECK(s2nmc::row_npc(true, true, false, false, hs, true, "Tushkan") == RowNpc::other, "clsbind: a human uid that comes back as a mutant is another NPC");
+    CHECK(s2nmc::row_npc(true, true, false, true, "Tushkan", true, "Blinddog") == RowNpc::other, "clsbind: a mutant uid that comes back as another mutant class is another NPC");
+    CHECK(s2nmc::row_npc(true, true, false, false, hs, false, "Korshunov") == RowNpc::other, "clsbind: a human uid that comes back as another human class is another NPC");
+    CHECK(s2nmc::row_npc(true, true, true, true, "Tushkan", false, hs) == RowNpc::twice, "clsbind: two classes for one uid in the same snapshot: the second row is not applied");
+    CHECK(s2nmc::row_npc(false, true, false, true, "Tushkan", false, hs) == RowNpc::same, "clsbind 0: old behaviour, the uid alone names the NPC");
+    CHECK(s2nmc::row_npc(false, true, true, true, "Tushkan", false, hs) == RowNpc::same, "clsbind 0: old behaviour also inside one snapshot");
+
+    CHECK(s2nmc::cls_other(true, kHuman, kTushkan), "clsbind: a human row does not take a rodent body");
+    CHECK(s2nmc::cls_other(true, kTushkan, kHuman), "clsbind: a rodent row does not take a human body");
+    CHECK(s2nmc::cls_other(true, kTushkan, kDog), "clsbind: a rodent row does not take a dog body");
+    CHECK(s2nmc::cls_other(true, kHuman, -1), "clsbind: a body of no known class is not the row's class");
+    CHECK(!s2nmc::cls_other(true, kTushkan, kTushkan), "clsbind: same class binds");
+    CHECK(!s2nmc::cls_other(true, -1, kTushkan), "clsbind: a row with no known class is not checked (phantoms, old hosts)");
+    CHECK(!s2nmc::cls_other(false, kHuman, kTushkan), "clsbind 0: old behaviour, any class binds");
+
+    {
+        Ent e;
+        feed(e, tushkan, true, 1);
+        CHECK(adopt(e, kTushkan, true) && e.body == kTushkan && e.fresh == 0, "clsbind: the rodent row takes the local rodent of the same uid");
+        feed(e, tushkan, true, 2);
+        CHECK(e.body == kTushkan && e.fresh == 0, "clsbind: later rows of the same NPC keep the body");
+        CHECK(feed(e, human, true, 3) && e.fresh == 1 && e.body == -1 && e.nm == "2147231264" && !e.mut, "clsbind: uid 1316 reused by a human on the host: the rodent body is not kept for the human row");
+        CHECK(!adopt(e, kTushkan, true) && e.body == -1, "clsbind: the local rodent that still has the uid is not adopted for the human row");
+        CHECK(adopt(e, kHuman, true) && e.body == kHuman, "clsbind: a human body is taken for the human row");
+        e.fresh = 0;
+        feed(e, human2, true, 4);
+        CHECK(e.body == kHuman && e.fresh == 0, "clsbind: the host rebuilt the actor of the same class (new name): the body stays");
+    }
+    {
+        Ent e;
+        feed(e, human, true, 1);
+        CHECK(adopt(e, kHuman, true), "clsbind: human row, human body");
+        CHECK(feed(e, dog, true, 2) && e.fresh == 1 && e.body == -1, "clsbind: a human uid reused by a dog starts fresh");
+        CHECK(!adopt(e, kHuman, true), "clsbind: the stale local human is not adopted for the dog row");
+    }
+    {
+        Ent e;
+        feed(e, tushkan, true, 1);
+        adopt(e, kTushkan, true);
+        int resets = 0;
+        for (int snap = 2; snap <= 21; ++snap)
+        {
+            feed(e, tushkan, true, snap);
+            bool second = feed(e, human, true, snap);
+            resets += e.fresh;
+            CHECK(!second, "clsbind: snapshot %d: the second class of the uid in the same snapshot is not applied", snap);
+        }
+        CHECK(resets == 0 && e.body == kTushkan && e.mut, "clsbind: a host that lists one uid with two classes in every snapshot does not make the entry start over each time (%d)", resets);
+        Ent f;
+        feed(f, tushkan, false, 1);
+        adopt(f, kTushkan, false);
+        feed(f, tushkan, false, 2);
+        CHECK(feed(f, human, false, 2) && f.fresh == 0 && f.body == kTushkan && !f.mut, "clsbind 0: old behaviour, the last row of the snapshot wins and the body stays");
+    }
+    {
+        Ent e;
+        feed(e, tushkan, false, 1);
+        adopt(e, kTushkan, false);
+        feed(e, human, false, 2);
+        CHECK(e.fresh == 0 && e.body == kTushkan && !e.mut, "clsbind 0: old behaviour, the human row keeps the rodent body (the reported bug)");
+        Ent f;
+        feed(f, human, false, 1);
+        CHECK(adopt(f, kTushkan, false) && f.body == kTushkan, "clsbind 0: old behaviour, a rodent with the same uid is adopted for a human row");
+    }
+    {
+        Ent e;
+        feed(e, oldHuman, true, 1);
+        CHECK(adopt(e, kHuman, true), "clsbind: a human row with no sid is the base human class");
+        feed(e, oldHuman, true, 2);
+        CHECK(e.fresh == 0 && e.body == kHuman, "clsbind: rows with no sid stay the same NPC");
+        Ent p;
+        feed(p, phantom, true, 1);
+        CHECK(adopt(p, kTushkan, true), "clsbind: a mutant row with no sid has no class to check");
+    }
+    {
+        CHECK(s2nmc::pick_uid(true, 1316, true, kHuman, kTushkan) == 0, "clsbind: a local body with the same uid but another class is no uid match");
+        CHECK(s2nmc::pick_uid(true, 1316, true, kHuman, kHuman) == 1316, "clsbind: same uid, same class is the uid match");
+        CHECK(s2nmc::pick_uid(true, 1316, false, kHuman, -1) == 1316, "clsbind: no local body with the uid leaves the uid as it is");
+        CHECK(s2nmc::pick_uid(true, 1316, true, -1, kTushkan) == 1316, "clsbind: a row with no known class keeps the uid match");
+        CHECK(s2nmc::pick_uid(false, 1316, true, kHuman, kTushkan) == 1316, "clsbind 0: old behaviour, the uid match stands");
+
+        const std::string Q = "BE942D4E0123456789ABCDEF00000002";
+        int rodent = 1, questMan = 2;
+        std::unordered_map<int32_t, int*> byUid = {{1316, &rodent}};
+        std::unordered_map<std::string, int*> byQg = {{Q, &questMan}};
+        std::unordered_map<int*, int32_t> uidOf = {{&rodent, 1316}, {&questMan, 2089}};
+        std::unordered_map<int*, int> clsOf = {{&rodent, kTushkan}, {&questMan, kHuman}};
+        std::unordered_set<int32_t> rows = {1316};
+        auto uo = [&](int* p) { auto it = uidOf.find(p); return it == uidOf.end() ? 0 : it->second; };
+        auto orow = [&](int32_t u) { return rows.count(u) > 0; };
+        auto pick = [&](bool on, bool& vq) {
+            auto it = byUid.find(1316);
+            int* lb = it != byUid.end() ? it->second : nullptr;
+            int32_t u = s2nmc::pick_uid(on, 1316, lb != nullptr, kHuman, lb ? clsOf[lb] : -1);
+            return s2nmc::local_pick(u, Q, true, byUid, byQg, uo, orow, vq);
+        };
+        bool vq = false;
+        CHECK(pick(true, vq) == &questMan && vq, "clsbind: human quest row, local rodent has the uid: the rodent is skipped and the local quest body is found by its quest guid");
+        CHECK(pick(false, vq) == &rodent && !vq, "clsbind 0: old behaviour, the rodent with the same uid is the match");
+        byQg[Q] = &rodent;
+        CHECK(pick(true, vq) == nullptr && !vq, "clsbind: the skipped rodent is not found again by a quest guid, it holds the uid of this host row");
+        byQg.clear();
+        CHECK(pick(true, vq) == nullptr && !vq, "clsbind: no quest guid, the rodent is skipped and nothing is found");
+    }
+}
+
+static void t_idxlive()
+{
+    const int kHuman = 0;
+    const std::string Q = "BE942D4E0123456789ABCDEF00000003";
+    int freed = 1, quest = 2, fresh = 3;
+    std::unordered_set<int*> dead = {&freed};
+    std::unordered_map<int32_t, int*> byUid = {{1125, &freed}};
+    std::unordered_map<std::string, int*> byQg;
+    std::unordered_map<int*, int32_t> uidOf = {{&freed, 1125}, {&quest, 4001}, {&fresh, 1125}};
+    std::unordered_set<int32_t> rows = {1125};
+    int deadReads = 0;
+    auto uo = [&](int* p) { if (dead.count(p)) ++deadReads; auto it = uidOf.find(p); return it == uidOf.end() ? 0 : it->second; };
+    auto orow = [&](int32_t u) { return rows.count(u) > 0; };
+    auto cls = [&](int* p) { if (dead.count(p)) ++deadReads; return kHuman; };
+    auto liveOn = [&](int* p) { return p && !dead.count(p); };
+    auto liveOff = [](int*) { return true; };
+    bool vq = true;
+    int* lb = nullptr;
+
+    int* r = s2nmc::local_find(true, 1125, kHuman, std::string(), true, byUid, byQg, uo, orow, cls, liveOn, vq, lb);
+    CHECK(r == nullptr && lb == nullptr && !vq, "idxlive: the uid index still names a body destroyed since the last index pass (crash 20261114_133138, host uid 1125): no local body");
+    CHECK(deadReads == 0, "idxlive: the destroyed body is never read (class, uid) - the crash read its ClassPrivate (%d reads)", deadReads);
+
+    deadReads = 0;
+    byQg[Q] = &quest;
+    r = s2nmc::local_find(true, 1125, kHuman, Q, true, byUid, byQg, uo, orow, cls, liveOn, vq, lb);
+    CHECK(r == &quest && vq && lb == nullptr && deadReads == 0, "idxlive: a destroyed uid entry falls through to the live quest guid body");
+
+    dead.insert(&quest);
+    deadReads = 0;
+    r = s2nmc::local_find(true, 1125, kHuman, Q, true, byUid, byQg, uo, orow, cls, liveOn, vq, lb);
+    CHECK(r == nullptr && !vq && deadReads == 0, "idxlive: a destroyed quest guid entry is no local body either and is not read");
+    dead.erase(&quest);
+
+    byUid[1125] = &fresh;
+    deadReads = 0;
+    r = s2nmc::local_find(true, 1125, kHuman, Q, true, byUid, byQg, uo, orow, cls, liveOn, vq, lb);
+    CHECK(r == &fresh && lb == &fresh && !vq && deadReads == 0, "idxlive: a live body with the uid is still the match");
+
+    byUid[1125] = &freed;
+    deadReads = 0;
+    r = s2nmc::local_find(true, 1125, kHuman, std::string(), true, byUid, byQg, uo, orow, cls, liveOff, vq, lb);
+    CHECK(r == &freed && lb == &freed && deadReads > 0, "idxlive=0: old behaviour, the stale pointer is returned and read");
+}
+
+namespace clk
+{
+    struct Run { int frames = 0, held = 0, lateFrames = 0, lateHeld = 0, lost = 0; double ageGood = 0, ageLate = 0, delayGood = 0, ageMaxSettled = 0, ageAfterSilence = -1; };
+    static double raw_at(double host)
+    {
+        if (host < 30.0) return 0.51;
+        if (host < 90.0) return 2.55;
+        return 0.51;
+    }
+    static Run run(bool rel, double (*raw)(double), double natlost, bool silence)
+    {
+        Run r;
+        s2nmc::StampClock c;
+        s2nmc::Playout p;
+        double recv = -100, arr = -100, lastArr = -100;
+        std::vector<std::pair<double, double>> ev;
+        for (int i = 0; i < 1200; ++i)
+        {
+            double host = i * 0.1;
+            if (silence && host >= 30.0 && host < 30.0 + 2.04) continue;
+            ev.push_back({host + raw(host), raw(host)});
+        }
+        size_t k = 0;
+        for (double now = 0.6; now < 121.0; now += 0.02)
+        {
+            while (k < ev.size() && ev[k].first <= now)
+            {
+                bool same = false;
+                double age = s2nmc::stamp_age(c, rel, ev[k].second, ev[k].first, same);
+                recv = ev[k].first - age;
+                arr = ev[k].first;
+                double d = s2nmc::playout_feed(p, recv, ev[k].first, 0.1, 0.4);
+                double host = ev[k].first - ev[k].second;
+                if (host > 20.0 && host < 29.0) { r.ageGood = age; r.delayGood = d; }
+                if (host > 40.0 && host < 89.0) { r.ageLate = age; r.ageMaxSettled = std::max(r.ageMaxSettled, age); }
+                if (host >= 30.0 + 2.04 && r.ageAfterSilence < 0) r.ageAfterSilence = age;
+                lastArr = arr;
+                ++k;
+            }
+            if (recv < -50) continue;
+            double idle = s2nmc::row_idle(rel, now, recv, arr);
+            bool gap = now - lastArr > 1.5;
+            bool late = now > 30.0 + 2.04 + 2.55 + 0.2 && now < 90.0;
+            ++r.frames;
+            if (idle <= 1.5) ++r.held;
+            if (late && !gap) { ++r.lateFrames; if (idle <= 1.5) ++r.lateHeld; }
+            if (idle > natlost && !(now - lastArr > natlost)) ++r.lost;
+        }
+        return r;
+    }
+    static double raw_same(double host) { return 0.05 + 0.02 * (((int)(host * 10)) % 3); }
+}
+
+static void t_clock()
+{
+    clk::Run o = clk::run(false, clk::raw_at, 3.0, true);
+    CHECK(o.ageGood > 0.5 && o.ageLate > 2.5, "natclock=0 (old): the stamp-to-arrival time of two PCs is taken as the age: %.2f s then %.2f s (guest log 2026-11-14: idade_real med=513 ms, then 2548 ms)", o.ageGood, o.ageLate);
+    CHECK(o.lateFrames > 2000 && o.lateHeld == 0, "natclock=0 (old): while the stream is 2.55 s late no frame holds a copy (held %d of %d; guest log: natkin quadros=0 escritas=0)", o.lateHeld, o.lateFrames);
+    CHECK(o.delayGood > 0.39, "natclock=0 (old): 0.51 s of stamp-to-arrival pins the render delay at the cap (%.0f ms; guest log: atraso=400 ms)", o.delayGood * 1000);
+
+    clk::Run n = clk::run(true, clk::raw_at, 3.0, true);
+    CHECK(n.ageGood < 0.05 && n.ageLate < 0.05, "natclock=1: the age is the time after the earliest recent arrival: %.3f s and %.3f s", n.ageGood, n.ageLate);
+    CHECK(n.ageMaxSettled < 0.05, "natclock=1: 10 s after the stream became late the age is back under 50 ms (max %.3f s)", n.ageMaxSettled);
+    CHECK(n.lateFrames > 2000 && n.lateHeld == n.lateFrames, "natclock=1: every frame of the late period holds the copies (held %d of %d)", n.lateHeld, n.lateFrames);
+    CHECK(n.ageAfterSilence >= 0 && n.ageAfterSilence < 0.05 && o.ageAfterSilence > 2.5, "natclock=1: a silence as long as the 2 s window empties it, so the first snapshot after it already has a fresh age (%.3f s; old rule %.2f s)", n.ageAfterSilence, o.ageAfterSilence);
+    CHECK(n.lost == 0, "natclock=1: no copy is let go as 'host stopped sending' while rows keep arriving (%d frames)", n.lost);
+    CHECK(n.delayGood < 0.2, "natclock=1: with rows 100 ms apart the render delay follows the gap, not the clock difference (%.0f ms)", n.delayGood * 1000);
+    CHECK(n.held < n.frames, "natclock=1: the real 2 s silence between the two periods still lets the copies go after 1.5 s (held %d of %d)", n.held, n.frames);
+
+    clk::Run s = clk::run(true, clk::raw_same, 3.0, false);
+    CHECK(s.ageGood >= 0.03 && s.ageGood <= 0.08 && s.held == s.frames, "natclock=1 on one PC: ages stay 30-80 ms and every frame holds (age %.3f s, held %d of %d)", s.ageGood, s.held, s.frames);
+
+    s2nmc::StampClock c;
+    bool same = false;
+    double a0 = s2nmc::stamp_age(c, false, 1.2, 100.0, same);
+    CHECK(same && a0 == 1.2, "natclock=0: a stamp 1.2 s behind this PC's clock is still read as a 1.2 s age (old rule kept)");
+    s2nmc::StampClock c2;
+    double a1 = s2nmc::stamp_age(c2, false, 7200.4, 100.0, same);
+    CHECK(!same && a1 > 0.029 && a1 < 0.031, "natclock=0: clocks more than 3 s apart use the relative age as before (%.3f)", a1);
+    CHECK(s2nmc::row_idle(false, 10.0, 7.4, 9.95) > 1.5 && s2nmc::row_idle(true, 10.0, 7.4, 9.95) < 0.1, "row_idle: old = since the stamped time, new = since the row arrived");
+    CHECK(s2nmc::stamp_step(true, 2.55, 0.51) && !s2nmc::stamp_step(true, 0.55, 0.51) && !s2nmc::stamp_step(false, 2.55, 0.51) && s2nmc::stamp_step(true, 0.51, 1e9), "stamp_step: a change over 0.5 s is logged once, small drift is not");
+}
+
 int main()
 {
+    t_clock();
+    t_idxlive();
+    t_playout();
+    t_telewait();
+    t_talkkeep();
+    t_vendsync();
+    t_clsbind();
+    t_uidnm();
     t_deadpos();
+    t_dead_mutant_audio();
+    t_corpse_restore();
     t_hotdead();
     t_deadkeep();
     t_deadall();
@@ -998,6 +1627,7 @@ int main()
     t_aggro();
     t_bandwidth();
     t_secat();
+    t_covernear();
     std::printf("END ok=%d fail=%d\n", g_ok, g_fail);
     return g_fail ? 1 : 0;
 }

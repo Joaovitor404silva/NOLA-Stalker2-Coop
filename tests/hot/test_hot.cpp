@@ -10,6 +10,7 @@ static void check(bool ok, const char* what)
     std::printf("%s %s\n", ok ? "PASS" : "FAIL", what);
     if (!ok) ++fails;
 }
+__declspec(noinline) static const void* keepAddr(const void* p) { return p; }
 
 int main()
 {
@@ -49,11 +50,14 @@ int main()
     ::SetEnvironmentVariableA("NOLA_HOT_GEN", "2");
     Kept b = unpack(take("TEST"));
     check(b.ok && b.seq == 77 && !b.keys.empty() && b.keys.size() < big.size() && b.keys.back().rfind("entry_", 0) == 0, "oversized stash is cut at a line end and keeps seq");
-    int slotA = 0, slotB = 0;
-    check(slot_matches(&slotA, &slotA, 5), "alive: same object in its slot");
-    check(!slot_matches(&slotB, &slotA, 5), "alive: slot reused by another object");
-    check(!slot_matches(nullptr, &slotA, 5), "alive: emptied slot");
-    check(!slot_matches(&slotA, &slotA, -1), "alive: no index");
+    int slotA = 0;
+    int slotB = 1;
+    const void* pA = keepAddr(&slotA);
+    const void* pB = keepAddr(&slotB);
+    check(slot_matches(pA, pA, 5), "alive: same object in its slot");
+    check(!slot_matches(pB, pA, 5), "alive: slot reused by another object");
+    check(!slot_matches(nullptr, pA, 5), "alive: emptied slot");
+    check(!slot_matches(pA, pA, -1), "alive: no index");
     check(!slot_matches(nullptr, nullptr, 0), "alive: null function");
     QiX qx;
     qx.based = true;

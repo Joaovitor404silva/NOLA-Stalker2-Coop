@@ -127,17 +127,26 @@ switch ($Cmd) {
             $env:NOLA_SCCACHE_DIR = $SccacheDir
             $env:NOLA_LINKER = $FastLinker.Replace([string][char]92, '/')
             $env:NOLA_FAST_LINK = $FastLink
-            $bases = @($Main) + @(Get-ChildItem $Root -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
-            $env:SCCACHE_BASEDIRS = ($bases | Sort-Object -Unique) -join ';'
+            # No SCCACHE_BASEDIRS: a hit shared across worktrees replays the other worktree's /showIncludes, so
+            # ninja's header deps point at that worktree and a header edit here never rebuilds its users
+            # (stale struct layouts -> silent death at boot, 2026-11-10 npcp1). Cache hits stay per worktree.
+            $env:SCCACHE_BASEDIRS = ''
             New-Item -ItemType Directory -Force $SccacheDir | Out-Null
             $bdFile = "$SccacheDir\basedirs.txt"
-            $bdOld = if (Test-Path $bdFile) { (Get-Content $bdFile -Raw).Trim() } else { '' }
+            $bdOld = if (Test-Path $bdFile) { "$(Get-Content $bdFile -Raw)".Trim() } else { '' }
             if ($bdOld -ne $env:SCCACHE_BASEDIRS) {
                 & cmd.exe /c "`"$Sccache`" --stop-server >nul 2>&1"
                 Set-Content $bdFile $env:SCCACHE_BASEDIRS
             }
+            # One-time per worktree: drop header deps learned under shared basedirs (they may point at another worktree).
+            $depMark = "$Dir\cppbuild\OutFast\.deps_local"
+            if ((Test-Path "$Dir\cppbuild\OutFast") -and -not (Test-Path $depMark)) {
+                Remove-Item "$Dir\cppbuild\OutFast\.ninja_deps" -Force -ErrorAction SilentlyContinue
+                Set-Content $depMark 'ninja deps learned without SCCACHE_BASEDIRS'
+            }
             & cmd.exe /c "`"$ToolsDir\nola_build_fast.bat`" `"$Dir\cppbuild`" `"$($kd.Replace([string][char]92, '/'))`" > `"$log`" 2>&1"
             $rc = $LASTEXITCODE
+            if ($rc -eq 0) { Set-Content "$Dir\cppbuild\deps_root.txt" "$kd\Output" }
             $sw.Stop()
             if ($rc -ne 0) {
                 Get-Content $log | Select-String -Pattern ' error |error [A-Z]+[0-9]+|fatal|FAILED' | Select-Object -First 30 | ForEach-Object { $_.Line }
@@ -176,7 +185,9 @@ switch ($Cmd) {
             New-Item -ItemType Directory -Force "$Dir\cppbuild\Output" | Out-Null
             Set-Content $marker $info.Key
             & cmd.exe /c "`"$ToolsDir\nola_build_cached.bat`" `"$Dir\cppbuild`" `"$kd`" > $log 2>&1"
+            if ($LASTEXITCODE -eq 0) { Set-Content "$Dir\cppbuild\deps_root.txt" "$kd\Output" }
         } else {
+            Remove-Item "$Dir\cppbuild\deps_root.txt" -Force -ErrorAction SilentlyContinue
             & cmd.exe /c "$Dir\cppbuild\build.bat > $log 2>&1"
         }
         $rc = $LASTEXITCODE

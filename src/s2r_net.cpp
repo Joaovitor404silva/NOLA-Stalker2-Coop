@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <deque>
 #include <charconv>
 #include <cmath>
 #include <cstdarg>
@@ -1391,7 +1392,7 @@ namespace s2r
             return -1;
         }
 
-        static bool inflate_codes(BitR& br, std::string& out, const Huff& lc, const Huff& dc, std::string* err)
+        static bool inflate_codes(BitR& br, std::string& out, const Huff& lc, const Huff& dc, std::string* err, size_t max_output)
         {
             while (true)
             {
@@ -1403,6 +1404,7 @@ namespace s2r
                 }
                 if (s < 256)
                 {
+                    if (out.size() >= max_output) { if (err) *err = "output too large"; return false; }
                     out.push_back((char)s);
                     continue;
                 }
@@ -1431,7 +1433,7 @@ namespace s2r
                     if (err) *err = "invalid distance too far back";
                     return false;
                 }
-                if (out.size() + l > ((size_t)64 << 20))
+                if (out.size() > max_output || l > max_output - out.size())
                 {
                     if (err) *err = "output too large";
                     return false;
@@ -1441,7 +1443,7 @@ namespace s2r
             }
         }
 
-        bool decompress(std::string_view data, std::string& out, std::string* err)
+        bool decompress(std::string_view data, std::string& out, std::string* err, size_t max_output)
         {
             out.clear();
             const uint8_t* p = reinterpret_cast<const uint8_t*>(data.data());
@@ -1487,6 +1489,8 @@ namespace s2r
                         if (err) *err = "incomplete or truncated stream";
                         return false;
                     }
+                    if (out.size() > max_output || len > max_output - out.size())
+                    { if (err) *err = "output too large"; return false; }
                     out.append(reinterpret_cast<const char*>(br.p + br.pos), len);
                     br.pos += len;
                 }
@@ -1503,7 +1507,7 @@ namespace s2r
                         return true;
                     }();
                     (void)ready;
-                    if (!inflate_codes(br, out, fl, fd, err)) return false;
+                    if (!inflate_codes(br, out, fl, fd, err, max_output)) return false;
                 }
                 else if (type == 2)
                 {
@@ -1573,7 +1577,7 @@ namespace s2r
                         if (err) *err = "invalid distances set";
                         return false;
                     }
-                    if (!inflate_codes(br, out, lc, dc, err)) return false;
+                    if (!inflate_codes(br, out, lc, dc, err, max_output)) return false;
                 }
                 else
                 {
@@ -1797,6 +1801,169 @@ namespace s2r
             return d;
         }
 
+        namespace
+        {
+            void put_u32(std::string& d, uint32_t v) { for (int i = 0; i < 4; ++i) d.push_back((char)((v >> (8 * i)) & 0xff)); }
+            uint32_t get_u32(std::string_view d, size_t o) { uint32_t v = 0; for (int i = 0; i < 4; ++i) v |= (uint32_t)(uint8_t)d[o + (size_t)i] << (8 * i); return v; }
+            // k data pieces in ng groups of gs (balanced, at most FRAG_G each); group g has one XOR repair piece as long as its first piece
+            struct FragGeo
+            {
+                uint32_t k = 0, ng = 0, gs = 0, total = 0;
+                explicit FragGeo(uint32_t t) : k((t + (uint32_t)FRAG_CH - 1) / (uint32_t)FRAG_CH), total(t) { ng = (k + FRAG_G - 1) / FRAG_G; gs = (k + ng - 1) / ng; }
+                size_t len(uint32_t i) const { return i + 1 < k ? FRAG_CH : (size_t)total - (size_t)(k - 1) * FRAG_CH; }
+                uint32_t g0(uint32_t g) const { return g * gs; }
+                uint32_t g1(uint32_t g) const { return std::min(k, (g + 1) * gs); }
+                size_t plen(uint32_t g) const { return len(g0(g)); }
+            };
+        }
+
+        bool is_frag(std::string_view d) { return d.size() >= 4 && d[0] == 'S' && d[1] == '2' && (uint8_t)d[2] == PROTO && (uint8_t)d[3] == T_FRAG; }
+
+        bool frag_wanted(bool on, bool peer_fr, bool hdr_too, std::string_view dg)
+        {
+            if (!on || !peer_fr || dg.size() <= MTU_SAFE) return false;
+            return hdr_too || !(dg.size() >= 4 && dg[0] == 'S' && dg[1] == '2' && (uint8_t)dg[3] == T_HDR);
+        }
+
+        uint32_t frag_next_id()
+        {
+            static std::atomic<uint32_t> n{(uint32_t)std::chrono::steady_clock::now().time_since_epoch().count()};
+            return ++n;
+        }
+
+        void frag_split(std::string_view dg, uint32_t id, std::vector<std::string>& out)
+        {
+            out.clear();
+            if (dg.size() <= MTU_SAFE || dg.size() > (size_t)FRAG_MAX_K * FRAG_CH)
+            {
+                out.emplace_back(dg);
+                return;
+            }
+            const FragGeo G((uint32_t)dg.size());
+            auto head = [&](uint32_t idx)
+            {
+                std::string h = "S2";
+                h.push_back((char)PROTO);
+                h.push_back((char)T_FRAG);
+                put_u32(h, id);
+                put_u32(h, idx);
+                put_u32(h, G.total);
+                return h;
+            };
+            for (uint32_t i = 0; i < G.k; ++i)
+            {
+                std::string f = head(i);
+                f.append(dg.substr((size_t)i * FRAG_CH, G.len(i)));
+                out.push_back(std::move(f));
+            }
+            for (uint32_t g = 0; g < G.ng; ++g)
+            {
+                std::string x(G.plen(g), '\0');
+                for (uint32_t i = G.g0(g); i < G.g1(g); ++i)
+                {
+                    std::string_view c = dg.substr((size_t)i * FRAG_CH, G.len(i));
+                    for (size_t b = 0; b < c.size(); ++b) x[b] = (char)(x[b] ^ c[b]);
+                }
+                std::string f = head(G.k + g);
+                f += x;
+                out.push_back(std::move(f));
+            }
+        }
+
+        bool Reasm::feed(std::string_view frag, uint64_t from, double now, std::string& out, bool trusted)
+        {
+            ++rx;
+            for (auto it = m_.begin(); it != m_.end();)
+            {
+                if (now - it->second.t0 > 2.0)
+                {
+                    if (!it->second.fin) ++lost;
+                    it = m_.erase(it);
+                }
+                else ++it;
+            }
+            if (!is_frag(frag) || frag.size() < FRAG_HDR) { ++bad; return false; }
+            const uint32_t id = get_u32(frag, 4), idx = get_u32(frag, 8), total = get_u32(frag, 12);
+            if (total <= MTU_SAFE || total > FRAG_MAX_K * FRAG_CH) { ++bad; return false; }
+            const FragGeo G(total);
+            std::string_view pay = frag.substr(FRAG_HDR);
+            if (idx >= G.k + G.ng || pay.size() != (idx < G.k ? G.len(idx) : G.plen(idx - G.k))) { ++bad; return false; }
+            auto key = std::make_pair(from, id);
+            if (!m_.count(key))
+            {
+                // Room for a new datagram. One sender never holds more than FRAG_PER_SENDER entries, all untrusted senders together
+                // never more than FRAG_UNTRUSTED, the table never more than FRAG_TABLE. What goes is the oldest entry of that sender,
+                // else the oldest untrusted one, else the oldest: a flood from unknown addresses only pushes out unknown entries.
+                enum { SAME, UNTRUSTED, ANY };
+                auto oldest = [&](int what)
+                {
+                    auto best = m_.end();
+                    for (auto it = m_.begin(); it != m_.end(); ++it)
+                    {
+                        if (what == SAME && it->first.first != from) continue;
+                        if (what == UNTRUSTED && it->second.trusted) continue;
+                        if (best == m_.end() || it->second.t0 < best->second.t0) best = it;
+                    }
+                    return best;
+                };
+                size_t mine = 0, unt = 0;
+                for (auto& e : m_)
+                {
+                    if (e.first.first == from) ++mine;
+                    if (!e.second.trusted) ++unt;
+                }
+                auto v = m_.end();
+                if (mine >= FRAG_PER_SENDER) v = oldest(SAME);
+                else if (!trusted && unt >= FRAG_UNTRUSTED) v = oldest(UNTRUSTED);
+                else if (m_.size() >= FRAG_TABLE)
+                {
+                    if (!trusted && unt == 0) { ++refused; return false; }  // a table full of trusted datagrams has no room for an unknown sender
+                    v = oldest(unt ? UNTRUSTED : ANY);
+                }
+                if (v != m_.end())
+                {
+                    if (!v->second.fin) ++lost;
+                    m_.erase(v);
+                    ++evict;
+                }
+            }
+            M& m = m_[key];
+            if (m.k == 0)
+            {
+                m.k = G.k; m.total = total; m.t0 = now; m.trusted = trusted;
+                m.d.resize(G.k); m.hd.assign(G.k, 0); m.p.resize(G.ng); m.hp.assign(G.ng, 0);
+            }
+            if (m.fin) return false;
+            if (m.total != total) { ++bad; return false; }
+            m.trusted = m.trusted || trusted;
+            if (idx < G.k) { if (!m.hd[idx]) { m.d[idx].assign(pay); m.hd[idx] = 1; } }
+            else if (!m.hp[idx - G.k]) { m.p[idx - G.k].assign(pay); m.hp[idx - G.k] = 1; }
+            for (uint32_t g = 0; g < G.ng; ++g)
+            {
+                uint32_t miss = 0, at = 0;
+                for (uint32_t i = G.g0(g); i < G.g1(g); ++i)
+                    if (!m.hd[i]) { ++miss; at = i; }
+                if (miss == 0) continue;
+                if (miss > 1 || !m.hp[g]) return false;
+                std::string x = m.p[g];
+                for (uint32_t i = G.g0(g); i < G.g1(g); ++i)
+                    if (i != at)
+                        for (size_t b = 0; b < m.d[i].size() && b < x.size(); ++b) x[b] = (char)(x[b] ^ m.d[i][b]);
+                x.resize(G.len(at));
+                m.d[at] = std::move(x);
+                m.hd[at] = 1;
+                m.fec = true;
+            }
+            out.clear();
+            out.reserve(total);
+            for (auto& c : m.d) out += c;
+            m.fin = true;
+            m.d.clear(); m.p.clear();
+            ++done;
+            if (m.fec) ++fec;
+            return true;
+        }
+
         Unpack unpack(std::string_view data, uint8_t& typ, V& obj, std::string& err)
         {
             if (!data.empty() && data[0] == '{')
@@ -1816,7 +1983,7 @@ namespace s2r
             }
             typ = (uint8_t)data[3];
             std::string raw, zerr;
-            if (!z::decompress(data.substr(4), raw, &zerr))
+            if (!z::decompress(data.substr(4), raw, &zerr, MAX_PACKET_JSON))
             {
                 err = "error('Error -3 while decompressing data: " + zerr + "')";
                 return Unpack::corrupt;
@@ -1943,7 +2110,9 @@ namespace s2r
                 akeys.push_back(std::move(k));
             }
             V sid = get_or_null(m, "sid");
-            sid_ = js::py_str(sid);
+            const std::string new_sid = js::py_str(sid);
+            if (new_sid != sid_) { npc_sent_.clear(); app_sent_.clear(); }
+            sid_ = new_sid;
             V f = get_or_null(m, "f");
             for (size_t hi = 0; hi < haves.size(); ++hi)
             {
@@ -1961,6 +2130,8 @@ namespace s2r
                 V mm = m;
                 mm.set("need", V::Str(joined));
                 mm.set("ids", ids);
+                if (frag) mm.set("fr", V::Int(1));
+                if (!this->ver.empty()) mm.set("nv", V::Str(this->ver));
                 if (hi > 0 && has_vx && hi - 1 < vx1.a.size() && vx1.a[hi - 1].t == V::string) mm.set("x1", vx1.a[hi - 1]);
                 hdrs[hi] = pack(T_HDR, mm);
             }
@@ -2016,6 +2187,17 @@ namespace s2r
                     msg = "AttributeError('header is not an object')";
                     return Err::corrupt;
                 }
+                if (!ver.empty())
+                {
+                    std::string nv = js::py_str(get_or_null(obj, "nv"));
+                    if (nv == "None") nv.clear();
+                    if (nv != ver)
+                    {
+                        ver_peer = nv.empty() ? std::string("old") : nv;
+                        msg = "NOLA build differs: other side " + ver_peer + ", this side " + ver;
+                        return Err::ver;
+                    }
+                }
                 if (has_hdr_)
                 {
                     bool same_sid = js::py_eq(get_or_null(hdr_, "sid"), get_or_null(obj, "sid"));
@@ -2024,10 +2206,21 @@ namespace s2r
                         ++stale;
                         return Err::none;
                     }
-                    if (!same_sid) npcs_.clear();
+                    if (!same_sid)
+                    {
+                        // A previous session can still have datagrams in flight after reconnect.
+                        const std::string incoming = js::py_str(get_or_null(obj, "sid"));
+                        if (retired_sids_.count(incoming)) { ++stale; return Err::none; }
+                        // Fail closed instead of evicting history and accepting an old session.
+                        if (retired_sids_.size() >= 256) { msg = "session history full: reconnect relay"; return Err::corrupt; }
+                        retired_sids_.insert(js::py_str(get_or_null(hdr_, "sid")));
+                        npcs_.clear();
+                    }
                 }
                 hdr_ = std::move(obj);
                 has_hdr_ = true;
+                const V* fr = hdr_.get("fr");
+                peer_frag_ = fr && fr->is_num() && fr->num() == 1;
                 ++hdr_n;
             }
             else if (typ == T_NPC)
@@ -2045,7 +2238,10 @@ namespace s2r
                     msg = "KeyError('id')";
                     return Err::corrupt;
                 }
+                if (retired_sids_.count(js::py_str(get_or_null(obj, "sid")))) { ++stale; return Err::none; }
                 auto it = npcs_.find(k);
+                if (has_hdr_ && !js::py_eq(get_or_null(obj, "sid"), get_or_null(hdr_, "sid")))
+                { ++stale; return Err::none; }
                 if (it != npcs_.end() && js::py_eq(it->second.sid, get_or_null(obj, "sid")) && js::py_lt(get_or_zero(obj, "f"), it->second.f))
                 {
                     ++stale;
@@ -2085,6 +2281,7 @@ namespace s2r
             V m = hdr_;
             V ids = V::Arr();
             m.pop("ids", &ids);
+            m.pop("fr");
             if (ids.t != V::array) ids = V::Arr();
             std::set<std::string> keep;
             std::vector<std::string> idk(ids.a.size());
@@ -2670,13 +2867,18 @@ namespace s2r
 
             const Config& cfg;
             int max = 1;
-            std::function<bool(const std::string&, const sockaddr_in&)> send;
+            std::function<bool(const std::string&, const sockaddr_in&)> send;   // one datagram as it is
+            std::function<bool(const std::string&, const sockaddr_in&)> sendf;  // cut into T_FRAG pieces when over MTU_SAFE
+            bool will_frag(const Conn& k, std::string_view dg) const { return proto::frag_wanted(cfg.frag, k.asmb.frag_ok(), true, dg); }
+            bool send_to(const Conn& k, const std::string& dg) { return will_frag(k, dg) ? sendf(dg, k.addr) : send(dg, k.addr); }
             std::function<void(const std::string&)> say;
             std::function<void(const char*, const std::string&)> warn;
             std::function<void(int, const std::string&)> view_bye;
             std::function<void(const Roster&)> publish;
+            std::function<void(const std::string&)> on_ver;
             std::vector<Conn> c;
             std::map<std::string, int> by_addr;
+            bool known(const sockaddr_in& a) const { return by_addr.count(addr_key(a)) > 0; }
             std::map<std::string, double> refused;
             std::string nonce;
             bool roster_dirty = true;
@@ -2730,6 +2932,7 @@ namespace s2r
                 k.akey = ak;
                 k.sid = sid;
                 k.last_rx = now;
+                k.asmb.ver = cfg.ver;
                 by_addr[ak] = i;
                 refused.erase(ak);
                 roster_dirty = true;
@@ -2757,6 +2960,22 @@ namespace s2r
                 refused[ak] = now;
                 V o = V::Object();
                 o.set("max", V::Int(max));
+                if (send(proto::pack(proto::T_FULL, o), from)) ++full_tx;
+            }
+
+            void refuse_ver(const sockaddr_in& from, const std::string& ak, const std::string& theirs, double now)
+            {
+                auto it = refused.find(ak);
+                if (it != refused.end() && now - it->second < 1.0) return;
+                if (it == refused.end())
+                {
+                    say(fmt("relay hub: VERSION: %s refused: its NOLA build is %s, this host is %s (netver)", ak.c_str(), theirs.c_str(), cfg.ver.c_str()));
+                    if (on_ver) on_ver(theirs);
+                }
+                refused[ak] = now;
+                V o = V::Object();
+                o.set("max", V::Int(max));
+                o.set("ver", V::Str(cfg.ver));
                 if (send(proto::pack(proto::T_FULL, o), from)) ++full_tx;
             }
 
@@ -2802,6 +3021,16 @@ namespace s2r
                             st.badpeer++;
                             warn("peer", "corrupt datagram: " + err);
                             return;
+                        }
+                        if (!cfg.ver.empty())
+                        {
+                            std::string nv = js::py_str(proto::get_or_null(obj, "nv"));
+                            if (nv == "None") nv.clear();
+                            if (nv != cfg.ver)
+                            {
+                                refuse_ver(from, ak, nv.empty() ? std::string("old") : nv, now);
+                                return;
+                            }
                         }
                         std::string sid = js::py_str(proto::get_or_null(obj, "sid"));
                         for (int j = 0; j < max; ++j)
@@ -2868,6 +3097,14 @@ namespace s2r
                 std::string msg;
                 uint64_t h0 = k.asmb.hdr_n;
                 auto e = k.asmb.feed(data, now, msg);
+                if (e == proto::Assembler::Err::ver)
+                {
+                    std::string theirs = k.asmb.ver_peer;
+                    view_bye(i, k.sid);
+                    drop(i, "dropped: " + msg);
+                    refuse_ver(from, ak, theirs, now);
+                    return;
+                }
                 if (e == proto::Assembler::Err::none)
                 {
                     st.recv++;
@@ -3025,13 +3262,13 @@ namespace s2r
                     if (!k.used) continue;
                     auto tx = [&](const std::string& dg)
                     {
-                        if (send(dg, k.addr))
+                        if (send_to(k, dg))
                         {
                             st.sent++;
                             tot_sent++;
                             st.bytes += dg.size();
                             st.maxlen = std::max<uint64_t>(st.maxlen, dg.size());
-                            if (dg.size() > proto::MTU_SAFE) st.big++;
+                            if (dg.size() > proto::MTU_SAFE && !will_frag(k, dg)) st.big++;
                         }
                         else st.senderr++;
                     };
@@ -3058,7 +3295,7 @@ namespace s2r
                     po.set("x1", V::Str(x1_relay(x1 && x1->t == V::string ? std::string_view(x1->s) : std::string_view(), cfg.relay_tags)));
                     std::string dg = proto::pack(proto::T_PEER, po);
                     for (auto& j : c)
-                        if (&j != &k && j.used && j.up && send(dg, j.addr)) ++peer_tx;
+                        if (&j != &k && j.used && j.up && send_to(j, dg)) ++peer_tx;
                     k.peer_n = k.asmb.hdr_n;
                     k.peer_at = now;
                 }
@@ -3090,7 +3327,7 @@ namespace s2r
                                 if (&k == &j || !k.used) continue;
                                 auto a = k.asmb.apps.map.find("s" + hh);
                                 if (a == k.asmb.apps.map.end()) continue;
-                                if (send(proto::pack(proto::T_APP, a->second), j.addr)) ++app_fwd;
+                                if (send_to(j, proto::pack(proto::T_APP, a->second))) ++app_fwd;
                                 j.fwd[hh] = now;
                                 ++sent;
                                 break;
@@ -3133,7 +3370,7 @@ namespace s2r
                     o.set("host", V::Str(nonce));
                     o.set("peers", peers);
                     if (!world.empty()) o.set("w", V::Str(world));
-                    if (send(proto::pack(proto::T_ROSTER, o), k.addr)) ++roster_tx;
+                    if (send_to(k, proto::pack(proto::T_ROSTER, o))) ++roster_tx;
                 }
                 if (roster_dirty)
                 {
@@ -3234,6 +3471,7 @@ namespace s2r
             double full_at = -1e9;
             CView cv[proto::MAXV];
             uint64_t peer_rx = 0, roster_rx = 0, full_rx = 0;
+            std::function<void(const std::string&)> on_ver;
             void drop(int v, const char* why)
             {
                 if (cv[v].pid < 0) return;
@@ -3255,6 +3493,11 @@ namespace s2r
                 if (typ == proto::T_FULL)
                 {
                     ++full_rx;
+                    if (const js::V* hv = obj.get("ver"))
+                    {
+                        if (on_ver) on_ver(js::py_str(*hv));
+                        return;
+                    }
                     int64_t mx = 0;
                     if (const js::V* m = obj.get("max")) py_int(*m, mx);
                     if (!full || now - full_at >= 30)
@@ -3275,14 +3518,20 @@ namespace s2r
                 if (typ == proto::T_ROSTER)
                 {
                     ++roster_rx;
-                    int64_t you = -1, mx = 1;
-                    if (const js::V* v = obj.get("you")) py_int(*v, you);
+                    int64_t assigned_pid = -1, mx = 1;
+                    if (const js::V* v = obj.get("you")) py_int(*v, assigned_pid);
                     if (const js::V* v = obj.get("max")) py_int(*v, mx);
                     if (mx < 1) mx = 1;
                     if (mx > proto::MAXV) mx = proto::MAXV;
+                    if (assigned_pid < 1 || assigned_pid > mx)
+                    {
+                        st.badpeer++;
+                        warn("roster", "invalid local player slot");
+                        return;
+                    }
                     Roster r;
                     r.hub = true;
-                    r.you = (int)you;
+                    r.you = (int)assigned_pid;
                     r.max = (int)mx;
                     if (const js::V* ps = obj.get("peers"))
                         if (ps->t == js::V::array)
@@ -3387,6 +3636,14 @@ namespace s2r
         uint64_t in_seq = 0;
         std::string vin_text[proto::MAXV];
         uint64_t vin_seq[proto::MAXV] = {};
+        struct InRec { uint64_t seq; double at; std::string text; };
+        std::deque<InRec> ring[proto::MAXV];
+        void ring_push(int v, uint64_t seq, const std::string& text)
+        {
+            auto& r = ring[v];
+            r.push_back({seq, clock_s(), text});
+            while (r.size() > 8) r.pop_front();
+        }
         std::atomic<bool> bye_req{false};
         std::atomic<bool> bye_done{false};
         uint64_t bye_n = 0;
@@ -3394,6 +3651,7 @@ namespace s2r
         uint64_t vbye_n[proto::MAXV] = {};
         std::string vbye_sid[proto::MAXV];
         Roster ros;
+        std::string ver_bad;
         mutable std::mutex ms;
         Stats pub;
         void run();
@@ -3486,6 +3744,21 @@ namespace s2r
         return true;
     }
 
+    bool Net::take_ring(int view, uint64_t& seen, std::vector<std::pair<std::string, double>>& out)
+    {
+        if (view < 0 || view >= proto::MAXV) return false;
+        std::lock_guard<std::mutex> g(p_->mi);
+        bool any = false;
+        for (auto& r : p_->ring[view])
+            if (r.seq > seen)
+            {
+                out.emplace_back(r.text, r.at);
+                seen = r.seq;
+                any = true;
+            }
+        return any;
+    }
+
     bool Net::bye(int wait_ms)
     {
         if (!p_->alive.load()) return false;
@@ -3528,6 +3801,12 @@ namespace s2r
         return p_->ros;
     }
 
+    std::string Net::ver_bad() const
+    {
+        std::lock_guard<std::mutex> g(p_->mi);
+        return p_->ver_bad;
+    }
+
     Stats Net::stats() const
     {
         std::lock_guard<std::mutex> g(p_->ms);
@@ -3564,6 +3843,9 @@ namespace s2r
             const bool hub_on = hubm.load();
             const bool client_on = cfg.role != "host";
             SOCKET s = INVALID_SOCKET;
+            // netrxwake: FD_READ on the relay socket wakes the loop, so a snapshot is rendered for the game as soon as it
+            // arrives instead of up to loop_ms later (it waited ~8 ms on average, then one more io tick; NOLA-Stalker2-Coop#107)
+            WSAEVENT rxev = cfg.rx_wake ? WSACreateEvent() : WSA_INVALID_EVENT;
             double next_bind = 0;
             int bind_fails = 0;
             sockaddr_in peer{};
@@ -3605,19 +3887,35 @@ namespace s2r
                 BOOL off = FALSE;
                 DWORD ret = 0;
                 WSAIoctl(t, SIO_UDP_CONNRESET, &off, sizeof(off), nullptr, 0, &ret, nullptr, nullptr);
+                if (rxev != WSA_INVALID_EVENT) WSAEventSelect(t, rxev, FD_READ);
                 s = t;
                 if (bind_fails) say(fmt("relay: UDP %s:%d bound after %d failed tries", loop ? "127.0.0.1" : "0.0.0.0", cfg.listen, bind_fails));
                 return true;
             };
             proto::Sender snd;
+            snd.frag = cfg.frag;
+            snd.ver = cfg.ver;
             proto::Assembler asmb;
+            asmb.ver = cfg.ver;
+            bool ver_block = false;
+            if (!cfg.ver.empty()) say(fmt("relay: NOLA build id %s: only the same build is let in (netver)", cfg.ver.c_str()));
+            auto ver_hit = [&](const std::string& theirs)
+            {
+                {
+                    std::lock_guard<std::mutex> g(mi);
+                    ver_bad = theirs.empty() ? std::string("old") : theirs;
+                }
+                if (hub_on || ver_block) return;
+                ver_block = true;
+                say(fmt("relay: VERSION: the other game runs NOLA build %s, this game %s: co-op refused, nothing more is sent (netver)", theirs.c_str(), cfg.ver.c_str()));
+            };
             proto::SaveXfer sx(cfg.dir, say);
             std::mt19937_64 rng(std::random_device{}());
             std::uniform_real_distribution<double> uni(0.0, 1.0);
             Stats st;
             uint64_t tot_sent = 0, tot_recv = 0, tot_written = 0, byes_rx = 0, byes_tx = 0;
             uint64_t disc_rx = 0, disc_tx = 0;
-            double last_rx = -1, last_in = -1, peer_seen = -1;
+            double last_rx = -1, last_in = -1, peer_seen = -1, host_heard = -1;
             std::string last;
             bool has_last = false;
             std::set<std::string> last_need;
@@ -3635,6 +3933,8 @@ namespace s2r
             };
             std::vector<std::string> dgs;
             std::vector<char> buf(65536);
+            struct Held { std::string d; sockaddr_in from; double t; };
+            std::deque<Held> held;
             HANDLE tmr = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
             if (!tmr) tmr = CreateWaitableTimerW(nullptr, FALSE, nullptr);
             std::wstring bd = cfg.dir;
@@ -3661,11 +3961,13 @@ namespace s2r
                     {
                         in_text = std::move(rin);
                         in_seq++;
+                        if (cfg.ring) ring_push(0, in_seq, in_text);
                     }
                     else
                     {
                         vin_text[v] = std::move(rin);
                         vin_seq[v]++;
+                        if (cfg.ring) ring_push(v, vin_seq[v], vin_text[v]);
                     }
                 }
                 if (wrote)
@@ -3698,6 +4000,10 @@ namespace s2r
                 if (cfg.files) put_file(bd + L"roster.json", roster_json(r));
             };
             std::unique_ptr<Hub> hub;
+            std::vector<std::string> frag_out;
+            proto::Reasm reasm;
+            std::string frag_whole;
+            uint64_t frag_tx = 0;
             if (hub_on)
             {
                 hub = std::make_unique<Hub>(cfg);
@@ -3708,10 +4014,23 @@ namespace s2r
                     warn("send", fmt("sendto %s failed (%d bytes): WSA %d", addr_key(to).c_str(), (int)dg.size(), WSAGetLastError()));
                     return false;
                 };
+                hub->sendf = [&](const std::string& dg, const sockaddr_in& to)
+                {
+                    if (s == INVALID_SOCKET) return false;
+                    proto::frag_split(dg, proto::frag_next_id(), frag_out);
+                    int we = 0;
+                    for (auto& f : frag_out)
+                        if (sendto(s, f.data(), (int)f.size(), 0, reinterpret_cast<const sockaddr*>(&to), sizeof(to)) == SOCKET_ERROR && !we) we = WSAGetLastError();
+                    frag_tx += frag_out.size();
+                    if (!we) return true;
+                    warn("send", fmt("sendto %s failed (%d bytes in %d pieces): WSA %d", addr_key(to).c_str(), (int)dg.size(), (int)frag_out.size(), we));
+                    return false;
+                };
                 hub->say = say;
                 hub->warn = warn;
                 hub->view_bye = view_bye;
                 hub->publish = publish;
+                hub->on_ver = ver_hit;
                 std::string tl;
                 for (auto& t : cfg.relay_tags) tl += (tl.empty() ? "" : ",") + t;
                 say(fmt("relay hub: host for up to %d clients; relay tags %s; slot silent %.0f s, freed %.0f s", hub->max, tl.empty() ? "(none)" : tl.c_str(), cfg.slot_silent,
@@ -3723,6 +4042,7 @@ namespace s2r
             crx.warn = warn;
             crx.view_bye = view_bye;
             crx.publish = publish;
+            crx.on_ver = ver_hit;
             crx.roster = [&]
             {
                 std::lock_guard<std::mutex> g(mi);
@@ -3774,23 +4094,35 @@ namespace s2r
                         auto e = hub ? hub->out(snd, txt, now, st, tot_sent, msg) : snd.split(txt, now, asmb.apps, dgs, msg);
                         if (e == proto::Sender::Err::none)
                         {
-                            if (!hub)
+                            if (!hub && !ver_block)
                                 for (auto& dg : dgs)
                                 {
-                                    bool ok = s != INVALID_SOCKET && peer_ok &&
-                                              sendto(s, dg.data(), (int)dg.size(), 0, reinterpret_cast<sockaddr*>(&peer), sizeof(peer)) != SOCKET_ERROR;
+                                    bool ok = s != INVALID_SOCKET && peer_ok;
+                                    // A client that has not heard its host for 3 s (roster and data both count) sends its header whole: the host may be
+                                    // back as an older build. While the host is heard, a big header (netrel backlog) is split like the rest.
+                                    const bool cut = ok && proto::frag_wanted(cfg.frag, asmb.frag_ok(), !client_on || (host_heard >= 0 && now - host_heard < 3.0), dg);
+                                    int serr = 0;
+                                    if (cut)
+                                    {
+                                        proto::frag_split(dg, proto::frag_next_id(), frag_out);
+                                        for (auto& f : frag_out)
+                                            if (sendto(s, f.data(), (int)f.size(), 0, reinterpret_cast<sockaddr*>(&peer), sizeof(peer)) == SOCKET_ERROR && !serr) serr = WSAGetLastError();
+                                        frag_tx += frag_out.size();
+                                        ok = serr == 0;
+                                    }
+                                    else if (ok && sendto(s, dg.data(), (int)dg.size(), 0, reinterpret_cast<sockaddr*>(&peer), sizeof(peer)) == SOCKET_ERROR) { ok = false; serr = WSAGetLastError(); }
                                     if (ok)
                                     {
                                         st.sent++;
                                         tot_sent++;
                                         st.bytes += dg.size();
                                         st.maxlen = std::max<uint64_t>(st.maxlen, dg.size());
-                                        if (dg.size() > proto::MTU_SAFE) st.big++;
+                                        if (dg.size() > proto::MTU_SAFE && !cut) st.big++;
                                     }
                                     else
                                     {
                                         st.senderr++;
-                                        int we = s == INVALID_SOCKET ? -1 : !peer_ok ? -2 : WSAGetLastError();
+                                        int we = s == INVALID_SOCKET ? -1 : !peer_ok ? -2 : serr;
                                         warn("send", fmt("sendto failed (%d bytes): %s", (int)dg.size(),
                                                          we == -1 ? "socket not bound" : we == -2 ? "peer address unresolved" : fmt("WSA %d", we).c_str()));
                                     }
@@ -3814,12 +4146,24 @@ namespace s2r
                 }
                 if (s != INVALID_SOCKET)
                 {
-                    while (true)
+                    const double receive_started = clock_s();
+                    for (size_t received = 0; received < 256 && clock_s() - receive_started < 0.004; ++received)
                     {
                         sockaddr_in from{};
-                        int fl = sizeof(from);
-                        int r = recvfrom(s, buf.data(), (int)buf.size(), 0, reinterpret_cast<sockaddr*>(&from), &fl);
-                        if (r == SOCKET_ERROR)
+                        std::string held_buf;
+                        int r = 0;
+                        if (!held.empty() && held.front().t <= clock_s())
+                        {
+                            held_buf = std::move(held.front().d);
+                            from = held.front().from;
+                            held.pop_front();
+                        }
+                        else
+                        {
+                            int fl = sizeof(from);
+                            r = recvfrom(s, buf.data(), (int)buf.size(), 0, reinterpret_cast<sockaddr*>(&from), &fl);
+                        }
+                        if (held_buf.empty() && r == SOCKET_ERROR)
                         {
                             int e = WSAGetLastError();
                             if (e == WSAEWOULDBLOCK || e == WSAECONNRESET) break;
@@ -3832,10 +4176,17 @@ namespace s2r
                             warn("recv", fmt("recvfrom failed: WSA %d", e));
                             break;
                         }
-                        std::string_view data(buf.data(), (size_t)r);
-                        if (cfg.loss > 0 && uni(rng) < cfg.loss)
+                        std::string_view data = held_buf.empty() ? std::string_view(buf.data(), (size_t)r) : std::string_view(held_buf);
+                        if (held_buf.empty() && cfg.loss > 0 && uni(rng) < cfg.loss)
                         {
                             st.lost++;
+                            continue;
+                        }
+                        if (held_buf.empty() && cfg.delay_ms > 0)
+                        {
+                            double t = clock_s() + (cfg.delay_ms + (cfg.jitter_ms > 0 ? uni(rng) * cfg.jitter_ms : 0)) / 1000.0;
+                            if (!held.empty() && t < held.back().t) t = held.back().t;
+                            held.push_back({std::string(data), from, t});
                             continue;
                         }
                         if (data.size() >= 4 && data[0] == 'S' && data[1] == '2' && (uint8_t)data[2] == proto::PROTO &&
@@ -3860,7 +4211,16 @@ namespace s2r
                             }
                             continue;
                         }
+                        if (!hub && (!peer_ok || from.sin_addr.s_addr != peer.sin_addr.s_addr))
+                        { st.badpeer++; continue; }
                         last_rx = now;
+                        if (proto::is_frag(data))
+                        {
+                            // Hub: an address it has not admitted (a client after a NAT rebind or a hub restart, sending a big header) is
+                            // rebuilt too, but out of the small untrusted budget: it cannot push out an admitted client's datagram.
+                            if (!reasm.feed(data, ((uint64_t)from.sin_addr.s_addr << 16) | from.sin_port, clock_s(), frag_whole, !hub || hub->known(from))) continue;
+                            data = frag_whole;
+                        }
                         if (hub)
                         {
                             hub->rx(data, from, now, st, tot_recv);
@@ -3901,16 +4261,23 @@ namespace s2r
                             ((uint8_t)data[3] == proto::T_PEER || (uint8_t)data[3] == proto::T_ROSTER || (uint8_t)data[3] == proto::T_FULL))
                         {
                             crx.rx(data, (uint8_t)data[3], now, st);
+                            host_heard = now;  // roster, peer and full come only from the hub: a host on a load screen still counts as heard
                             continue;
                         }
                         std::string msg;
-                        auto e = asmb.feed(data, now, msg);
+                        auto e = ver_block ? proto::Assembler::Err::ver : asmb.feed(data, now, msg);
+                        if (e == proto::Assembler::Err::ver)
+                        {
+                            if (!ver_block) ver_hit(asmb.ver_peer);
+                            continue;
+                        }
                         if (e == proto::Assembler::Err::none)
                         {
                             st.recv++;
                             tot_recv++;
                             dirty = true;
                             peer_seen = now;
+                            host_heard = now;  // a datagram of the host's address that the protocol accepted (no port check: a NAT may rewrite it, 2ae93e46)
                         }
                         else if (e == proto::Assembler::Err::proto)
                         {
@@ -3993,6 +4360,7 @@ namespace s2r
                             std::lock_guard<std::mutex> g(mi);
                             in_text = std::move(rin);
                             in_seq++;
+                            if (cfg.ring) ring_push(0, in_seq, in_text);
                         }
                         if (wrote)
                         {
@@ -4016,11 +4384,13 @@ namespace s2r
                                 npcs_n += k.asmb.npc_count();
                             }
                     }
-                    say(fmt("relay stats 10s: sent=%llu (%llu B, max %llu B, over %d B: %llu) recv=%llu dropped_test=%llu stale=%llu in.json=%llu send_err=%llu bad_local=%llu bad_peer=%llu apps_cached=%llu npcs=%llu",
+                    say(fmt("relay stats 10s: sent=%llu (%llu B, max %llu B, over %d B: %llu) recv=%llu dropped_test=%llu stale=%llu in.json=%llu send_err=%llu bad_local=%llu bad_peer=%llu apps_cached=%llu npcs=%llu | frag tx=%llu rx=%llu whole=%llu repaired=%llu lost=%llu bad=%llu evicted=%llu refused=%llu",
                             (unsigned long long)st.sent, (unsigned long long)st.bytes, (unsigned long long)st.maxlen, (int)proto::MTU_SAFE, (unsigned long long)st.big,
                             (unsigned long long)st.recv, (unsigned long long)st.lost, (unsigned long long)stale, (unsigned long long)st.written,
                             (unsigned long long)st.senderr, (unsigned long long)st.badlocal, (unsigned long long)st.badpeer, (unsigned long long)apps_n,
-                            (unsigned long long)npcs_n));
+                            (unsigned long long)npcs_n, (unsigned long long)frag_tx, (unsigned long long)reasm.rx, (unsigned long long)reasm.done,
+                            (unsigned long long)reasm.fec, (unsigned long long)reasm.lost, (unsigned long long)reasm.bad, (unsigned long long)reasm.evict, (unsigned long long)reasm.refused));
+                    frag_tx = 0; reasm.rx = reasm.done = reasm.fec = reasm.lost = reasm.bad = reasm.evict = reasm.refused = 0;
                     if (hub)
                     {
                         say(fmt("relay hub 10s: clients %d of %d [%s] peer_tx=%llu roster_tx=%llu full_tx=%llu app_fwd=%llu bye_rx=%llu", hub->count(), hub->max, hub->line().c_str(),
@@ -4079,15 +4449,24 @@ namespace s2r
                 if (wait_ms < 1) wait_ms = 1;
                 LARGE_INTEGER due;
                 due.QuadPart = -(LONGLONG)(wait_ms * 10000.0);
+                bool rxw = rxev != WSA_INVALID_EVENT && s != INVALID_SOCKET;
                 if (tmr && SetWaitableTimer(tmr, &due, 0, nullptr, nullptr, FALSE))
                 {
-                    HANDLE hs[2] = {wake, tmr};
-                    WaitForMultipleObjects(2, hs, FALSE, (DWORD)wait_ms + 50);
+                    HANDLE hs[3] = {wake, tmr, rxev};
+                    WaitForMultipleObjects(rxw ? 3 : 2, hs, FALSE, (DWORD)wait_ms + 50);
+                }
+                else if (rxw)
+                {
+                    HANDLE hs[2] = {wake, rxev};
+                    WaitForMultipleObjects(2, hs, FALSE, (DWORD)wait_ms);
                 }
                 else WaitForSingleObject(wake, (DWORD)wait_ms);
+                // re-armed by the next recvfrom while data is left, so the receive pass below drains it all
+                if (rxw) WSAResetEvent(rxev);
             }
             if (s != INVALID_SOCKET) closesocket(s);
             if (tmr) CloseHandle(tmr);
+            if (rxev != WSA_INVALID_EVENT) WSACloseEvent(rxev);
             WSACleanup();
         }
         catch (const std::exception& ex)

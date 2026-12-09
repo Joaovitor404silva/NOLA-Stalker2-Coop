@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 #include "s2x.h"
 
@@ -33,6 +34,13 @@ namespace s2m::damage
         double v[6] = {};
         std::string bone;
     };
+    struct NdHit
+    {
+        int view = 0;
+        double dmg = 0;
+        int64_t atk = 0;
+        std::string bone;
+    };
     struct Links
     {
         std::function<bool(const x0::Ref& npc)> shot_deny;
@@ -41,11 +49,16 @@ namespace s2m::damage
         std::function<bool()> cine_frozen;
         std::function<bool()> nd_on;
         std::function<int(double&)> last_cause;
+        std::function<int(double secs, const std::vector<std::pair<int, int>>& pairs)> st_arm;
+        std::function<void(long& held, double& dmg, std::string& by)> st_end;
         std::function<bool()> god_other;
+        // Invoke once, synchronously; the caller verifies the inventory change.
         std::function<bool(const std::string& sid)> item_take;
+        std::function<bool(const std::string& sid)> item_refund;
         std::function<void()> die_follow;
         std::function<void(bool on, const std::vector<FfBody>& bodies)> ff_bodies;
         std::function<std::vector<FfHit>()> ff_take;
+        std::function<std::vector<NdHit>()> nd_take;
         std::function<int(const x0::Ref& pawn, const FfHit& hit)> ff_apply;
         std::function<std::string(bool& any)> ff_stat;
         std::function<void(bool on)> md_cfg;
@@ -53,6 +66,7 @@ namespace s2m::damage
         std::function<x0::Ref(int64_t uid)> md_find;
         std::function<int(const x0::Ref& npc, const MdHit& hit, int64_t atk)> md_apply;
         std::function<std::string(bool& any)> md_stat;
+        std::function<void(bool on)> sc_cfg;
     };
     Links& links();
 
@@ -91,3 +105,5 @@ extern "C" bool s2m_life_load_block(bool on);
 extern "C" int s2m_life_load_tries();
 extern "C" int s2m_life_load_hidden(int* builds);
 extern "C" int s2m_load_begins(char* guid33);
+// Unkillable bit (0x2 of rec+0x260, rec = pawn+0x650): 1 set, 0 clear, -1 unreadable.
+extern "C" int s2m_life_god_bit(uint64_t pawn);

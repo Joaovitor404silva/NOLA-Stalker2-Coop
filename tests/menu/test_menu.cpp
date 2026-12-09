@@ -246,6 +246,7 @@ struct Fake
     SOCKET s = INVALID_SOCKET;
     int port = 0;
     std::atomic<bool> stop{false};
+    std::atomic<bool> ready{false};
     std::atomic<int> probes{0};
     int64_t nonce_add = 0;
     bool answer = true;
@@ -265,13 +266,20 @@ struct Fake
         info.port = port;
         th = std::thread([this] {
             char b[2048];
+            bool armed = false;
             while (!stop)
             {
                 fd_set rs;
                 FD_ZERO(&rs);
                 FD_SET(s, &rs);
                 timeval tv{0, 50000};
-                if (select(0, &rs, nullptr, nullptr, &tv) <= 0) continue;
+                int sel = select(0, &rs, nullptr, nullptr, &tv);
+                if (!armed)
+                {
+                    ready = true;
+                    armed = true;
+                }
+                if (sel <= 0) continue;
                 sockaddr_in f{};
                 int fl = sizeof f;
                 int n = recvfrom(s, b, sizeof b, 0, reinterpret_cast<sockaddr*>(&f), &fl);
@@ -283,6 +291,9 @@ struct Fake
                 sendto(s, r.data(), (int)r.size(), 0, reinterpret_cast<sockaddr*>(&f), fl);
             }
         });
+        for (int i = 0; i < 500 && !ready.load(); ++i) Sleep(2);
+        if (!ready.load()) return false;
+        Sleep(20);
         return true;
     }
     ~Fake()

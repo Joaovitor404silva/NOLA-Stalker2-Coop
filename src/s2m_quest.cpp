@@ -1,5 +1,7 @@
 #include "s2m_quest.h"
+#include "s2m_quest_pickup.h"
 #include "s2m_dlgview.h"
+#include "s2m_qnote_logic.h"
 #include "s2m_text.h"
 #include "s2x_fr.h"
 #include "s2x_hot_logic.h"
@@ -389,8 +391,17 @@ namespace s2m_quest
             size_t n0 = 0;
             int h0 = -1;
         };
+        struct TrigPickup
+        {
+            std::string seq, item;
+            int count = 0, view = 0, pid = 0, session = 0, rearm = -1;
+            double first = 0, ready = -1;
+        };
+
         struct Trig
         {
+            std::map<std::string, TrigPickup> pickups;
+            Id pickupPawn = 0;
             std::vector<TrigRt> rt;
             bool rowsLoaded = false;
             std::vector<TrigRow> rows;
@@ -717,6 +728,7 @@ namespace s2m_quest
             std::optional<Qc> qc;
             std::optional<Qb> qb;
             std::optional<std::set<std::string>> qskip;
+            std::optional<s2m_qnote::Table> qnote;
             int qrN = 0, cuVN = 0, cuIRN = 0;
             long long beat = 0;
             int b6err = 0, c22err = 0;
@@ -1092,6 +1104,122 @@ namespace s2m_quest
             }
         }
 
+        std::pair<std::string, int> qnPickupItem(const std::string& sid);
+        bool qnIsPickup(const std::string& sid)
+        {
+            const EvRow* event = evRow(sid);
+            return event && event->type == "OnPlayerGetItem";
+        }
+
+        void qnFire(Trig& T, const std::string& sid, const std::string& seq, int v, double t)
+        {
+            const int NV = nv();
+            auto sv = T.seen.find(sid);
+            if (t - (sv == T.seen.end() ? -1000.0 : sv->second) > fl("trigre", 30))
+            {
+                T.seen[sid] = t;
+                T.fired[sid] = t;
+                std::string e;
+                if (on("cjoin", 0) && E->mq_sid(sid)) E->cj_cause(sid);
+                const int n0 = fl("qhact", 1) == 1 ? haCount(sid) : -1;
+                const size_t qn0 = S.qs.log.size();
+                std::string qid, guid;
+                for (auto& rw : trigRows(T))
+                    if (rw.sid == sid) { qid = rw.q; guid = rw.guid; break; }
+                bool ok = false;
+                std::string how;
+                int tr = -11;
+                if (fl("qtrigin", 1) == 1 && !guid.empty())
+                {
+                    how = "TriggerManager";
+                    tr = E->trig_enter(guid, 0, e);
+                    ok = tr >= 0;
+                    log(F("NOLA qn: origem c %s seq=%s%s -> gatilho %s: o jogador do host entra pelo TriggerManager (sem teleporte, volta ao lugar real) r=%d %s", sid.c_str(), seq.c_str(),
+                          vwho(v).c_str(), guid.c_str(), tr, e.c_str()));
+                    e.clear();
+                }
+                if (tr == -11 || tr == -10 || tr == -9 || tr == -2 || tr == -1)
+                {
+                    how = "XEndQuestNodeBySID";
+                    ok = aaCall("XEndQuestNodeBySID", sid, e);
+                    log(F("NOLA qn: origem c %s seq=%s%s -> XEndQuestNodeBySID ok=%s %s", sid.c_str(), seq.c_str(), vwho(v).c_str(), tf(ok), ok ? "" : e.c_str()));
+                }
+                bool queued = false;
+                if (ok)
+                {
+                    if (qid.empty())
+                    {
+                        size_t p = sid.find("_On");
+                        if (p == std::string::npos) p = sid.find("_Trigger");
+                        if (p != std::string::npos && p > 0) qid = sid.substr(0, p);
+                    }
+                    if (!qid.empty())
+                    {
+                        queued = true;
+                        bool dup = false;
+                        for (auto& x : T.rt) if (x.sid == sid) dup = true;
+                        if (!dup) T.rt.push_back({sid, qid, vwho(v), how, t, qn0, n0});
+                    }
+                }
+                if (!queued && ok && fl("qhact", 1) == 1 && haKnown(sid) && !(fl("qrearm", 1) == 1 && haCount(sid) != n0)) haZ(sid);
+            }
+            else if (NV > 1)
+                log(F("NOLA qn: origem c %s seq=%s%s: ja disparado ha %.1f s (outro jogador ou repeticao): nada repetido", sid.c_str(), seq.c_str(), vwho(v).c_str(),
+                      t - sv->second));
+        }
+
+        bool qnPickupLacksItem(const std::string& sid)
+        {
+            if (!qnIsPickup(sid)) return false;
+            auto [item, count] = qnPickupItem(sid);
+            if (count <= 0) return false;
+            Id pawn = E->pawn();
+            return !pawn || E->count(pawn, item) < count;
+        }
+
+        void qnPickupTick(Trig& T, double t, int views, Id pawn)
+        {
+            if (!pawn || E->world_held()) return;
+            for (auto it = T.pickups.begin(); it != T.pickups.end();)
+            {
+                const std::string& sid = it->first;
+                TrigPickup& p = it->second;
+                if (p.view >= views || p.pid != E->view_pid(p.view) || p.session != E->peer_sessions_v(p.view) ||
+                    !qnIsPickup(sid) || (fl("qhstale", 1) == 1 && fl("qhact", 1) == 1 && haStale(sid, p.rearm)))
+                {
+                    it = T.pickups.erase(it);
+                    continue;
+                }
+                if (evEcho(T, sid, p.seq, t))
+                {
+                    T.seen[sid] = t;
+                    it = T.pickups.erase(it);
+                    continue;
+                }
+
+                if (p.count > 0 && E->count(pawn, p.item) < p.count)
+                {
+                    p.ready = -1;
+                    if (t - p.first >= 30.0)
+                    {
+                        log("NOLA qn: pickup ignored after waiting for host inventory: " + sid);
+                        it = T.pickups.erase(it);
+                    }
+                    else ++it;
+                    continue;
+                }
+                if (p.ready < 0) p.ready = t;
+                // Let the grant fire the host listener. Inventory can be updated a tick before the fire hook.
+                if (t - p.first < 3.0 || t - p.ready < 1.0)
+                {
+                    ++it;
+                    continue;
+                }
+                qnFire(T, sid, p.seq, p.view, t);
+                it = T.pickups.erase(it);
+            }
+        }
+
         void trigTick()
         {
             if (fl("ctrig", 1) != 1) return;
@@ -1100,6 +1228,12 @@ namespace s2m_quest
             if (host())
             {
                 int NV = nv();
+                Id pawn = E->pawn();
+                if (pawn != T.pickupPawn)
+                {
+                    T.pickups.clear();
+                    T.pickupPawn = pawn;
+                }
                 auto endRt = [&](const TrigRt& r) {
                     if (r.h0 >= 0 && fl("qhact", 1) == 1 && haKnown(r.sid) && !haStale(r.sid, r.h0)) haZ(r.sid);
                 };
@@ -1187,66 +1321,21 @@ namespace s2m_quest
                             else if (E->trig_deny(sid, seq)) T.seen[sid] = t;
                             else if (evEcho(T, sid, seq, t)) T.seen[sid] = t;
                             else if (trSelf(T, sid, seq, t)) T.seen[sid] = t;
-                            else
+                            else if (qnIsPickup(sid))
                             {
-                                auto sv = T.seen.find(sid);
-                                if (t - (sv == T.seen.end() ? -1000.0 : sv->second) > fl("trigre", 30))
+                                if (!T.pickups.count(sid))
                                 {
-                                    T.seen[sid] = t;
-                                    T.fired[sid] = t;
-                                    std::string e;
-                                    if (on("cjoin", 0) && E->mq_sid(sid)) E->cj_cause(sid);
-                                    const int n0 = fl("qhact", 1) == 1 ? haCount(sid) : -1;
-                                    const size_t qn0 = S.qs.log.size();
-                                    std::string qid, guid;
-                                    for (auto& rw : trigRows(T))
-                                        if (rw.sid == sid) { qid = rw.q; guid = rw.guid; break; }
-                                    bool ok = false;
-                                    std::string how;
-                                    int tr = -11;
-                                    if (fl("qtrigin", 1) == 1 && !guid.empty())
-                                    {
-                                        how = "TriggerManager";
-                                        tr = E->trig_enter(guid, 0, e);
-                                        ok = tr >= 0;
-                                        log(F("NOLA qn: origem c %s seq=%s%s -> gatilho %s: o jogador do host entra pelo TriggerManager (sem teleporte, volta ao lugar real) r=%d %s", sid.c_str(), seq.c_str(),
-                                              vwho(v).c_str(), guid.c_str(), tr, e.c_str()));
-                                        e.clear();
-                                    }
-                                    if (tr == -11 || tr == -10 || tr == -9 || tr == -2 || tr == -1)
-                                    {
-                                        how = "XEndQuestNodeBySID";
-                                        ok = aaCall("XEndQuestNodeBySID", sid, e);
-                                        log(F("NOLA qn: origem c %s seq=%s%s -> XEndQuestNodeBySID ok=%s %s", sid.c_str(), seq.c_str(), vwho(v).c_str(), tf(ok), ok ? "" : e.c_str()));
-                                    }
-                                    bool queued = false;
-                                    if (ok)
-                                    {
-                                        if (qid.empty())
-                                        {
-                                            size_t p = sid.find("_On");
-                                            if (p == std::string::npos) p = sid.find("_Trigger");
-                                            if (p != std::string::npos && p > 0) qid = sid.substr(0, p);
-                                        }
-                                        if (!qid.empty())
-                                        {
-                                            queued = true;
-                                            bool dup = false;
-                                            for (auto& x : T.rt) if (x.sid == sid) dup = true;
-                                            if (!dup) T.rt.push_back({sid, qid, vwho(v), how, t, qn0, n0});
-                                        }
-                                    }
-                                    if (!queued && ok && fl("qhact", 1) == 1 && haKnown(sid) && !(fl("qrearm", 1) == 1 && haCount(sid) != n0)) haZ(sid);
+                                    auto [item, count] = qnPickupItem(sid);
+                                    T.pickups.emplace(sid, TrigPickup{seq, std::move(item), count, v, E->view_pid(v), E->peer_sessions_v(v), rn, t});
                                 }
-                                else if (NV > 1)
-                                    log(F("NOLA qn: origem c %s seq=%s%s: ja disparado ha %.1f s (outro jogador ou repeticao): nada repetido", sid.c_str(), seq.c_str(), vwho(v).c_str(),
-                                          t - sv->second));
                             }
+                            else qnFire(T, sid, seq, v, t);
                         }
                     }
                     else
                         log(F("NOLA qn: origem h %s seq=%s recebido de volta (ignorado no host)%s", sid.c_str(), seq.c_str(), vwho(v).c_str()));
                 }
+                qnPickupTick(T, t, NV, pawn);
                 if (fl("lead", 0) != 1) return;
             }
             if (fl("qnsrc", 0) != 0) return;
@@ -1478,6 +1567,7 @@ namespace s2m_quest
 
         void qdFix(Qd& D, const std::string& sid, QdPend p, double t)
         {
+            if (qnPickupLacksItem(sid)) return;
             bool test = starts(sid, "S2QDIVTEST_");
             bool conf;
             std::string ev;
@@ -1596,6 +1686,11 @@ namespace s2m_quest
             for (auto& cd : cand)
             {
                 const std::string& sid = cd.sid;
+                if (S.trig && S.trig->pickups.count(sid))
+                {
+                    D.pend.erase(sid);
+                    continue;
+                }
                 double age = cd.age;
                 double stepT = t - age;
                 double cov = -1e9;
@@ -1936,6 +2031,21 @@ namespace s2m_quest
             }
             C.loaded = 1;
             return true;
+        }
+
+        std::pair<std::string, int> qnPickupItem(const std::string& sid)
+        {
+            // The two reported hub listeners have no corresponding catch-up table entry.
+            if (sid == "Rostok_L_OnPlayerGetItemEvent_PsyEmitter") return {"E07_PsyEmitter", 1};
+            if (sid == "Skadovsk_Hub_OnPlayerGetItemEvent_Sultansk_Hub_PDADeadBody") return {"Sultansk_Hub_PDADeadBody", 1};
+            Qc& C = qcSt();
+            if (qcTab(C))
+                for (const auto& [step, row] : C.tab)
+                {
+                    auto item = row.item.find(sid);
+                    if (item != row.item.end()) return item->second;
+                }
+            return {};
         }
 
         void qcReach(const std::string& sid)
@@ -3185,6 +3295,18 @@ namespace s2m_quest
             return sid && S.qskip->count(*sid) > 0;
         }
 
+        const s2m_qnote::Row* qnRow(const std::optional<std::string>& sid)
+        {
+            if (!S.qnote)
+            {
+                S.qnote.emplace();
+                std::string text;
+                int n = E->data("s2u_qnote.tsv", text) ? S.qnote->load(text) : 0;
+                log("NOLA quest: " + std::to_string(n) + " AddNote nodes of host-only quests in s2u_qnote.tsv (qnote)");
+            }
+            return sid ? S.qnote->find(*sid) : nullptr;
+        }
+
         uint32_t haFnv(const std::string& s)
         {
             uint32_t h = 2166136261u;
@@ -3482,7 +3604,13 @@ namespace s2m_quest
             }
             if (!cp && fl("qnodlg", 1) == 1 && sid && sid->find("Dialog") != std::string::npos) return ret(-1, std::string("dialogo fica so no host (qnodlg)"));
             if (kind == "W" && fl("qworld", 1) != 1) return ret(-1, std::string("evento de mundo ignorado (qworld=0)"));
-            if (kind == "X" && fl("qextra", 0) != 1) return ret(-1, std::string("evento extra ignorado (qextra=0)"));
+            if (kind == "X" && fl("qextra", 0) != 1)
+            {
+                const s2m_qnote::Row* nr = fl("qnote", 0) == 1 ? qnRow(sid) : nullptr;
+                s2m_qnote::Gate g = s2m_qnote::gate(nr, nr && E->quest_muted(nr->quest));
+                if (g == s2m_qnote::Gate::other) return ret(-1, std::string("evento extra ignorado (qextra=0)"));
+                if (g == s2m_qnote::Gate::local) return ret(-1, "nota: a missao " + nr->quest + " roda neste PC, o no do jogo entrega a nota (qnote)");
+            }
             if (fl("qnode", 0) == 1 && sid && *sid != "-")
             {
                 if (!E->aa_present()) return ret(0, std::string("CustomConsoleManagerAA ausente"));
@@ -4122,6 +4250,7 @@ namespace s2m_quest
         {
             QiTab* T = qiTab();
             if (!T || fl("qigive", 1) != 1) return "qigive=0";
+            if (host() && s2m_quest_pickup::native_inventory(sid)) return "host must collect the original quest pickup";
             Id pw = E->pawn();
             if (!pw) return "sem pawn";
             auto it = T->S.find(sid);
@@ -4311,6 +4440,7 @@ namespace s2m_quest
                 std::string seq, sid, n;
                 if (parse3(ent, seq, sid, n) && T.S.count(sid))
                 {
+                    if (host() && s2m_quest_pickup::native_inventory(sid)) continue;
                     int had = NV > 1 && E->pawn() ? qiCount(E->pawn(), sid) : 0;
                     qmApply(T, Q, sid, std::atoi(n.c_str()), seq, t);
                     if (NV > 1 && E->pawn() && had != std::atoi(n.c_str())) qiFwd(Q, sid, std::atoi(n.c_str()), v, "qimirror");
@@ -4411,6 +4541,7 @@ namespace s2m_quest
                 std::string seq, sid, ns;
                 if (parse3(ent, seq, sid, ns) && T.S.count(sid))
                 {
+                    if (host() && s2m_quest_pickup::native_inventory(sid)) continue;
                     int n = std::atoi(ns.c_str());
                     int had = NV > 1 && E->pawn() ? qiCount(E->pawn(), sid) : 0;
                     std::string r = qiGive(sid, n, "copia do outro jogador", true);
@@ -5248,6 +5379,7 @@ namespace s2m_quest
 #include <windows.h>
 #include "s2x.h"
 #include "s2m_bodies.h"
+#include "s2m_damage.h"
 #include "s2m_lock.h"
 #include "s2m_pop.h"
 #include "s2m_qbranch.h"
@@ -5574,6 +5706,7 @@ namespace s2m_quest
                 }
                 s.ndDead = x0::iface().nd_dead && x0::iface().nd_dead();
                 s.lifeDown = x0::iface().local_downed && x0::iface().local_downed();
+                s.godHeld = s2m_damage_god_held();
                 s2m_pop::QRes q = s2m_pop::qgDead(g, s, rebase);
                 return DeadRes{q.skip, q.dropPending, q.rebase};
             }
@@ -5646,5 +5779,10 @@ X0_MODULE(quest)
         return std::string("ok");
     });
     x0::status(x0::Mod::quest, [] { return s2m_quest::status(); });
+}
+
+extern "C" void s2m_quest_note(const char* sid)
+{
+    if (sid && *sid) s2m_quest::console(std::string("s2q X ") + sid);
 }
 #endif

@@ -29,6 +29,11 @@ struct Act
     bool lb = false;
     bool cc = false;
     bool ion = true;
+    bool art = false;
+    bool off = false;
+    bool sim = false;
+    bool fell = false;
+    bool mk = false;
     std::string mesh;
     double mh = 0;
     long long uid = 0;
@@ -55,12 +60,14 @@ class Fake : public Env
   public:
     double t = 0;
     bool isHost = true;
+    bool syncing = true;
     std::map<std::string, FlagV> fl;
     std::map<std::string, std::string> parts;
     std::vector<Act> acts;
     std::vector<int> order;
     std::map<std::string, int> byName;
     bool vis = false;
+    bool wstale = false;
     int ia = -1;
     bool keyDown = false;
     std::optional<double> latch;
@@ -75,6 +82,7 @@ class Fake : public Env
     std::map<std::string, std::string> sid2mesh;
     bool nodeApply = false;
     int spawned = 0;
+    double offR = 0;
     bool mcOn = false;
     bool mcWorld = false;
     bool fakeSp = false, natStub = false, swapOk = false, remOn = false;
@@ -87,7 +95,7 @@ class Fake : public Env
     std::map<int, int> vsess;
     std::map<int, V3> vpos;
 
-    static constexpr Obj ME = 1, PC = 2, WID = 3, RK = 4, AA = 5, BASE = 100;
+    static constexpr Obj ME = 1, PC = 2, WID = 3, RK = 4, AA = 5, WID2 = 6, BASE = 100;
     Fake()
     {
         Act me;
@@ -106,6 +114,7 @@ class Fake : public Env
 
     double now() override { return t; }
     bool host() override { return isHost; }
+    bool syncActive() override { return syncing; }
     double fnum(const char* key, double def) override
     {
         auto f = fl.find(key);
@@ -139,9 +148,30 @@ class Fake : public Env
         r = t;
         return true;
     }
-    bool lookOn() override { return false; }
-    std::string lookPut(const std::string&) override { return std::string(); }
-    bool lookGet(const std::string&, std::string&) override { return false; }
+    bool lookF = false;
+    static std::map<std::string, std::string>& lookTab()
+    {
+        static std::map<std::string, std::string> t;
+        return t;
+    }
+    bool lookOn() override { return lookF; }
+    std::string lookPut(const std::string& text) override
+    {
+        if (!lookF) return std::string();
+        uint32_t h = 5381;
+        for (unsigned char c : text) h = h * 33u + c;
+        char b[16];
+        std::snprintf(b, sizeof b, "%08x", h);
+        lookTab()[b] = text;
+        return b;
+    }
+    bool lookGet(const std::string& h, std::string& text) override
+    {
+        auto f = lookTab().find(h);
+        if (!lookF || f == lookTab().end()) return false;
+        text = f->second;
+        return true;
+    }
     std::optional<double> gameSecs() override { return gs; }
     double wallSecs() override { return 0; }
     int random(int, int) override { return 1000 + ++rnd; }
@@ -193,6 +223,7 @@ class Fake : public Env
     bool valid(Obj o) override
     {
         if (o == PC || o == WID || o == RK) return true;
+        if (o == WID2) return wstale;
         if (o == AA) return aa;
         Act* a = act(o);
         return a && a->live;
@@ -211,10 +242,22 @@ class Fake : public Env
     std::vector<Obj> all(const char* cls) override
     {
         std::vector<Obj> r;
+        if (std::string(cls) == "InventoryNew")
+        {
+            r.push_back(WID);
+            if (wstale) r.push_back(WID2);
+            return r;
+        }
         if (std::string(cls) == "BP_AI_Human_C")
         {
             for (size_t i = 1; i < acts.size(); ++i)
                 if (acts[i].lb && acts[i].live) r.push_back(objOf((int)i));
+            return r;
+        }
+        if (mcWorld && std::string(cls) == "Artifact")
+        {
+            for (size_t i = 1; i < acts.size(); ++i)
+                if (acts[i].art && acts[i].live) r.push_back(objOf((int)i));
             return r;
         }
         if (mcWorld && std::string(cls) != "Pawn")
@@ -230,6 +273,8 @@ class Fake : public Env
     uint64_t addr(Obj o) override { return o * 16 + (o == ME ? pawnGen * 1000000 : 0); }
     std::string name(Obj o) override
     {
+        if (o == WID) return "InventoryNew_C_1";
+        if (o == WID2) return "InventoryNew_C_2";
         Act* a = act(o);
         return a ? a->name : std::string();
     }
@@ -287,7 +332,24 @@ class Fake : public Env
         }
         return true;
     }
-    bool setCollision(Obj, bool) override { return true; }
+    bool setCollision(Obj o, bool on) override
+    {
+        Act* a = act(o);
+        if (a && !on && a->sim && !a->fell)
+        {
+            a->fell = true;
+            emit("STUB falls " + a->name + " (collision off while its physics runs)");
+        }
+        return true;
+    }
+    int stopPhysics(Obj o) override
+    {
+        Act* a = act(o);
+        if (!a || !a->sim) return 0;
+        a->sim = false;
+        emit("STUB physics " + a->name + " 0");
+        return 1;
+    }
     bool setActorTick(Obj, bool) override { return true; }
     Obj interacted(Obj) override { return ia < 0 ? 0 : objOf(ia); }
     bool closeLoot(Obj) override
@@ -295,9 +357,10 @@ class Fake : public Env
         emit("STUB close");
         return true;
     }
-    bool visible(Obj, bool& out) override
+    bool visible(Obj o, bool& out) override
     {
-        out = vis;
+        // wstale: the first InventoryNew is an old trader window that stays hidden; the loot window is WID2
+        out = wstale && o == WID ? false : vis;
         return true;
     }
     bool natFail = false;
@@ -329,6 +392,35 @@ class Fake : public Env
         emit("STUB refresh");
         return true;
     }
+    bool srmFail = false, skew = false;
+    Act* stashAct()
+    {
+        for (auto& a : acts)
+            if (a.cls.find("PlayerStash") != std::string::npos) return &a;
+        return nullptr;
+    }
+    bool natStash(Counts& out) override
+    {
+        out.clear();
+        Act* a = natFail ? nullptr : stashAct();
+        if (!a) return false;
+        for (auto& kv : a->inv)
+            if (kv.second > 0) out[kv.first] = kv.second;
+        if (skew) out["Bandage"] += 7;
+        return true;
+    }
+    bool natStashRm(const std::string& sid, long long n, long long& done) override
+    {
+        done = 0;
+        Act* a = natFail || srmFail ? nullptr : stashAct();
+        if (!a) return false;
+        long long& c = a->inv[sid];
+        done = std::min(c, n);
+        c -= done;
+        if (c <= 0) a->inv.erase(sid);
+        emit("STUB srm " + sid + " " + std::to_string(done));
+        return true;
+    }
     uint32_t nextUid = 5000;
     Act* instAct(Obj o, int where) { return where == 1 ? (ia < 0 ? nullptr : &acts[(size_t)ia]) : act(o); }
     uint32_t synth(const Act* a, const std::string& sid) const
@@ -354,6 +446,7 @@ class Fake : public Env
     bool natInst(Obj o, int where, bool, std::vector<s2x_is::Inst>& out) override
     {
         out.clear();
+        if (where == 2 && act(o) && act(o)->art) emit("STUB BAD ground-container read on artifact actor " + act(o)->name);
         Act* a = natFail ? nullptr : instAct(o, where);
         if (!a) return false;
         fixInst(a);
@@ -518,6 +611,11 @@ class Fake : public Env
             long long k = (long long)std::strtod(sid.substr(u + 1).c_str(), nullptr);
             acts[0].inv[item] -= k;
         }
+        if (nodeApply && sid.rfind("S2U_SA_", 0) == 0)
+        {
+            size_t u = sid.rfind('_');
+            if (Act* a = stashAct()) a->inv[sid.substr(7, u - 7)] += (long long)std::strtod(sid.substr(u + 1).c_str(), nullptr);
+        }
         return true;
     }
     void loadMeshes()
@@ -527,7 +625,7 @@ class Fake : public Env
         std::string l;
         while (std::getline(f, l))
         {
-            if (!l.empty() && l.back() == '') l.pop_back();
+            if (!l.empty() && l.back() == '\r') l.pop_back();
             size_t a = l.find('	');
             if (a == std::string::npos) continue;
             size_t b = l.find('	', a + 1);
@@ -541,10 +639,48 @@ class Fake : public Env
         emit("STUB uidrop " + std::to_string(done));
         return true;
     }
+    std::map<std::string, std::string> sid2cls;
+    void loadCls()
+    {
+        if (!sid2cls.empty() || dropTsv.empty()) return;
+        std::ifstream f(dropTsv, std::ios::binary);
+        std::string l;
+        while (std::getline(f, l))
+        {
+            while (!l.empty() && (l.back() == '\r' || l.back() == '\n')) l.pop_back();
+            std::vector<std::string> c;
+            size_t p = 0;
+            while (true)
+            {
+                size_t q = l.find('\t', p);
+                c.push_back(l.substr(p, q == std::string::npos ? std::string::npos : q - p));
+                if (q == std::string::npos) break;
+                p = q + 1;
+            }
+            if (c.size() >= 5 && c[3] == "Artifact" && !c[4].empty()) sid2cls[c[0]] = c[4];
+        }
+    }
+    void addArt(const std::string& name, const std::string& sid, double x, double y, double z)
+    {
+        loadCls();
+        Act a;
+        a.cls = sid2cls.count(sid) ? sid2cls[sid] : "BP_" + sid + "_C";
+        a.name = name.empty() ? a.cls + "_s" + std::to_string(++spawned) : name;
+        a.art = true;
+        a.pos = {x, y, z};
+        acts.push_back(a);
+        byName[a.name] = (int)acts.size() - 1;
+    }
     bool spawnItem(const std::string& sid, double x, double y, double z) override
     {
         loadMeshes();
+        loadCls();
         emit("STUB spawnitem " + sid + " " + std::to_string((long long)x) + " " + std::to_string((long long)y) + " " + std::to_string((long long)z));
+        if (sid2cls.count(sid))
+        {
+            addArt("", sid, x, y, z);
+            return true;
+        }
         Act a;
         a.name = "BP_StaticItemContainer_C_s" + std::to_string(++spawned);
         a.cls = "BP_StaticItemContainer_C";
@@ -552,9 +688,26 @@ class Fake : public Env
         a.pos = {x, y, z};
         a.cont = true;
         a.inv[sid] = 1;
+        offline(a);
         acts.push_back(a);
         byName[a.name] = (int)acts.size() - 1;
         return true;
+    }
+    // offline R: a spawn more than R from the pawn is kept by the game (A-Life) and comes in when the pawn gets within R
+    void offline(Act& a)
+    {
+        if (offR > 0 && std::hypot(a.pos.x - acts[0].pos.x, a.pos.y - acts[0].pos.y) > offR) a.live = false, a.off = true;
+    }
+    void wake()
+    {
+        for (auto& a : acts)
+            if (a.off && std::hypot(a.pos.x - acts[0].pos.x, a.pos.y - acts[0].pos.y) <= offR) a.live = true, a.off = false;
+    }
+    int nLive(const std::string& mesh)
+    {
+        int n = 0;
+        for (auto& a : acts) if (a.cont && a.live && !a.hid && a.mesh == mesh) ++n;
+        return n;
     }
     bool natSpawnI(const s2x_is::IState& s, double x, double y, double z) override
     {
@@ -567,6 +720,7 @@ class Fake : public Env
         a.pos = {x, y, z};
         a.cont = true;
         a.inv[s.sid] = 1;
+        offline(a);
         if (!s.plain())
         {
             s2x_is::Inst i;
@@ -673,6 +827,20 @@ class Fake : public Env
         Act* x = act(a / 16);
         emit("STUB natown " + (x ? x->name : std::string("?")) + " " + (on ? "1" : "0"));
     }
+    static bool stockMark(const Act& a)
+    {
+        if (a.alive) return false;
+        for (auto& kv : a.inv) if (kv.second > 0) return true;
+        return false;
+    }
+    bool lootMark(Obj o)
+    {
+        Act* a = act(o);
+        if (!a) return false;
+        a->mk = stockMark(*a);
+        emit("STUB lootmark " + a->name + " " + (a->mk ? "1" : "0"));
+        return true;
+    }
     void gcFeed(int mode, const std::vector<uint64_t>& keep) override
     {
         gcMode = mode;
@@ -773,6 +941,16 @@ void cmd(Fake& F, const std::string& l, const std::vector<std::string>& w, const
     }
     else if (c == "npcinv") F.acts[(size_t)F.byName["BP_AI_Human_C_" + w[1]]].inv[w[2]] = (long long)num(w[3]);
     else if (c == "kill") F.acts[(size_t)F.byName["BP_AI_Human_C_" + w[1]]].alive = false;
+    else if (c == "deathmark")
+    {
+        Act& a = F.acts[(size_t)F.byName["BP_AI_Human_C_" + w[1]]];
+        a.mk = Fake::stockMark(a);
+    }
+    else if (c == "marker")
+    {
+        auto f = F.byName.find(w[1]);
+        emit("MARKER " + w[1] + " " + (f != F.byName.end() && F.acts[(size_t)f->second].mk ? "1" : "0"));
+    }
     else if (c == "npcuid") F.acts[(size_t)F.byName["BP_AI_Human_C_" + w[1]]].uid = (long long)num(w[2]);
     else if (c == "natbody")
     {
@@ -781,6 +959,10 @@ void cmd(Fake& F, const std::string& l, const std::vector<std::string>& w, const
     }
     else if (c == "rmoff") F.rmOff = w[1] == "1";
     else if (c == "natfail") F.natFail = w[1] == "1";
+    else if (c == "srmfail") F.srmFail = w[1] == "1";
+    else if (c == "look") F.lookF = w[1] == "1";
+    else if (c == "stashskew") F.skew = w[1] == "1";
+    else if (c == "book") emit("BOOK " + stashBook());
     else if (c == "res")
     {
         std::string v;
@@ -962,6 +1144,7 @@ void cmd(Fake& F, const std::string& l, const std::vector<std::string>& w, const
     }
     else if (c == "open") F.ia = w[1] == "-" ? -1 : F.byName.count(w[1]) ? F.byName[w[1]] : -1;
     else if (c == "vis") F.vis = w[1] == "1";
+    else if (c == "wstale") F.wstale = w[1] == "1";
     else if (c == "use")
     {
         auto f = F.byName.find(w[1]);
@@ -1023,6 +1206,22 @@ void cmd(Fake& F, const std::string& l, const std::vector<std::string>& w, const
     else if (c == "mcworld") F.mcWorld = w[1] == "1";
     else if (c == "remote") { F.remOn = true; F.remX = num(w[1]); F.remY = num(w[2]); }
     else if (c == "fakespawn") F.fakeSp = w[1] == "1";
+    else if (c == "offline") F.offR = num(w[1]);
+    else if (c == "moveto")
+    {
+        auto f = F.byName.find(w[1]);
+        if (f != F.byName.end()) F.acts[(size_t)f->second].pos = {num(w[2]), num(w[3]), num(w[4])};
+    }
+    else if (c == "back")
+    {
+        auto f = F.byName.find(w[1]);
+        if (f != F.byName.end()) F.acts[(size_t)f->second].live = true;
+    }
+    else if (c == "ncont")
+    {
+        F.loadMeshes();
+        emit("NCONT " + w[1] + " " + std::to_string(F.nLive(F.sid2mesh[w[1]])));
+    }
     else if (c == "natstub") F.natStub = w[1] == "1";
     else if (c == "swapok") F.swapOk = w[1] == "1";
     else if (c == "vpart")
@@ -1066,6 +1265,12 @@ void cmd(Fake& F, const std::string& l, const std::vector<std::string>& w, const
         F.acts.push_back(a);
         F.byName[a.name] = (int)F.acts.size() - 1;
     }
+    else if (c == "dropart")
+    {
+        F.acts[0].inv[w[2]] -= (long long)num(w[3]);
+        F.addArt(w[1], w[2], num(w[4]), num(w[5]), num(w[6]));
+    }
+    else if (c == "worldart") F.addArt(w[1], w[2], num(w[3]), num(w[4]), num(w[5]));
     else if (c == "worlditem")
     {
         F.loadMeshes();
@@ -1094,6 +1299,16 @@ void cmd(Fake& F, const std::string& l, const std::vector<std::string>& w, const
     {
         auto f = F.byName.find(w[1]);
         emit("HIDDEN " + w[1] + " " + (f != F.byName.end() && F.acts[(size_t)f->second].hid ? "1" : "0"));
+    }
+    else if (c == "physics")
+    {
+        auto f = F.byName.find(w[1]);
+        if (f != F.byName.end()) F.acts[(size_t)f->second].sim = w[2] == "1";
+    }
+    else if (c == "fell")
+    {
+        auto f = F.byName.find(w[1]);
+        emit("FELL " + w[1] + " " + (f != F.byName.end() && F.acts[(size_t)f->second].fell ? "1" : "0"));
     }
     else if (c == "inter")
     {
@@ -1129,7 +1344,7 @@ struct Node
     Fake F;
     void* st = nullptr;
     std::string x1, inject;
-    bool up = true, drop = false;
+    bool up = true, drop = false, dropDown = false;
 };
 
 std::string x1Of()
@@ -1240,6 +1455,7 @@ int runMc(std::ifstream& in, int n, const std::string& root, const std::string& 
                 {
                     if (!d.up) continue;
                     d.F.t = T;
+                    d.F.wake();
                     enter(d);
                     tick100();
                     d.x1 = x1Of() + d.inject;
@@ -1255,8 +1471,11 @@ int runMc(std::ifstream& in, int n, const std::string& root, const std::string& 
                     {
                         setView(h.F, v, tagsOf(d.x1));
                         h.F.vpos[v] = d.F.acts[0].pos;
-                        setView(d.F, 0, tagsOf(h.x1));
-                        d.F.vpos[0] = h.F.acts[0].pos;
+                        if (!d.dropDown)
+                        {
+                            setView(d.F, 0, tagsOf(h.x1));
+                            d.F.vpos[0] = h.F.acts[0].pos;
+                        }
                     }
                 }
             }
@@ -1306,12 +1525,23 @@ int runMc(std::ifstream& in, int n, const std::string& root, const std::string& 
             d->F.vparts.clear();
             d->F.pawnGen += 1;
             if (d != &N[0]) N[0].F.vsess[(int)(d - &N[0]) - 1] += 1;
+            else
+                for (int k = 1; k < n; ++k)
+                {
+                    N[(size_t)k].F.vsess[0] += 1;
+                    N[(size_t)k].F.parts.clear();
+                }
             emit("RESTART " + w[1]);
         }
         else if (c == "drop")
         {
             Node* d = byName(w[1]);
             if (d) d->drop = w[2] == "1";
+        }
+        else if (c == "dropdown")
+        {
+            Node* d = byName(w[1]);
+            if (d) d->dropDown = w[2] == "1";
         }
         else if (c == "inject")
         {
@@ -1480,6 +1710,8 @@ class GroundWorld : public Fake
   public:
     std::map<std::string, std::string> files;
     bool hideFails = false;
+    std::string failWrite;
+    int wgen = 0;
     GroundWorld()
     {
         mcWorld = true;
@@ -1496,9 +1728,20 @@ class GroundWorld : public Fake
         out = i->second;
         return true;
     }
-    bool writeText(const std::string& n, const std::string& s) override { files[n] = s; return true; }
+    bool writeText(const std::string& n, const std::string& s) override
+    {
+        if (n == failWrite) return false;
+        files[n] = s;
+        return true;
+    }
     bool appendText(const std::string& n, const std::string& s) override { files[n] += s; return true; }
     bool dataText(const std::string&, std::string&) override { return false; }
+    bool removeText(const std::string& n) override
+    {
+        files.erase(n);
+        return true;
+    }
+    int worldGen() override { return wgen; }
     bool setHidden(Obj o, bool on) override { return !hideFails && Fake::setHidden(o, on); }
     int item(double x, const std::string& mesh = "Bandage", const std::string& cls = "BP_ItemContainer_C")
     {
@@ -1513,6 +1756,43 @@ class GroundWorld : public Fake
     }
     void step(double at) { t = at; tick100(); }
 };
+
+int questGroundPickup()
+{
+    int before = fails;
+    for (const char* take : {
+        "405569,547157,502;BP_StaticItemContainer_C;SM_mar",
+        "492067,512052,1128;BP_StaticItemContainer_C;SM_que_emitter_01"})
+    {
+        std::string key = take;
+        double x, y, z;
+        std::sscanf(take, "%lf,%lf,%lf", &x, &y, &z);
+        std::string mesh = key.substr(key.rfind(';') + 1);
+        GroundWorld w;
+        int item = w.item(x, mesh, "BP_StaticItemContainer_C");
+        w.acts[item].pos = {x + 1, y, z};
+        int other = w.item(x + 100, mesh, "BP_StaticItemContainer_C");
+        w.acts[other].pos = {x + 100, y, z};
+        check(hostQuestGround(w.objOf(item)), "quest ground: original can be recognized by the guest interaction gate");
+        check(!hostQuestGround(w.objOf(other)), "quest ground: identical mesh elsewhere is normal loot");
+        w.parts["G"] = "1;" + key;
+        w.step(1);
+        check(!w.acts[item].hid && w.files["taken.txt"].find(key) == std::string::npos,
+              "quest ground: guest pickup cannot hide or record the original on the host");
+        w.parts.clear();
+        reset();
+        w.files["taken.txt"] = "item@" + key + "\n";
+        w.step(7);
+        check(!w.acts[item].hid, "quest ground: old taken key cannot hide a streamed host original");
+        reset();
+        w.isHost = false;
+        w.parts["G"] = "2;" + key;
+        w.step(8);
+        check(w.acts[item].hid && !w.acts[other].hid, "quest ground: clients still follow a host pickup");
+    }
+    std::printf("quest ground pickups: %s\n", fails > before ? "FAIL" : "ok");
+    return fails - before;
+}
 
 int groundIdentity()
 {
@@ -1793,6 +2073,258 @@ int groundIdentity()
     std::printf("ground identity: %s\n", fails > before ? "FAIL" : "ok");
     return fails - before;
 }
+
+int soloItems()
+{
+    int before = fails;
+    GroundWorld w;
+    w.syncing = false;
+    w.gs = 1;
+    w.fl["sstash"] = FlagV{true, 1, ""};
+    const std::string ledger = "100.0\t+HostKitx5\n";
+    w.files["stash_ledger.txt"] = ledger;
+    w.files["taken.txt"] = "item@5200,300,10;BP_ItemContainer_C;Bandage\n";
+    auto files = w.files;
+
+    int item = w.item(5200);
+    w.step(1);
+    w.step(7);
+    check(!w.acts[item].hid, "solo items: loading a solo save leaves its world items visible");
+    check(w.files == files, "solo items: loading a solo save leaves the co-op ledgers alone");
+
+    w.syncing = true;
+    w.step(13);
+    check(w.acts[item].hid, "solo items: starting co-op applies the campaign's taken entries");
+    check(w.files["stash_ledger.txt"] != ledger, "solo items: co-op still reconciles its stash ledger");
+    std::printf("solo items: %s\n", fails > before ? "FAIL" : "ok");
+    return fails - before;
+}
+
+int groundStill()
+{
+    int before = fails;
+    const std::string take = "1;5200,300,10;BP_ItemContainer_C;Bandage";
+    for (bool host : {false, true})
+    {
+        GroundWorld w;
+        w.isHost = host;
+        int a = w.item(5200), b = w.item(5300);
+        w.acts[a].sim = w.acts[b].sim = true;
+        w.parts["G"] = take;
+        w.step(1);
+        check(w.acts[a].hid && !w.acts[a].sim && !w.acts[a].fell, "ground still: a copy hidden for a partner's take stops its physics before its collision goes off (it does not fall)");
+        check(!w.acts[b].hid && w.acts[b].sim && !w.acts[b].fell, "ground still: an item nobody took keeps its physics");
+        if (host)
+        {
+            w.parts.clear();
+            w.acts[a].live = false;
+            int streamed = w.item(5200);
+            w.acts[streamed].sim = true;
+            w.step(13);
+            check(w.acts[streamed].hid && !w.acts[streamed].sim && !w.acts[streamed].fell, "ground still: a streamed-in copy swept by its taken key does not fall either");
+        }
+    }
+    {
+        GroundWorld w;
+        w.fl["gndstill"] = FlagV{true, 0, ""};
+        int a = w.item(5200);
+        w.acts[a].sim = true;
+        w.parts["G"] = take;
+        w.step(1);
+        check(w.acts[a].hid && w.acts[a].sim && w.acts[a].fell, "ground still: gndstill=0 is the old behaviour (hidden copy keeps its physics and falls)");
+    }
+    std::printf("ground still: %s\n", fails > before ? "FAIL" : "ok");
+    return fails - before;
+}
+}
+
+void takeGround(GroundWorld& w, int i, double at)
+{
+    w.ia = i;
+    w.step(at);
+    w.acts[i].live = false;
+    w.ia = -1;
+    w.step(at + 1);
+    w.step(at + 6);
+}
+
+void wipe(GroundWorld& w)
+{
+    for (size_t i = 1; i < w.acts.size(); ++i) w.acts[i].live = false;
+}
+
+int takenSaveSync()
+{
+    int before = fails;
+    const char* guid = "8317E27A4848B4ED8E0CE3B687F8ACA8";
+    const char* guid2 = "0123456789ABCDEF0123456789ABCDEF";
+    const std::string snap = std::string("taken.c1.") + guid + ".txt";
+    const std::string snap2 = std::string("taken.c1.") + guid2 + ".txt";
+    const std::string early = "item@5200,300,10;BP_ItemContainer_C;Bandage";
+    const std::string later = "item@6400,300,10;BP_ItemContainer_C;Vodka";
+    auto has = [](const std::string& body, const std::string& k) { return body.find(k) != std::string::npos; };
+    {
+        GroundWorld w;
+        w.cid = "c1";
+        int a = w.item(5200);
+        takeGround(w, a, 1);
+        check(has(w.files["taken.txt"], early), "taken sync: a pickup before the save is recorded");
+        takenSnap(guid, 0, {guid});
+        check(has(w.files[snap], early), "taken sync: the save keeps a copy of the list");
+        check(has(w.files["taken.c1.idx.txt"], guid), "taken sync: the copy is listed for pruning");
+        int b = w.item(6400, "Vodka");
+        takeGround(w, b, 20);
+        check(has(w.files["taken.txt"], later), "taken sync: a pickup after the save is recorded");
+        check(!w.files.count("taken.c1.all.txt"), "taken sync: until a load replaces the list, taken.txt is every key (no extra file)");
+        takenOnLoad(guid);
+        check(has(w.files["taken.c1.all.txt"], early) && has(w.files["taken.c1.all.txt"], later), "taken sync: once a load replaces the list, the campaign keeps every key it ever had");
+        check(!has(w.files["taken.txt"], later), "taken sync: loading that save drops pickups made after it");
+        check(has(w.files["taken.txt"], early), "taken sync: loading that save keeps pickups made before it");
+        std::string x = outLoot();
+        check(has(x, "*1.") && has(x, "-" + later), "taken sync: the host tells the joiner the new generation and the dropped key");
+        int a2 = w.item(5200);
+        int b2 = w.item(6400, "Vodka");
+        w.step(40);
+        check(w.acts[a2].hid, "taken sync: a pickup from the loaded save is hidden again");
+        check(!w.acts[b2].hid, "taken sync: a pickup from after that save stays in the loaded world");
+        takenOnLoad("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+        check(has(w.files["taken.txt"], later) && has(w.files["taken.txt"], early), "taken sync: a save with no copy gets every key of the campaign (nothing taken opens again)");
+        check(!has(outLoot(), "-" + later), "taken sync: a key back on the list is no longer sent as dropped");
+    }
+    {
+        // The copy is the list when the game wrote the file, not when the save was confirmed seconds later.
+        GroundWorld w;
+        w.cid = "c1";
+        takeGround(w, w.item(5200), 1);
+        w.t = 10;
+        takeGround(w, w.item(6400, "Vodka"), 12);
+        w.t = 19;
+        takenSnap(guid, 9, {guid});
+        check(has(w.files[snap], early) && !has(w.files[snap], later), "taken sync: a pickup after the file was written stays out of its copy");
+        takenSnap(guid2, 0.5, {guid, guid2});
+        check(has(w.files[snap2], later), "taken sync: a pickup before the file was written is in its copy");
+    }
+    {
+        // Copies of deleted saves go; a file changed with no clear pair loses its old copy.
+        GroundWorld w;
+        w.cid = "c1";
+        takeGround(w, w.item(5200), 1);
+        takenSnap(guid, 0, {guid, guid2});
+        takenSnap(guid2, 0, {guid2});
+        check(!w.files.count(snap) && w.files.count(snap2), "taken prune: the copy of a deleted save is removed");
+        check(!has(w.files["taken.c1.idx.txt"], guid) && has(w.files["taken.c1.idx.txt"], guid2), "taken prune: the index keeps only live copies");
+        std::vector<std::string> live;
+        for (int i = 0; i < 205; ++i)
+        {
+            char g[40];
+            std::snprintf(g, sizeof g, "%032X", i + 1);
+            live.push_back(g);
+            takenSnap(g, 0, live);
+        }
+        int n = 0;
+        for (auto& f : w.files)
+            if (f.first.size() == std::string("taken.c1.").size() + 36) ++n;
+        check(n == 200, "taken prune: at most 200 copies stay");
+        takenStale(live.back());
+        check(!w.files.count("taken.c1." + live.back() + ".txt"), "taken prune: a save changed without a pair loses its old copy");
+        takeGround(w, w.item(6400, "Vodka"), 30);
+        takenOnLoad(live.back());
+        check(has(w.files["taken.txt"], later), "taken prune: loading it then keeps every key instead of an old list");
+    }
+    {
+        // A load that never replaced the world gives the list back; a reload with the pawn at the old address does not.
+        for (bool reload : {false, true})
+        {
+            GroundWorld w;
+            w.cid = "c1";
+            takeGround(w, w.item(5200), 1);
+            takenSnap(guid, 0, {guid});
+            takeGround(w, w.item(6400, "Vodka"), 20);
+            takenOnLoad(guid);
+            if (reload) w.wgen += 1;
+            w.step(60);
+            w.step(130);
+            if (reload) check(!has(w.files["taken.txt"], later), "taken undo: a new world keeps the loaded list even with the pawn at the same address");
+            else check(has(w.files["taken.txt"], later), "taken undo: a load that never came gives the list back after 90 s");
+        }
+    }
+    {
+        // A failed write of taken.txt is logged.
+        GroundWorld w;
+        w.cid = "c1";
+        takeGround(w, w.item(5200), 1);
+        takenSnap(guid, 0, {guid});
+        takeGround(w, w.item(6400, "Vodka"), 20);
+        w.failWrite = "taken.txt";
+        g_out.clear();
+        takenOnLoad(guid);
+        bool seen = false;
+        for (auto& l : g_out)
+            if (has(l, "nao gravou taken.txt")) seen = true;
+        check(seen, "taken sync: a failed write of taken.txt is logged");
+    }
+    {
+        // Joiner: a restarted host counts its loads from 0 again; its new session makes generation 1 newer than the old 3.
+        GroundWorld c;
+        c.isHost = false;
+        c.cid = "c1";
+        c.parts["X"] = "=c1|*3.aa.1|" + early;
+        c.step(1);
+        c.parts["X"] = "=c1|*1.bb.2|" + later;
+        c.step(2);
+        int a = c.item(5200), b = c.item(6400, "Vodka");
+        c.step(8);
+        check(c.acts[b].hid, "taken host restart: the joiner takes keys from the new host session");
+        check(c.acts[a].hid, "taken host restart: keys the new session has not sent yet stay hidden");
+        c.parts["X"] = "=c1|*1.bb.2|" + early;
+        c.step(9);
+        c.parts["X"] = "=c1|*1.bb.2|" + later;
+        c.step(10);
+        wipe(c);
+        int a2 = c.item(5200);
+        c.step(16);
+        check(c.acts[a2].hid, "taken host restart: a key the new session confirmed stays");
+    }
+    {
+        // Joiner: the host list is the authority after a load; nothing taken shows as free while it arrives.
+        GroundWorld c;
+        c.isHost = false;
+        c.cid = "c1";
+        c.parts["X"] = "=c1|*0.aa.2|" + early;
+        c.step(1);
+        c.parts["X"] = "=c1|*0.aa.2|" + later;
+        c.step(2);
+        c.parts["X"] = "=c1|*1.aa.1|-" + later + "|" + early;
+        c.step(3);
+        int a = c.item(5200), b = c.item(6400, "Vodka");
+        c.step(9);
+        check(c.acts[a].hid, "taken joiner: loot of the loaded save is hidden at once");
+        check(!c.acts[b].hid, "taken joiner: a key the host dropped is free at once");
+        c.parts["X"] = "=c1|*0.aa.2|" + later;
+        c.step(10);
+        wipe(c);
+        int b2 = c.item(6400, "Vodka");
+        c.step(16);
+        check(!c.acts[b2].hid, "taken joiner: a stale update cannot bring a dropped key back");
+        const std::string extra = "item@7400,300,10;BP_ItemContainer_C;Bread";
+        c.parts["X"] = "=c1|*1.aa.1|" + extra;
+        c.step(17);
+        c.parts["X"] = "=c1|*2.aa.2|" + early;
+        c.step(18);
+        wipe(c);
+        int a3 = c.item(5200), e3 = c.item(7400, "Bread");
+        c.step(24);
+        check(c.acts[a3].hid && c.acts[e3].hid, "taken joiner: a new generation keeps every key until the host confirms its list (no empty window)");
+        c.parts["X"] = "=c1|*2.aa.2|" + later;
+        c.step(25);
+        wipe(c);
+        int a4 = c.item(5200), b4 = c.item(6400, "Vodka"), e4 = c.item(7400, "Bread");
+        c.step(31);
+        check(c.acts[a4].hid && c.acts[b4].hid, "taken joiner: keys of the confirmed list stay");
+        check(!c.acts[e4].hid, "taken joiner: a key the host never sent in that generation goes once the list is complete");
+    }
+    std::printf("taken sync: %s\n", fails > before ? "FAIL" : "ok");
+    return fails - before;
 }
 
 int main(int argc, char** argv)
@@ -1801,5 +2333,9 @@ int main(int argc, char** argv)
     int u = unit();
     int r = roleSwitch();
     int g = groundIdentity();
-    return u || r || g ? 1 : 0;
+    int gs = groundStill();
+    int si = soloItems();
+    int q = questGroundPickup();
+    int ts = takenSaveSync();
+    return u || r || g || gs || si || q || ts ? 1 : 0;
 }

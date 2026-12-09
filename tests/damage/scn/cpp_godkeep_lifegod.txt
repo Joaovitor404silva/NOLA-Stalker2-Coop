@@ -1,0 +1,28 @@
+role client
+flag downsecs 30
+flag lifeguard 1
+flag downgod 1
+flag lifegod 1
+flag testgod 0
+me 100 1 0 0 0
+set me uid 7
+x1 L a,100,100
+remote 100 0 0 0
+t 0
+do lifeGuard
+do testGod
+godq
+t 40
+do lifeGuard
+do testGod
+godlose
+godq
+t 45.1
+do lifeGuard
+do testGod
+godq
+hit me 200
+t 45.2
+do lifeGuard
+hp me
+godq

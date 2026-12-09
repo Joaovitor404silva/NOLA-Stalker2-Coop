@@ -1,6 +1,6 @@
 import argparse, getpass, hashlib, os, re, shutil, struct, subprocess, sys, zipfile
 
-GAME = "C:/Program Files (x86)/Steam/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl"
+GAME = "D:/SteamLibrary/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl"
 TOOLS = os.path.dirname(os.path.abspath(__file__)).replace("\\", "/")
 TREE = os.path.normpath(TOOLS + "/../../..").replace("\\", "/")
 REPO = os.environ.get("S2_REPO", TREE if os.path.isdir(TREE + "/src") else "D:/modding/cpp/S2CoopPort").replace("\\", "/")
@@ -28,7 +28,7 @@ MODS_REL = "Stalker2/Content/Paks/~mods"
 KEEP_IF_PRESENT = ("ue4ss/UE4SS-settings.ini", "ue4ss/Mods/mods.txt")
 LIVE_UE4SS = GAME + "/Stalker2/Binaries/Win64/ue4ss"
 LIVE_DWMAPI = GAME + "/Stalker2/Binaries/Win64/dwmapi.dll"
-LIVE_FLAGS = {"host": "C:/s2coop_inst/A/flags.txt", "client": "C:/s2coop_inst/B/flags.txt"}
+LIVE_FLAGS = {"host": "D:/nola_inst/C/flags.txt", "client": "D:/nola_inst/D/flags.txt"}
 DEFAULT_TABLES = ["flags_s2core.tsv", "flags_s2core_tail.tsv", "flags_main.tsv", "flags_main_extra.tsv", "flags_x0.tsv"]
 ROLE_TABLE = "flags_role_%s.tsv"
 PAK_NAME = "zzzzzz_Nola_P.pak"
@@ -56,7 +56,7 @@ REASON = {"luacmd": "test switch", "dmgin": "client damage intake must be on", "
           "cpp_net": "relay inside the DLL", "b164off": "quest items to both players (b164) in s2m_items", "qitem": "b164: quest items for both", "qirm": "b164: quest items for both",
           "qdrop": "hold D on a quest item drops it (default ON)", "maxclients": "release default: host takes up to 4 clients", "clammo": "b164: corpse loot for both", "qmrmhost": "b164: quest items for both",
           "godown": "god hold during cine freeze and emission (G1 s244)"}
-VALUE_RE = re.compile(r"[A-Za-z0-9_.\-]+")
+VALUE_RE = re.compile(r"[A-Za-z0-9_.,:\-]+")  # same set as parse_flags_text (src/s2x_flags.cpp)
 
 NEEDLES_ALL = ["d:\\modding", "c:\\users", getpass.getuser().lower(), "modwork", "s2dev", "s2coop_inst", "nola_inst", "s2devroot"]
 NEEDLES_THIRD = ["d:\\modding", getpass.getuser().lower(), "modwork", "s2dev", "s2coop_inst", "nola_inst"]

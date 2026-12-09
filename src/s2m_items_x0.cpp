@@ -8,10 +8,12 @@
 #include "s2m_damage.h"
 #include "s2m_lock.h"
 #include "s2m_quest.h"
+#include "s2m_qobj.h"
 #include "s2m_save.h"
 #include "s2n_nat_api.h"
 #include "s2m_cgc.h"
 #include "s2m_inter.h"
+#include "s2r_x0.h"
 #include "s2x_istate_nat.h"
 
 #include <algorithm>
@@ -244,6 +246,49 @@ bool ctPutSeh(uintptr_t w, const wchar_t* s, int len, int d, int& done)
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 
+uintptr_t stashCtrSeh()
+{
+    __try
+    {
+        uint8_t* b = exeBase();
+        uintptr_t mgr = *reinterpret_cast<volatile uintptr_t*>(b + 0xa2c85f8);
+        if (!mgr) return 0;
+        uint32_t id = *reinterpret_cast<volatile uint32_t*>(mgr + 0x80);
+        if (id >= 0xfffffff0u || (id >> 27) == 0) return 0;
+        uint32_t u = id & 0x7ffffff;
+        uintptr_t blk = reinterpret_cast<uintptr_t>(b + 0xa7d3130);
+        while (u > 0x7ff)
+        {
+            blk = *reinterpret_cast<volatile uintptr_t*>(blk);
+            if (!blk) return 0;
+            u -= 0x800;
+        }
+        uintptr_t rec = blk + static_cast<uintptr_t>(u) * 0x1d0 + 0x10;
+        if (*reinterpret_cast<volatile uint32_t*>(rec + 8) != id) return 0;
+        return rec;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+}
+
+bool stashRmSeh(uintptr_t ctr, const wchar_t* s, int len, int n, int& done)
+{
+    done = 0;
+    __try
+    {
+        uint8_t* b = exeBase();
+        void* tab = b + 0xb10f588;
+        RmStr st{s, len, len};
+        int h = reinterpret_cast<RmInternFn>(b + 0x25a231a)(tab, &st, true);
+        if (h <= 0) return true;
+        int cp = h;
+        reinterpret_cast<RmRefFn>(b + 0x259c49c)(tab, cp);
+        done = reinterpret_cast<RmRemoveFn>(b + 0x35f488c)(reinterpret_cast<void*>(ctr), &cp, n, 1);
+        if (cp > 0) reinterpret_cast<RmRefFn>(b + 0x1ffefc6)(tab, cp);
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+
 bool ctRefreshSeh(uintptr_t w)
 {
     __try
@@ -273,6 +318,9 @@ class XEnv : public Env
     std::optional<double> latch_;
     std::mt19937 rng_{(unsigned)std::time(nullptr)};
     int meshNull_ = 0;
+    x0::Ref world_;
+    bool worldGap_ = false;
+    int worldGen_ = 0;
 
     Obj to_s(const x0::Ref& r)
     {
@@ -334,6 +382,7 @@ class XEnv : public Env
 
     double now() override { return x0::now(); }
     bool host() override { return x0::is_host(); }
+    bool syncActive() override { return !s2r::x0_dormant(); }
     double fnum(const char* key, double def) override
     {
         x0::Val v = x0::flag(key);
@@ -379,6 +428,11 @@ class XEnv : public Env
     bool appendText(const std::string& name, const std::string& text) override { return x0::append_text(x0::bridge_file(W(name)), text); }
     bool writeText(const std::string& name, const std::string& text) override { return x0::write_text(x0::bridge_file(W(name)), text); }
     bool dataText(const std::string& name, std::string& out) override { return x0::data(name, out); }
+    bool removeText(const std::string& name) override
+    {
+        std::wstring p = x0::bridge_file(W(name));
+        return x0::remove_file(p) || GetFileAttributesW(p.c_str()) == INVALID_FILE_ATTRIBUTES;
+    }
 
     bool valid(Obj o) override { return o != 0 && to_x(o).valid(); }
     Obj pawn() override { return to_s(pawnRef()); }
@@ -452,6 +506,16 @@ class XEnv : public Env
     }
     bool setHidden(Obj o, bool on) override { return callB(o, L"SetActorHiddenInGame", L"bNewHidden", on); }
     bool setCollision(Obj o, bool on) override { return callB(o, L"SetActorEnableCollision", L"bNewActorEnableCollision", on); }
+    int stopPhysics(Obj o) override
+    {
+        int n = 0;
+        for (const x0::Ref& c : compsX(to_x(o), L"/Script/Engine.PrimitiveComponent"))
+        {
+            if (!c.valid() || !x0::call_b(c, L"IsSimulatingPhysics", false)) continue;
+            if (x0::Call(c, L"SetSimulatePhysics").b(L"bSimulate", false).run()) n += 1;
+        }
+        return n;
+    }
     bool setActorTick(Obj o, bool on) override { return callB(o, L"SetActorTickEnabled", L"bEnabled", on); }
     Obj interacted(Obj pawnOrPc) override
     {
@@ -513,6 +577,38 @@ class XEnv : public Env
         if (ctNative() != 1) return false;
         x0::Ref x = to_x(widget);
         return x.valid() && ctRefreshSeh(static_cast<uintptr_t>(x.address()));
+    }
+    bool natStash(Counts& out) override
+    {
+        out.clear();
+        if (ctNative() != 1) return false;
+        uintptr_t ctr = stashCtrSeh();
+        if (!ctr) return false;
+        std::vector<NatRaw> buf(4096);
+        int n = 0;
+        if (!ctListSeh(ctr, buf.data(), (int)buf.size(), n)) return false;
+        for (int i = 0; i < n; ++i)
+        {
+            const NatRaw& r = buf[(size_t)i];
+            if (r.n <= 0) continue;
+            std::string sid;
+            for (int k = 0; k < r.len; ++k) sid += (char)(r.s[k] < 128 ? r.s[k] : '?');
+            out[sid] += r.n;
+        }
+        return true;
+    }
+    bool natStashRm(const std::string& sid, long long n, long long& done) override
+    {
+        done = 0;
+        if (n <= 0) return true;
+        if (ctNative() != 1) return false;
+        uintptr_t ctr = stashCtrSeh();
+        if (!ctr) return false;
+        std::wstring w = W(sid);
+        int k = 0;
+        if (!stashRmSeh(ctr, w.c_str(), (int)w.size() + 1, (int)std::min<long long>(1000000, n), k)) return false;
+        done = k;
+        return true;
     }
     uintptr_t isCtr(Obj o, int where)
     {
@@ -790,6 +886,23 @@ class XEnv : public Env
         return std::to_string(pw.address()) + "|" + x0::full_name(pw);
     }
     bool worldOpen() override { return m01::body_gate(); }
+    int worldGen() override
+    {
+        x0::Ref w = x0::world();
+        if (!w.valid())
+        {
+            if (world_.raw) worldGap_ = true;
+            return worldGen_;
+        }
+        if (!world_.raw) world_ = w;
+        else if (worldGap_ || !w.same(world_))
+        {
+            world_ = w;
+            ++worldGen_;
+        }
+        worldGap_ = false;
+        return worldGen_;
+    }
     bool storyNpc(Obj o) override
     {
         x0::Ref x = to_x(o);
@@ -858,6 +971,17 @@ class XEnv : public Env
     {
         try { s2nat::cl_own(a, on ? 1 : 0); } catch (...) {}
     }
+    bool lootMark(Obj corpse) override
+    {
+        x0::Ref x = to_x(corpse);
+        if (!x.valid()) return false;
+        uintptr_t a = (uintptr_t)x.address();
+        if (!mem_ok(a + 0x650, sizeof(uintptr_t))) return false;
+        uintptr_t p = *reinterpret_cast<const uintptr_t*>(a + 0x650);
+        if (!p || !mem_ok(p + 0x1da, 1)) return false;
+        if (*reinterpret_cast<const uint8_t*>(p + 0x1da) & 2) return false;
+        return x0::call0(x, L"CreateDeathBodyMarker");
+    }
     void gcFeed(int mode, const std::vector<uint64_t>& keep) override { s2m_cgc::feed(mode, keep); }
     void natGcKeep(std::vector<uint64_t>& keep) override
     {
@@ -909,21 +1033,42 @@ class XEnv : public Env
 
 XEnv g_env;
 
-bool on() { return x0::port(x0::Mod::items); }
+bool on() { return x0::port(x0::Mod::items) && g_env.syncActive(); }
+}
+
+bool s2m_items_host_quest_ground(const x0::Ref& actor)
+{
+    return on() && s2m_items::hostQuestGround(g_env.to_s(actor));
 }
 
 X0_MODULE(items)
 {
     s2m_items::bind(&g_env);
-    x0::every(x0::Mod::items, "itemsT100", x0::Rate::t100, [] { if (on()) s2m_items::tick100(); });
+    s2m_save::setTakenHook([](const s2m_save::TakenEvt& e) {
+        if (e.when == s2m_save::TakenWhen::snap) s2m_items::takenSnap(e.guid, e.age, e.live);
+        else if (e.when == s2m_save::TakenWhen::load) s2m_items::takenOnLoad(e.guid);
+        else s2m_items::takenStale(e.guid);
+    });
+    x0::every(x0::Mod::items, "itemsT100", x0::Rate::t100, [] {
+        g_env.worldGen();
+        if (x0::port(x0::Mod::items)) s2m_items::tick100();
+    });
     x0::every(x0::Mod::items, "itemsT1000", x0::Rate::t1000, [] {
         g_env.prune();
         if (on() && s2m_save::lootSids().empty() && !s2m_items::lootSids().empty()) s2m_save::setLootSids(s2m_items::lootSids());
     });
-    x0::key(x0::Mod::items, 'G', [] { g_env.latch(); });
-    s2m::damage::links().item_take = [](const std::string& sid) { return on() && s2m_items::itemRemove("P", sid, "1", ""); };
+    x0::key(x0::Mod::items, 'G', [] { if (on()) g_env.latch(); });
+    s2m::damage::links().item_take = [](const std::string& sid) {
+        // A queued removal is not a completed debit. Do not leave a delayed
+        // removal in the generic queue after a revive has been cancelled.
+        std::string err;
+        return on() && g_env.startNode("S2U_P_" + sid + "_1", err);
+    };
+    s2m::damage::links().item_refund = [](const std::string& sid) {
+        return x0::port(x0::Mod::items) && g_env.createItem(sid, 0, 1);
+    };
     s2m_quest::hooks().campaign_rotated = [] { if (on()) s2m_items::campaignRotated(); };
-    x0::on_role(x0::Mod::items, [](const std::string&, const std::string&) { if (on()) s2m_items::roleChanged(); });
+    x0::on_role(x0::Mod::items, [](const std::string&, const std::string&) { if (x0::port(x0::Mod::items)) s2m_items::roleChanged(); });
     x0::own_tag(x0::Mod::items, "K", [] { return s2m_items::outK(); });
     x0::own_tag(x0::Mod::items, "X", [] { return s2m_items::outLoot(); });
     for (const char* t : {"C", "R", "Q", "T"}) x0::own_tag(x0::Mod::items, t, [] { return std::string(); });
@@ -931,6 +1076,7 @@ X0_MODULE(items)
     x0::own_tag(x0::Mod::items, "U", [] { return s2m_items::outU(); });
     x0::own_tag(x0::Mod::items, "Y", [] { return s2m_items::outStash(); });
     x0::own_tag(x0::Mod::items, "YL", [] { return std::string(); });
+    x0::own_tag(x0::Mod::items, "YB", [] { return std::string(); });
     x0::own_tag(x0::Mod::items, "AL", [] { return s2m_items::outArt(); });
     x0::own_tag(x0::Mod::items, "CL", [] { return s2m_items::outCl(); });
     for (const char* t : {"CO", "CLT", "CLX"}) x0::own_tag(x0::Mod::items, t, [] { return std::string(); });

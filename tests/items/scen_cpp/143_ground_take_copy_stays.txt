@@ -1,0 +1,30 @@
+# issue #56, eena007 2026-11-14 23:59:55 (v1.5.0 client): 1.1 s after the client took a canned food the host's hidden copy (collision off, physics still on) was falling through the floor; pobj sent it as moved and the client got a body of the item back at its place ("stays there but cannot be interacted with")
+# a ground item hidden here because a partner took it stops its physics before its collision goes off, so it does not fall
+nodes 2
+@all flag ground 1
+@all flag taken 1
+@all flag loot 1
+@all flag itake 1
+@all flag mcitems 1
+@all me 5000 100 0
+@all item it1 BP_ItemContainer_C 5200 300 10
+@all item it2 BP_ItemContainer_C 5400 300 10
+@all physics it1 1
+@all physics it2 1
+run 0.5
+@c1 open it1
+run 0.5
+@c1 pick it1
+@c1 open -
+run 1
+mark client-took
+@h hidden it1
+@h fell it1
+@h open it2
+run 0.5
+@h pick it2
+@h open -
+run 1
+mark host-took
+@c1 hidden it2
+@c1 fell it2

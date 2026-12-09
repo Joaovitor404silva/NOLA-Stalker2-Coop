@@ -1,0 +1,21 @@
+CALL a md_apply dmg=40.00 arm=5.00 bone=spine_02 type=6 src=11 atk=-1
+LOG NOLA md: golpe de PLAYER 1 em BP_AI_Human_C_a uid=3001 fonte=11 tipo=6 dano=40.00 armadura=5.00 osso=spine_02 em nome de jogador do host hp 100.0 -> 60.0
+CALL b md_apply dmg=30.00 arm=5.00 bone=head type=6 src=11 atk=-1
+LOG NOLA md: golpe de PLAYER 2 em BP_AI_Human_C_b uid=3002 fonte=11 tipo=6 dano=30.00 armadura=5.00 osso=head em nome de jogador do host hp 100.0 -> 70.0
+CALL c md_apply dmg=20.00 arm=5.00 bone=None type=6 src=4 atk=-1
+LOG NOLA md: golpe de PLAYER 3 em BP_AI_Human_C_c uid=3003 fonte=4 tipo=6 dano=20.00 armadura=5.00 osso=None em nome de jogador do host hp 100.0 -> 80.0
+OUT a hp=60.0 alive=true
+OUT b hp=70.0 alive=true
+OUT c hp=80.0 alive=true
+OUT a hp=60.0 alive=true
+OUT b hp=70.0 alive=true
+CALL c md_apply dmg=25.00 arm=5.00 bone=head type=6 src=11 atk=-1
+LOG NOLA md: golpe de PLAYER 3 em BP_AI_Human_C_c uid=3003 fonte=11 tipo=6 dano=25.00 armadura=5.00 osso=head em nome de jogador do host hp 80.0 -> 55.0
+OUT c hp=55.0 alive=true
+OUT a hp=60.0 alive=true
+CALL md_cfg on
+LOG NOLA md: golpes corpo a corpo e explosivos do cliente em NPCs do host ligados
+CALL a md_apply dmg=10.00 arm=5.00 bone=head type=6 src=11 atk=-1
+LOG NOLA md: golpe de PLAYER 1 em BP_AI_Human_C_a uid=3001 fonte=11 tipo=6 dano=10.00 armadura=5.00 osso=head em nome de jogador do host hp 60.0 -> 50.0
+OUT a hp=50.0 alive=true
+LOG NOLA md 10 s: meleesync=1 enviados=0 descartados_no_envio=0 recebidos=5 aplicados=5 mortes=0 dano=125.0 hp_perdido=125.0 recusados=0 mal_formados=0

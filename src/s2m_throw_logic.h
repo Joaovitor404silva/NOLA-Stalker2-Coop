@@ -17,6 +17,7 @@ namespace s2m_throw::lg
         char st = 0;
         double x = 0, y = 0, z = 0, vx = 0, vy = 0, vz = 0;
         std::string path;
+        double age = -1;  // ended ('x'/'r'): seconds since the sender saw it end; -1 = not sent
     };
 
     inline std::string fmt_line(const char* f, ...)
@@ -45,7 +46,13 @@ namespace s2m_throw::lg
     {
         char b[200];
         std::snprintf(b, sizeof b, "%d,%c,%c,%.0f,%.0f,%.0f,%.0f,%.0f,%.0f,", e.seq, e.k, e.st, e.x, e.y, e.z, e.vx, e.vy, e.vz);
-        return std::string(b) + (path_ok(e.path) ? e.path : std::string());
+        std::string s = std::string(b) + (path_ok(e.path) ? e.path : std::string());
+        if (e.st != 'f' && e.age >= 0)
+        {
+            std::snprintf(b, sizeof b, ",%.1f", e.age > 99 ? 99.0 : e.age);
+            s += b;
+        }
+        return s;
     }
 
     inline std::string tag_str(const std::vector<Ent>& v)
@@ -84,7 +91,7 @@ namespace s2m_throw::lg
         for (const std::string& part : cut(s, ';'))
         {
             auto f = cut(part, ',');
-            if (f.size() != 10 || f[1].size() != 1 || f[2].size() != 1) continue;
+            if ((f.size() != 10 && f.size() != 11) || f[1].size() != 1 || f[2].size() != 1) continue;
             Ent e;
             double sq = 0;
             if (!num_ok(f[0], sq) || sq < 1 || sq > 9999) continue;
@@ -97,6 +104,7 @@ namespace s2m_throw::lg
             bool ok = true;
             for (int i = 0; i < 6 && ok; ++i) ok = num_ok(f[3 + i], *d[i]);
             if (!ok || !path_ok(f[9])) continue;
+            if (f.size() == 11 && (!num_ok(f[10], e.age) || e.age < 0 || e.st == 'f')) continue;
             e.path = f[9];
             out.push_back(e);
             if (out.size() >= 8) break;
@@ -108,7 +116,8 @@ namespace s2m_throw::lg
     {
         if (dt < 0) dt = 0;
         if (dt > maxDt) dt = maxDt;
-        if (e.st != 'f') dt = 0;
+        double speed = std::fabs(e.vx) + std::fabs(e.vy) + std::fabs(e.vz);
+        if (e.st != 'f' || speed < 1) dt = 0;
         x = e.x + e.vx * dt;
         y = e.y + e.vy * dt;
         z = e.z + e.vz * dt - 0.5 * 980.0 * dt * dt;
@@ -150,7 +159,9 @@ namespace s2m_throw::lg
         std::vector<int> spawn, boom, land, despawn;
     };
 
-    inline RxOut rx_step(RxView& V, const std::vector<Ent>& in, double now, double keep, double resetEmpty)
+    // fresh: an object first seen already exploded plays its explosion only when the sender saw it explode at most this many
+    // seconds ago; an older one (joiner, reconnect, done reset) is only marked done
+    inline RxOut rx_step(RxView& V, const std::vector<Ent>& in, double now, double keep, double resetEmpty, double fresh = 1)
     {
         RxOut o;
         if (in.empty())
@@ -176,9 +187,21 @@ namespace s2m_throw::lg
                     V.maxSeq = 0;
                 }
                 if (e.seq > V.maxSeq) V.maxSeq = e.seq;
-                if (e.st != 'f')
+                if (e.st == 'x' && !(e.age >= 0 && e.age <= fresh))
                 {
                     V.done.insert(e.seq);
+                    continue;
+                }
+                if (e.st != 'f')
+                {
+                    RxCopy c;
+                    c.e = e;
+                    c.rxAt = now;
+                    c.endAt = now;
+                    c.fx = e.st == 'x';
+                    V.cm.emplace(e.seq, c);
+                    if (e.st == 'x') o.boom.push_back(e.seq);
+                    else o.land.push_back(e.seq);
                     continue;
                 }
                 RxCopy c;

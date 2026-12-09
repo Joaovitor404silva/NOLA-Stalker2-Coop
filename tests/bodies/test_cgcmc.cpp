@@ -83,6 +83,10 @@ int main()
     check(cgcmc::keeper(u, hc, cgcmc::radius(9500, 1.06f), [](const P&) { return true; }) == 1, "alifemc: a live NPC 50 m from a client and 150 m from the host is kept (B7)");
     P cl[2] = {{20000, 0, 0}, {-30000, 0, 0}};
     check(!cgcmc::far_all(true, u, cl, 2, rad) && cgcmc::far_all(true, u, cl, 0, rad) && !cgcmc::far_all(false, u, cl, 0, rad), "alifemc: far only when far from the host and from every client");
+    check(cgcmc::client_hold(true, false, true) && !cgcmc::client_hold(true, true, true) && !cgcmc::client_hold(false, false, true) && !cgcmc::client_hold(true, false, false), "alifemc client: on, client, local position known");
+    P camp{404150, 551701, 590};
+    P me[1] = {{407236, 549846, 533}};
+    check(!cgcmc::far_all(true, camp, me, 1, cgcmc::radius(9500, 1.06f)), "alifemc client: a camp unit 36 m from the client (unit radius 20 m) is held online by the 95 m rule");
     P cf[1] = {{15000, 0, 20000}};
     check(cgcmc::far_all(true, u, cf, 1, rad), "alifemc: a client 200 m above does not keep it");
     int dd[] = {1, 2, 3, 2, 4, 1, 4, 5};
@@ -91,6 +95,12 @@ int main()
     int e[] = {7, 8};
     check(cgcmc::dedup_tail(e, 2, 2) == 2, "alifemc: no client pass, nothing dropped");
     check(cgcmc::cap_hit(53, 52) && !cgcmc::cap_hit(52, 52) && !cgcmc::cap_hit(60, 0), "alifemc: the agent cap acts only above the live cap");
+
+    check(cgcmc::far_target(true, true, true, true), "tgtfar: host, partner beyond pupfar, its area kept online: the hidden target follows the partner");
+    check(!cgcmc::far_target(false, true, true, true), "tgtfar=0: old rule, the target is parked while the partner is far");
+    check(!cgcmc::far_target(true, false, true, true), "tgtfar: a client never moves its target of the host out of its own online area");
+    check(!cgcmc::far_target(true, true, false, true), "tgtfar: partner near, nothing changes");
+    check(!cgcmc::far_target(true, true, true, false), "tgtfar: the host does not keep the partner's area online (alifemc off or hook missing): parked as before");
 
     std::printf(fails ? "cgcmc: %d FAIL\n" : "cgcmc: all ok\n", fails);
     return fails ? 1 : 0;

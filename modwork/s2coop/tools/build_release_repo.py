@@ -4,12 +4,12 @@ Copies: mod scripts, paks by role (as installed in the host and client ~mods, ex
 default flags, the relay. Writes MANIFEST.md (md5 of every file). Never touches git, never uploads."""
 import hashlib, os, shutil, subprocess, sys, tempfile
 
-GAME = "C:/Program Files (x86)/Steam/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl"
+GAME = "D:/SteamLibrary/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl"
 MW = GAME + "/ModWork"
 S2 = MW + "/s2coop"
 OUT = sys.argv[1] if len(sys.argv) > 1 else MW + "/release/S2Coop"
 HOST_MODS = GAME + "/Stalker2/Content/Paks/~mods"
-CLIENT_MODS = "C:/S2DevRoot/Stalker2/Content/Paks/~mods"      # b178rel: the client runs from the dev root now (C:/S2CoopClientRoot is stale)
+CLIENT_MODS = "D:/S2DevRoot/Stalker2/Content/Paks/~mods"      # b178rel: the client runs from the dev root now (C:/S2CoopClientRoot is stale)
 HOST_NATIVE = S2 + "/Mods/S2CoopNative/dlls/main.dll"          # b178rel: C++ mod, host copy
 CLIENT_NATIVE = S2 + "/ModsClient/S2CoopNative/dlls/main.dll"  # client copy (must be byte-identical)
 UE4SS_DLL = GAME + "/Stalker2/Binaries/Win64/ue4ss/UE4SS.dll"  # the patched UE4SS 5e627997 the DLL is built against (stock v3.0.1 does not match)

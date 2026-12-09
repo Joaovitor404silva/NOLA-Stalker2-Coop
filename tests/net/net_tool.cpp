@@ -114,6 +114,7 @@ static int mode_zd(const char* in, const char* out)
 static int mode_script(const char* in, const char* out)
 {
     proto::Sender snd;
+    snd.frag = false;  // parity with relay_v2.py: the legacy header, without the "fr" capability field
     proto::Assembler asmb;
     std::ifstream f(in, std::ios::binary);
     std::string o, line;

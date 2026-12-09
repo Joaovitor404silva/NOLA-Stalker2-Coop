@@ -1,0 +1,22 @@
+role client
+flag lead 1
+flag ldhold 10
+flag ldown 1
+pawn 1000 406900 548600 544
+peer h,20,1700000002,dlg,406996,548641,544
+view on
+interact none
+dlg_end_stuck on
+dlgnpc 632
+dlg E02_A1 E02_BACK
+dspeer 0,1700000000,1,632
+run 2800
+state
+dspeer 0,1700000000,0,-1
+peer -
+run 3400
+state
+run 3400
+state
+run 1000
+state

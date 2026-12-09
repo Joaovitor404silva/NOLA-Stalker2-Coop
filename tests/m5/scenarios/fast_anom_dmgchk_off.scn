@@ -1,0 +1,19 @@
+role client
+flag anomsync 1
+flag anomr 6000
+flag anomcd 3
+flag anomdmgchk 0
+pawn 2000 2000 0
+obj AN1 BP_CarouselAnomaly_C Anomaly anom 0 0 0
+hits 31 0 0
+pgate 2 0
+time 1
+tick
+pawn 100 0 0
+time 2
+tick
+expect_new NOLA ANOM: entrei em 1;BP_CarouselAnomaly_C;0,0,0
+time 10.6
+tick
+expect_none NOLA ANOM NO DAMAGE
+expect_none NOLA ANOM dmg

@@ -163,6 +163,33 @@ static void t_cap()
     check(f.creates == 1, "cap: still one widget");
 }
 
+// where(): the team-mark icon goes next to the message window only while that window shows its own message (PR 113 review)
+static void t_where()
+{
+    Fake f;
+    Board b(f.be());
+    for (int i = 0; i < 6; ++i) b.show("m" + std::to_string(i), "L" + std::to_string(i), 0, i * 0.1, true, 4);
+    check(b.where("m0", 1.0) == 2 && b.where("m3", 1.0) == 2, "where: a shown line is in the window");
+    check(b.where("m4", 1.0) == 1 && b.where("m5", 1.0) == 1, "where: a line past the cap waits");
+    check(b.where("nope", 1.0) == 0, "where: an unknown line is gone");
+    b.clear("m1", 1.0, true, 4);
+    check(b.where("m1", 1.0) == 0 && b.where("m4", 1.0) == 2 && b.where("m5", 1.0) == 1, "where: clearing a line moves the next one into the window");
+    Fake g;
+    Board c(g.be());
+    c.show("long", "L10", 0, 0.0, true, 1);
+    c.show("short", "L1", 0, 0.1, true, 1);
+    check(c.where("long", 1.0) == 2 && c.where("short", 1.0) == 1, "where: a line that is only a prefix of the shown text still waits");
+    c.show("t", "two\nlines", 2, 0.2, true, 1);
+    c.clear("long", 0.3, true, 1);
+    c.clear("short", 0.3, true, 1);
+    check(c.where("t", 1.0) == 2, "where: a multi-line message in the window");
+    check(c.where("t", 2.5) == 0, "where: an expired line is gone even before the next tick");
+    Fake h;
+    Board d(h.be());
+    d.show("w", "per line", 0, 0.0, false, 4);
+    check(d.where("w", 1.0) == 1, "where: per-line widgets are never the window");
+}
+
 static void t_world()
 {
     Fake f;
@@ -259,6 +286,7 @@ int main()
     t_order_stable();
     t_timed();
     t_cap();
+    t_where();
     t_world();
     t_mode_switch();
     t_empty_is_clear();

@@ -1,12 +1,12 @@
 // Post-process the raw dump (addr\b_*.c + .idx, never modified) into the browsable tree + index.tsv, applying the CURRENT names
-// (static_names.tsv, then C:\modding\s2names\names.tsv overriding). Cheap (no Ghidra), re-run whenever names.tsv grows.
+// (static_names.tsv, then D:\modding\s2names\names.tsv overriding). Cheap (no Ghidra), re-run whenever names.tsv grows.
 //   - each function's name = names map, else Ghidra's name; FUN_<va> tokens in every body are replaced by mapped names
 //   - functions whose final name has a namespace (A::B::f) -> ns\A__B.c ; others -> bucket\b_<rva>.c
 //   - index.tsv: rva, name, file, line, size, callers   (+ failures.tsv from *.fail)
 const fs = require('fs'), path = require('path');
-const ROOT = 'C:\\modding\\s2decomp', ADDR = path.join(ROOT, 'addr'), BASE = 0x140000000;
+const ROOT = 'D:\\modding\\s2decomp', ADDR = path.join(ROOT, 'addr'), BASE = 0x140000000;
 const names = new Map();
-for (const f of [path.join(ROOT, 'static_names.tsv'), 'C:\\modding\\s2names\\names.tsv']) {
+for (const f of [path.join(ROOT, 'static_names.tsv'), 'D:\\modding\\s2names\\names.tsv']) {
   if (!fs.existsSync(f)) continue;
   for (const l of fs.readFileSync(f, 'utf8').split(/\r?\n/)) {
     const p = l.split('\t'); if (p.length < 3 || p[0] === 'rva' || !p[2].trim()) continue;

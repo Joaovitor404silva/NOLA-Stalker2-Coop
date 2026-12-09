@@ -7,6 +7,8 @@
 #include <vector>
 #include "s2x.h"
 
+namespace s2m_pop { struct VendHit; }
+
 namespace s2m_lock
 {
     struct MqEpisode
@@ -18,6 +20,7 @@ namespace s2m_lock
     bool lead_mine();
     bool lead_dlg();
     bool host_dlg_open();
+    bool host_copy();
     x0::Ref dialog_on_screen(double ttl_s = -1);
     bool peer_leads();
     int lead_owner_pid();
@@ -31,6 +34,7 @@ namespace s2m_lock
     bool mq_ok(bool main_episode);
     bool mq_sid(std::string_view sid);
     std::string story_guid(const x0::Ref& npc);
+    void dlg_answer(const std::string& phrase);
     void set_beds_blocked_probe(std::function<bool()> fn);
 
     namespace detail
@@ -45,6 +49,7 @@ namespace s2m_lock
             bool own = false;
             bool comp_ok = false;
             bool active = false;
+            bool vendor = false;
             x0::Vec3 pos;
         };
 
@@ -76,6 +81,7 @@ namespace s2m_lock
             virtual x0::Ref dialog_view() = 0;
             virtual x0::Ref vend_view() = 0;
             virtual bool interacted_actor(x0::Vec3* pos) = 0;
+            virtual bool interacted_vendor(s2m_pop::VendHit& out) = 0;
             virtual int answers_vis(const x0::Ref& view) = 0;
             virtual bool set_answers_vis(const x0::Ref& view, int vis) = 0;
             virtual bool close_dialog(const x0::Ref& view) = 0;
@@ -92,6 +98,13 @@ namespace s2m_lock
             virtual std::vector<UseComp> inactive_use_comps() = 0;
             virtual bool beds(int& total, int& off) = 0;
             virtual bool scene_take() { return false; }
+            // A host scene this client followed is live or ended less than sec ago.
+            virtual bool scene_recent(double) { return false; }
+            // dsync: the answer with this SID is on screen / was picked here lately; pick it by SID; the open dialog's NPC uid; end the dialog.
+            virtual bool dlg_has(const std::string&) { return false; }
+            virtual bool dlg_pick(const std::string&) { return false; }
+            virtual int dlg_npc(const x0::Ref&) { return -1; }
+            virtual bool dlg_end() { return false; }
         };
 
         class Engine
@@ -108,10 +121,13 @@ namespace s2m_lock
             void lg_tick();
             std::string ld_out();
             std::string lo_out();
+            void ds_pick(const std::string& phrase);
+            std::string ds_out();
             int owner_pid();
             bool mine();
             bool mine_dlg();
             bool dlg_open();
+            bool copy_ctx();
             bool peer();
             std::string owner();
             bool shot_deny(const x0::Ref& npc);

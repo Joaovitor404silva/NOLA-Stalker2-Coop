@@ -1,0 +1,34 @@
+CMD role host
+CMD pawn 1
+CMD peer up 1
+CMD t 5
+CMD part QN c,1,Rostok_L_OnPlayerGetItemEvent_PsyEmitter|c,2,Skadovsk_Hub_OnPlayerGetItemEvent_Sultansk_Hub_PDADeadBody|c,3,E01_MQ01_OnPlayerGetItemEvent_EchoE01
+CMD run 1
+LOG NOLA qev: tabela carregada (1612 nos de evento)
+OUT #QD:h,-,0,-,0;
+CMD part QN -
+CMD t 6
+CMD inv E07_PsyEmitter 1
+CMD s2q E Rostok_L_OnPlayerGetItemEvent_PsyEmitter
+LOG NOLA qev: o grafo do host disparou Rostok_L_OnPlayerGetItemEvent_PsyEmitter (OnPlayerGetItem, missao Rostok_L)
+CMD run 1
+LOG NOLA qev: origem c Rostok_L_OnPlayerGetItemEvent_PsyEmitter seq=1 NAO disparado: o grafo do host ja disparou esse evento ha 0.0 s
+OUT #QD:h,-,0,-,0;
+CMD t 10
+CMD run 1
+OUT #QD:h,-,0,-,0;
+CMD inv Sultansk_Hub_PDADeadBody 1
+CMD run 1
+OUT #QD:h,-,0,-,0;
+CMD t 13
+CMD aafail 1
+CMD run 1
+LOG NOLA trig: 4002 gatilhos de missao em s2u_triggers.tsv
+STUB aa XEndQuestNodeBySID Skadovsk_Hub_OnPlayerGetItemEvent_Sultansk_Hub_PDADeadBody
+LOG NOLA qn: origem c Skadovsk_Hub_OnPlayerGetItemEvent_Sultansk_Hub_PDADeadBody seq=2 -> XEndQuestNodeBySID ok=false falhou
+OUT #QD:h,-,0,-,0;
+CMD t 36
+CMD run 1
+LOG NOLA qn: pickup ignored after waiting for host inventory: E01_MQ01_OnPlayerGetItemEvent_EchoE01
+LOG NOLA qdiv 30s: in-sync (host repetiu 0, cliente voltou 0 no total); sem digest do outro lado
+OUT #QD:h,-,0,-,0;

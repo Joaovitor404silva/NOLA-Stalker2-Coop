@@ -22,7 +22,7 @@ struct VEnt { size_t row; double d; };
 struct Cfg {
     double alifeoff, aimask, alifekeephubs, alifekeepquest, alifetrader, alifekeepnat;
     double vendmir, vendr, vendone;
-    double hidnpc, hidnpcd, hidnpcvia, hidnpchp, clinert, npcvis;
+    double alifedeadtwin, alifedeadown, alifedeadr, hidnpc, hidnpcd, hidnpcvia, hidnpchp, clinert, npcvis;
     double orphsweep, orphrm, orphsec, orphsave, orphmax, orphvia, bodysafe;
     double qfall, qfallr, qfallwin, qfalldz, qfallup, qdead, qmset;
 };
@@ -47,12 +47,15 @@ struct Alife {
     bool hasPawn = false;
     Id pawn = 0;
     int fails = 0;
+    bool dirty = false; // last AI/A-Life call pair failed: re-apply even if want returns to A.off
     int dh = 0;
     long long hidden = 0;
     long long total = 0;
     long long kept = 0;
     struct HidRec { long long uid = 0; bool pool = false; };
     std::unordered_set<Id> hid;
+    std::unordered_map<Id, double> dnSeen;  // alifedeadown: unclaimed local corpse -> first time seen near the player
+    std::unordered_set<Id> dnHid;            // corpses hidden by alifedeadown (shown again if a host row claims them)
     std::unordered_map<Id, HidRec> hm;
     std::unordered_map<Id, int> inr;
     int vn = 0;
@@ -132,6 +135,9 @@ void loadCfg()
     c.vendr = fl("vendr", 4000);
     c.vendone = fl("vendone", 1);
     c.hidnpc = fl("hidnpc", 1);
+    c.alifedeadtwin = fl("alifedeadtwin", 150);
+    c.alifedeadown = fl("alifedeadown", 15);
+    c.alifedeadr = fl("alifedeadr", 5000);
     c.hidnpcd = fl("hidnpcd", 0);
     c.hidnpcvia = fl("hidnpcvia", 1);
     c.hidnpchp = fl("hidnpchp", 4999);
@@ -255,9 +261,12 @@ const std::unordered_map<Id, VEnt>& vendSet()
     }
     std::unordered_map<size_t, std::pair<Id, double>> best;
     std::vector<Id> ps;
-    g_env->pawns(PawnClass::All, ps);
+    // Vendors are humans of this world. A guest also has the host's NPC copies (and player bodies) here: one of them
+    // standing nearer a vendor spot than the real vendor would take the spot, and the guest would then hide and
+    // freeze its own vendor while the host leaves that vendor unmirrored (no dialogue, no trade for the guest).
+    g_env->pawns(PawnClass::Humans, ps);
     for (Id p : ps) {
-        if (!g_env->valid(p) || skip.count(p) || !g_env->alive(p)) continue;
+        if (!g_env->valid(p) || skip.count(p) || !g_env->alive(p) || g_env->natOwn(p) || g_env->ownBodyBase(p)) continue;
         V3 q;
         if (!g_env->loc(p, q)) continue;
         scanRows(q, r, [&](size_t i) {
@@ -482,6 +491,8 @@ void alifeTick()
         if (A.hasPawn && lp != A.pawn && A.off) {
             A.off = false;
             A.hid.clear();
+            A.dnHid.clear();
+            A.dnSeen.clear();
             A.hm.clear();
             inertClear();
             g_env->log("NOLA alife: pawn local novo; reaplicando");
@@ -489,16 +500,17 @@ void alifeTick()
         A.pawn = lp;
         A.hasPawn = true;
     }
-    if (want != A.off && (lpOk || !want)) {
+    if ((want != A.off || A.dirty) && (lpOk || !want)) {
         bool ok1 = g_env->aiFeatures(want, want ? (long long)g_cfg.aimask : AI_ALL);
         bool ok2 = g_env->aLife(want);
         bool retry = false;
-        if (ok1 && ok2) { A.off = want; A.fails = 0; }
+        if (ok1 && ok2) { A.off = want; A.fails = 0; A.dirty = false; }
         else {
+            A.dirty = true;
             A.fails++;
             if (A.fails <= 3 || A.fails % 30 == 0)
                 g_env->log(std::string("NOLA alife: chamadas falharam (ok=") + tf(ok1) + "," + tf(ok2) + ") tentativa " + std::to_string(A.fails) + "; tento de novo");
-            if (want) retry = true; else A.off = want;
+            retry = true;
         }
         int back = 0;
         if (!want) {
@@ -511,6 +523,8 @@ void alifeTick()
                 back++;
             }
             A.hid.clear();
+            A.dnHid.clear();
+            A.dnSeen.clear();
             A.hm.clear();
             inertClear();
         }
@@ -529,12 +543,66 @@ void alifeTick()
     std::vector<Id> hv;
     g_env->pawns(PawnClass::Humans, hv);
     std::unordered_set<Id> humans(hv.begin(), hv.end());
+    // alifedeadtwin: corpses of host copies; a local corpse no host row claims lying on one of them is the
+    // joiner's own A-Life/quest corpse doubling the host's, so it is hidden (the host owns A-Life)
+    std::vector<V3> ownDead;
+    if (g_cfg.alifedeadtwin > 0)
+        for (Id o : ps) {
+            V3 q;
+            if (o != lp && g_env->valid(o) && g_env->natOwn(o) && !g_env->alive(o) && g_env->loc(o, q)) ownDead.push_back(q);
+        }
     for (Id o : ps) {
         if (!g_env->valid(o)) continue;
         seen.insert(o);
         if (o == lp) continue;
         bool alive = g_env->alive(o);
         if (A.hid.count(o) && (ownBody(o) || g_env->natOwn(o))) { hidDrop(o); inertSet(o, false); }
+        // alifedeadown: the host lists every corpse in its radius (natdeadall + natfar + natfdq), so a local corpse
+        // near the player that no host row claims for alifedeadown s exists only in the joiner's world: hidden.
+        // A corpse it hid that a host row claims later is the joiner's twin of the host corpse: shown again.
+        if (!alive && g_cfg.alifedeadown > 0 && !ownBody(o) && !g_env->natOwn(o)) {
+            bool claimed = g_env->natListed(o);
+            if (claimed) {
+                A.dnSeen.erase(o);
+                if (A.dnHid.erase(o)) {
+                    hidDrop(o);
+                    g_env->setHidden(o, false);
+                    g_env->setCollision(o, true);
+                    g_env->log("NOLA alife: corpo local " + g_env->shortName(o) + " agora na lista do host: mostrado de novo (alifedeadown)");
+                }
+            } else if (!A.hid.count(o)) {
+                V3 q;
+                if (g_env->loc(o, q) && (q.x - lpAt.x) * (q.x - lpAt.x) + (q.y - lpAt.y) * (q.y - lpAt.y) <= g_cfg.alifedeadr * g_cfg.alifedeadr) {
+                    double nowT = g_env->now();
+                    auto [it, fresh] = A.dnSeen.emplace(o, nowT);
+                    if (!fresh && nowT - it->second >= g_cfg.alifedeadown) {
+                        A.dnSeen.erase(it);
+                        A.hid.insert(o);
+                        A.dnHid.insert(o);
+                        g_env->setHidden(o, true);
+                        g_env->setCollision(o, false);
+                        hidMark(o);
+                        static int nDn = 0;
+                        if (++nDn <= 20) g_env->log("NOLA alife: corpo local " + g_env->shortName(o) + " sem linha do host por " + num(g_cfg.alifedeadown) + " s: so existe neste mundo, escondido (alifedeadown) #" + std::to_string(nDn));
+                    }
+                } else A.dnSeen.erase(o);
+            }
+        }
+        if (!alive && !ownDead.empty() && !A.hid.count(o) && !ownBody(o) && !g_env->natOwn(o) && !g_env->natListed(o)) {
+            V3 q;
+            bool twin = false;
+            if (g_env->loc(o, q))
+                for (const V3& d : ownDead)
+                    if ((d.x - q.x) * (d.x - q.x) + (d.y - q.y) * (d.y - q.y) <= g_cfg.alifedeadtwin * g_cfg.alifedeadtwin && std::fabs(d.z - q.z) < 200) { twin = true; break; }
+            if (twin) {
+                A.hid.insert(o);
+                g_env->setHidden(o, true);
+                g_env->setCollision(o, false);
+                hidMark(o);
+                static int nTw = 0;
+                if (++nTw <= 10) g_env->log("NOLA alife: corpo local " + g_env->shortName(o) + " em cima de corpo copia do host e fora da lista: escondido, sem colisao (alifedeadtwin) #" + std::to_string(nTw));
+            }
+        }
         if (A.hid.count(o) && !alive) {
             if (!g_env->hiddenFlag(o)) {
                 g_env->setHidden(o, true);
@@ -575,8 +643,9 @@ void alifeTick()
         if (A.hid.count(o)) hnSafe(o, lpAt);
     }
     for (auto it = A.hid.begin(); it != A.hid.end();) {
-        if (!seen.count(*it)) { inertSet(*it, false); A.hm.erase(*it); it = A.hid.erase(it); } else ++it;
+        if (!seen.count(*it)) { inertSet(*it, false); A.hm.erase(*it); A.dnHid.erase(*it); it = A.hid.erase(it); } else ++it;
     }
+    for (auto it = A.dnSeen.begin(); it != A.dnSeen.end();) it = seen.count(it->first) ? std::next(it) : A.dnSeen.erase(it);
     A.total = total;
     if (nw > 0) {
         A.hidden += nw;
@@ -909,8 +978,20 @@ bool nearTrade(double x, double y)
 
 bool isHiddenLocal(Id p) { return A.hid.count(p) != 0; }
 
+bool vendorInfo(Id p, VendHit& out)
+{
+    if (!g_env || !g_env->valid(p)) return false;
+    V3 q;
+    if (!g_env->loc(p, q)) return false;
+    size_t row; double d;
+    if (!vendOf(p, q, row, d)) return false;
+    out = {g_rows[row].kind, g_rows[row].obj, d};
+    return true;
+}
+
 bool isVendor(Id p, double* distCm)
 {
+    if (!g_env || !g_env->valid(p)) return false;
     V3 q;
     if (!g_env->loc(p, q)) return false;
     size_t row; double d;
@@ -955,11 +1036,20 @@ QRes qgDead(QGuard& G, const QSense& s, bool rebase)
     QRes r;
     if (g_cfg.qdead != 1) { G = QGuard(); return r; }
     double now = g_env->now();
-    bool dead = !s.alive || (s.hasHp && s.hp <= 0) || s.ndDead;
+    bool raw = !s.alive || (s.hasHp && s.hp <= 0);
+    if (!raw || !s.godHeld) G.godN = 0;
+    else if (G.godN++ == 0) G.godAt = now;
+    bool held = raw && s.godHeld && (G.godN < 2 || now - G.godAt <= 0.2);
+    bool dead = (raw && !held) || s.ndDead;
     bool down = s.lifeDown;
+    if (held && !dead && !down) { r.skip = true; return r; }
     if (dead || down) {
         if (!G.active || G.pawn != s.pawn) {
+            int godN = G.godN;
+            double godAt = G.godAt;
             G = QGuard();
+            G.godN = godN;
+            G.godAt = godAt;
             G.active = true;
             G.pawn = s.pawn;
             G.at = now;

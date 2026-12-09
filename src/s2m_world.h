@@ -79,11 +79,15 @@ class Env
     virtual bool set_anim_door_state(Ref actor, const char* comp_prop, int value) = 0;
     virtual void flush_out() {}
     virtual void note_anom_quiet(double, double, double, double) {}
+    virtual bool anom_hits(const std::vector<int>&, long long&, double&) { return false; }
+    virtual bool player_gate(unsigned&, unsigned&) { return false; }
     virtual int views() { return 1; }
     virtual bool remote_view(const char* tag, std::string& out, int view) { return view == 0 && remote(tag, out); }
     virtual int view_sessions(int view) { return view == 0 ? peer_sessions() : 0; }
     virtual bool view_loopback(int view) { return view == 0 && peer_loopback(); }
+    virtual int view_pid(int view) { return view + 1; }
     virtual bool quest_obj(Ref) { return false; }
+    virtual bool set_location(Ref, const Vec3&) { return false; }
 };
 
 struct ViewMerge
@@ -126,11 +130,27 @@ struct AnomalyRow
     std::string n;
 };
 
+struct AnomMoveRow
+{
+    std::string cls;
+    double x = 0, y = 0, z = 0, r = 0;
+    bool ok = false;
+};
+
+struct AnomDmgRow
+{
+    int dmg = 0;
+    std::vector<int> srcs;
+    double win = 1;
+    double speed = 0;
+};
+
 struct Tables
 {
     std::unordered_map<std::string, DestructRow> destruct;
     std::unordered_map<std::string, ActionRow> actions;
     std::unordered_map<std::string, AnomalyRow> anomaly;
+    std::unordered_map<std::string, AnomDmgRow> anomdmg;
     std::unordered_map<std::string, std::string> lockbrk;
     bool have_destruct = false;
     bool have_actions = false;
@@ -141,7 +161,9 @@ struct Tables
 bool load_destruct(Env& env, std::unordered_map<std::string, DestructRow>& out);
 bool load_actions(Env& env, std::unordered_map<std::string, ActionRow>& out);
 bool load_anomaly(Env& env, std::unordered_map<std::string, AnomalyRow>& out);
+bool load_anomdmg(Env& env, std::unordered_map<std::string, AnomDmgRow>& out);
 bool load_lockbrk(Env& env, std::unordered_map<std::string, std::string>& out);
+bool load_anommove(Env& env, std::vector<AnomMoveRow>& out);
 bool load_tables(Env& env, Tables& t);
 std::string dump_tables(const Tables& t);
 
@@ -155,15 +177,22 @@ class World
     void frame();
     void tick100();
     void door_tick();
+    void amove_fast();
+    void door_leaf(const Ref& o, const std::string& k, double now);
     void dobj_tick();
     void ien_tick();
     void anom_tick();
+    void amove_tick();
+    void amove_frame();
     std::string out_o();
     std::string out_z();
     std::string out_p();
     std::string out_qo();
     std::string out_an();
+    std::string out_an_v(int view);
+    std::string out_am();
     bool anom_quiet(double x, double y);
+    void note_proj(int id, double speed, double x0, double y0, double z0, double x1, double y1, double z1);
     void set_use_deny(UseDeny f) { use_deny_ = std::move(f); }
     std::string status();
     const Tables& tables() const { return tab_; }
@@ -189,6 +218,7 @@ class World
         std::map<std::string, DoorPend> lpend;
         std::map<std::string, double> lans;
         double list_at = 0;
+        std::vector<std::pair<Ref, std::string>> near;  // doorfast: the doors the last full scan found in range
         std::optional<int> sess;
         std::optional<std::string> nl;
         std::optional<int64_t> pw;
@@ -254,8 +284,17 @@ class World
     };
 
     struct AnomEnt { std::string key; std::string cls; double x = 0, y = 0, z = 0, r = 0, h = 0, cd = 0; };
-    struct AnomOut { std::string e; double until = 0; };
+    struct AnomOut { std::string e; double until = 0; int from = -1; };
     struct AnomQuiet { double until = 0, x = 0, y = 0, r = 0; };
+    struct AnomWatch
+    {
+        std::string cls, key;
+        double at = 0, until = 0, in_s = 0, last = 0, fao = -1, s0 = 0, vmax = 0;
+        Vec3 lp;
+        long long n0 = 0;
+        unsigned f260 = 0, f13c = 0;
+        bool gate = false;
+    };
     struct Anom
     {
         int seq = 0;
@@ -265,7 +304,31 @@ class World
         double list_at = 0;
         std::unordered_map<std::string, bool> inside;
         std::unordered_map<std::string, double> sent;
+        std::unordered_map<std::string, double> tsent;
+        std::unordered_map<std::string, double> proj;
+        std::vector<AnomOut> relay;
         AnomQuiet quiet;
+        std::vector<AnomWatch> watch;
+        std::unordered_map<std::string, double> fao;
+    };
+
+    struct AmHost { Ref ref; int id = 0; int box = -1; Vec3 p; bool has = false; };
+    struct AmPair { Ref ref; Ref nav; int box = -1; Vec3 from, to, at; double t0 = 0, seen = 0; };
+    struct Amove
+    {
+        std::vector<AnomMoveRow> box;
+        bool box_tried = false;
+        std::vector<AmHost> list;
+        std::map<std::pair<int32_t, int32_t>, int> ids;
+        int next_id = 0;
+        double list_at = 0;
+        std::map<int, AmPair> pair;
+        std::unordered_set<std::string> miss;
+        std::unordered_set<std::string> nobox;
+        double st_at = 0;
+        int loaded = 0, unknown = 0, st_sent = 0, st_set = 0, st_rearm = 0, st_new = 0, st_free = 0, st_miss = 0;
+        double st_err = 0;
+        std::string lastRem;  // anomfast: the AM text last applied on the client
     };
 
     std::string key_of(const Vec3& q) const;
@@ -311,7 +374,18 @@ class World
     bool rem_merge(const char* tag, std::string& out, ViewMerge& vm, bool door);
     bool rem_union(const char* tag, std::string& out);
     int sessions_all();
-    void anom_recv(const std::string& rem, const std::string& pre, double now);
+    bool anom_ready();
+    void anom_prune(double now);
+    void anom_refresh(double now, const Vec3& pp);
+    void anom_recv(const std::string& rem, const std::string& pre, double now, int view);
+    void amove_host(double now);
+    void amove_client(double now);
+    void amove_free(AmPair& p, const char* why, int id);
+    void amove_stats(double now);
+    int amove_box(const std::string& cls, const Vec3& q) const;
+    bool amove_boxes();
+    void anom_watch_begin(const AnomEnt& a, double now);
+    void anom_watch_tick(double now, const Vec3& pp);
 
     Env& env_;
     Tables tab_;
@@ -322,8 +396,11 @@ class World
     Dobj dobj_;
     Ien ien_;
     Anom anom_;
+    Amove amove_;
     ViewMerge vm_o_, vm_p_;
     UseDeny use_deny_;
 };
+
+void note_thrown(int id, double speed, double x0, double y0, double z0, double x1, double y1, double z1);
 
 }

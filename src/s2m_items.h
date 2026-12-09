@@ -36,6 +36,7 @@ namespace s2m_items
         virtual ~Env() {}
         virtual double now() = 0;
         virtual bool host() = 0;
+        virtual bool syncActive() = 0;
         virtual double fnum(const char* key, double def) = 0;
         virtual bool fhas(const char* key) = 0;
         virtual std::string fstr(const char* key, const std::string& def) = 0;
@@ -59,6 +60,7 @@ namespace s2m_items
         virtual bool appendText(const std::string& name, const std::string& text) = 0;
         virtual bool writeText(const std::string& name, const std::string& text) = 0;
         virtual bool dataText(const std::string& name, std::string& out) = 0;
+        virtual bool removeText(const std::string&) { return false; }
 
         virtual bool valid(Obj o) = 0;
         virtual Obj pawn() = 0;
@@ -76,6 +78,7 @@ namespace s2m_items
         virtual bool hidden(Obj o, bool& out) = 0;
         virtual bool setHidden(Obj o, bool on) = 0;
         virtual bool setCollision(Obj o, bool on) = 0;
+        virtual int stopPhysics(Obj o) = 0;
         virtual bool setActorTick(Obj o, bool on) = 0;
         virtual Obj interacted(Obj pawnOrPc) = 0;
         virtual bool closeLoot(Obj pawnOrPc) = 0;
@@ -83,6 +86,8 @@ namespace s2m_items
         virtual bool natItems(Obj o, int where, bool all, Counts& out) = 0;
         virtual bool natPut(Obj widget, const std::string& sid, long long d, long long& done) = 0;
         virtual bool natRefresh(Obj widget) = 0;
+        virtual bool natStash(Counts& out) = 0;
+        virtual bool natStashRm(const std::string& sid, long long n, long long& done) = 0;
         virtual bool natInst(Obj o, int where, bool state, std::vector<s2x_is::Inst>& out) = 0;
         virtual bool natPutI(Obj o, int where, const s2x_is::IState& st, long long n, uint32_t& uid) = 0;
         virtual bool natRmI(Obj o, int where, uint32_t uid, long long n, long long& done) = 0;
@@ -117,6 +122,8 @@ namespace s2m_items
         virtual bool bodySpawning() = 0;
         virtual std::string worldKey() = 0;
         virtual bool worldOpen() = 0;
+        // Counts world changes (a load replaces the world). A pawn pointer can come back at the same address after a load.
+        virtual int worldGen() { return 0; }
         virtual bool storyNpc(Obj o) = 0;
         virtual std::optional<long long> npcUid(uint64_t addr, const std::string& name) = 0;
         virtual bool natOn() = 0;
@@ -129,6 +136,7 @@ namespace s2m_items
         virtual bool removeItem(Obj o, const std::string& sid, long long n, long long& removed) = 0;
         virtual uint64_t natBody(const std::string& hid, int& st) = 0;
         virtual void natClOwn(uint64_t a, bool on) = 0;
+        virtual bool lootMark(Obj corpse) = 0;
         virtual void gcFeed(int mode, const std::vector<uint64_t>& keep) = 0;
         virtual void natGcKeep(std::vector<uint64_t>& keep) = 0;
         virtual std::string gcStat() = 0;
@@ -163,6 +171,9 @@ namespace s2m_items
     void onPeer();
     void campaignRotated();
     void roleChanged();
+    void takenSnap(const std::string& guid, double age = 0, const std::vector<std::string>& live = {});
+    void takenOnLoad(const std::string& guid);
+    void takenStale(const std::string& guid);
 
     std::string outK();
     std::string outLoot();
@@ -184,6 +195,7 @@ namespace s2m_items
 
     const std::vector<std::string>& lootSids();
     bool isQuestItem(const std::string& sid);
+    bool hostQuestGround(Obj actor);
     bool qshareOn();
     Counts invSnap(Obj pawn, long long* money = nullptr);
     bool itemRemove(const std::string& kind, const std::string& a, const std::string& b, const std::string& c);
@@ -195,6 +207,7 @@ namespace s2m_items
     bool runBusy();
     std::optional<std::string> lockMine();
     bool stashOpen();
+    std::string stashBook();
     bool lootPending();
     bool isLootBody(Obj o);
     bool lootBodySeen(Obj o);

@@ -1,4 +1,4 @@
-# i16v2 cover r3: look stop slot fix + copies play the host montage rate and next sections (natmsec). Run C:\modding\s2harness\batch2\cov4.js with FACE=300 VIS=1 between the marks.
+# i16v2 cover r3: look stop slot fix + copies play the host montage rate and next sections (natmsec). Run D:\modding\s2harness\batch2\cov4.js with FACE=300 VIS=1 between the marks.
 up -Reuse -Dll D:\modding\cpp\wt\i16v2\cppbuild\OutFast\NolaNative\NolaNative.dll
 assert alive A
 assert alive B

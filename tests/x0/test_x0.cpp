@@ -129,7 +129,7 @@ static void t_flags_poll(const std::wstring& dir)
     check(fi("sxjoin", 0) == 1 && fi("n7", 0) == 1 && fi("csave", 0) == 1 && fi("qsync", 0) == 1 && fi("qrollback", 0) == 1 && fi("n7sv", 0) == 1, "M9 defaults 1");
     check(fi("cpp_net", -1) == 1 && fi("netfiles", -1) == 0, "net defaults");
     check(fi("natnpc", 0) == 1, "dup last wins");
-    check(fi("coopsaves", 0) == 1 && fs("coopsavedir") == "SaveGamesNOLA", "coop saves defaults");
+    check(fi("coopsaves", 0) == 1 && fs("coopsavedir") == "SaveGamesNOLA" && fi("csaveseed", 0) == 1, "coop saves defaults");
     check(flag("zzunknown").k == Val::nil, "key without a default ignored (Lua FL[k] == nil)");
     check(flag("fpscap").k == Val::nil && flag("fpsenemy").k == Val::nil && flag("fpsver").k == Val::nil, "fpscap removed");
     check(fi("clmir", 0) == 1 && fi("dmgin", 0) == 1 && fi("repsync", 0) == 1 && fi("lead", 0) == 1 && fi("playergod", 1) == 0 && fi("luacmd", 1) == 0, "release defaults");
@@ -138,6 +138,7 @@ static void t_flags_poll(const std::wstring& dir)
     check(fd("uimaxlife", 0) == 120.0, "UM2 uimaxlife flag row");
     check(fi("wpkg", 0) == 1 && fi("wpkgwait", 0) == 180, "S1 wpkg flag rows");
     check(fi("wsplice", 0) == 1 && fi("wsplicewait", 0) == 120 && fi("wspos", 0) == 1 && fi("wstrip", 0) == 1, "S1 wsplice flag rows");
+    check(fi("wsneeds", 0) == 1 && fi("lsrad", 0) == 1, "hl-radload wsneeds lsrad flag rows");
     check(fi("uitut", 0) == 1 && fi("uitutwait", 0) == 2, "UM1 uitut flag rows");
     check(fi("pupyawhold", 0) == 1 && flag("pupyawmax").k != Val::nil && flag("pupyawdone").k != Val::nil && flag("pupyawt").k != Val::nil && fi("paidlee", 1) == 0, "AN1 pupyawhold flag rows");
     check(fi("paaimmv", 0) == 1, "AN1 paaimmv flag row");
@@ -159,13 +160,36 @@ static void t_flags_poll(const std::wstring& dir)
     check(fi("downwatch", 0) == 1, "DV2 downwatch flag row");
     check(fi("reviveheal", 0) == 1, "RV1 reviveheal flag row");
     check(fi("idrop", 0) == 1, "DI1 idrop flag row");
+    check(flag("idropart").k != Val::nil && fi("idropart", 0) == 1, "hf-dude idropart flag row, default 1 (live PASS 2026-11-14)");
+    check(flag("idropbf").k != Val::nil && fi("idropbf", 0) == 1 && flag("idropfut").k != Val::nil && fi("idropfut", 0) == 1 && flag("idrophs").k != Val::nil && fi("idrophs", 0) == 1, "hl-dup idropbf, idropfut, idrophs flag rows, default 1 (default-ON rule)");
+    check(flag("qnote").k != Val::nil && fi("qnote", 0) == 1, "hf-dude qnote flag row, default 1 (live PASS 2026-11-14)");
+    check(flag("ldown").k != Val::nil && fi("ldown", 0) == 1, "hf-dude ldown flag row, default 1 (default-ON rule)");
+    check(flag("dsync").k != Val::nil && fi("dsync", 0) == 1, "hf-dude dsync flag row, default 1 (default-ON rule)");
+    check(flag("wvstop").k != Val::nil && fi("wvstop", 0) == 1 && flag("wvown").k != Val::nil && fi("wvown", 0) == 1 && flag("wvownh").k != Val::nil && fd("wvownh", 0) == 0.6,
+          "hl-dlg wvstop/wvown/wvownh flag rows, default 1/1/0.6 (default-ON rule)");
+    check(flag("puplook").k != Val::nil && fi("puplook", 0) == 1, "hl-look puplook flag row, default 1 (default-ON rule)");
+    check(flag("qsceneclose").k != Val::nil && fi("qsceneclose", 0) == 1, "hl-quest qsceneclose flag row, default 1 (default-ON rule)");
     check(fi("meleesync", 0) == 1, "ML1 meleesync flag row");
+    check(flag("anommove").k != Val::nil && fi("anommove", 0) == 1 && fi("anommoven", 0) == 6, "hl-anom anommove flag rows, default 1 (default-ON rule)");
     check(fi("ldstrip", 0) == 1, "PL1 ldstrip flag row");
     check(fi("lockbrk", 0) == 1, "PL1 lockbrk flag row");
     check(fi("npcvis", 0) == 1, "GH1 npcvis flag row");
     check(fi("corpsemc", 0) == 1, "BD1 corpsemc flag row");
     check(fi("natqg", 0) == 1, "ZK1 natqg flag row");
     check(fi("natfd", 0) == 1, "CB2 natfd flag row");
+    check(fi("natclsbind", 0) == 1, "natclsbind flag row default 1");
+    check(fi("thrpolt", 0) == 1, "thrpolt flag row default 1");
+    check(flag("clmark").k != Val::nil && fi("clmark", 0) == 1, "hl-lootx clmark flag row, default 1");
+    check(fi("thrphys", 0) == 1, "thrphys flag row default 1");
+    check(fd("thrfall", 0) == 1500, "thrfall flag row default 1500");
+    check(fi("ssreal", 0) == 1, "HL ssreal flag row default 1");
+    check(fd("thrmove", 0) == 10, "thrmove flag row default 10");
+    check(flag("gndstill").k != Val::nil && fi("gndstill", 0) == 1, "hl-pick gndstill flag row, default 1 (issue #56)");
+    check(flag("pasprintany").k != Val::nil && fi("pasprintany", 0) == 1, "hl-pick pasprintany flag row, default 1 (issue #56)");
+    check(fi("sxpair", 0) == 1, "sxpair flag row default 1");
+    check(fi("n7hsv", 0) == 1, "n7hsv flag row default 1");
+    check(fi("wsprec", 0) == 1, "wsprec flag row default 1");
+    check(fi("anomdmgchk", 0) == 1, "anomdmgchk flag row default 1");
     check(fi("qdmir", 0) == 1 && fi("qdroll1", 0) == 1 && fi("trigjoin", 0) == 1, "QS1 qdmir qdroll1 trigjoin flag rows");
     check(fi("buildchk", 0) == 1, "GP1 buildchk flag row default 1");
     check(fi("contall", 0) == 1, "ST3 contall flag row");
@@ -175,11 +199,32 @@ static void t_flags_poll(const std::wstring& dir)
     check(fi("istate", 0) == 1, "CS2 istate flag row");
     check(fi("pcompass", 0) == 1, "CP1 pcompass flag row");
     check(fi("pcompexpl", 0) == 1, "CP2 pcompexpl flag row");
+    check(fi("wpshare", 0) == 1, "WP wpshare flag row");
     check(fi("maxclients", 0) == 4, "RL1 maxclients default 4 row");
     check(fi("qdrop", 0) == 1, "RL1 qdrop default row");
     {
         auto pl = parse_flags_text("netpeer=10.0.1.20,26.1.2.3,host-b:7799 # c\nnetlisten=7798\n");
         check(pl.size() == 2 && pl[0].v == "10.0.1.20,26.1.2.3,host-b:7799" && pl[1].v == "7798", "MI1 netpeer address list kept whole in flags.txt");
+    }
+    {
+        // 1.4.1 session log: netpeer, coopsavedir and steamtag hold what the player typed (an address, a folder, a name).
+        // Neither the change line nor the duplicate-key line may print their value; the other flags keep theirs.
+        Flags F2;
+        std::vector<std::string> lg;
+        load_default_tables(F2, &lg);
+        lg.clear();
+        F2.apply_text("netpeer=10.0.0.9\nnetpeer=joao-home.duckdns.org,2001:db8::5\nnatnpc=1\nnatnpc=0\n", &lg, true);
+        bool leak = false, dupnum = false, duptext = false, set = false;
+        for (auto& l : lg)
+        {
+            if (l.find("duckdns") != std::string::npos || l.find("10.0.0.9") != std::string::npos || l.find("2001:db8") != std::string::npos) leak = true;
+            if (l.find("duplicate key in flags.txt: natnpc (line 3=1, line 4=0)") != std::string::npos) dupnum = true;
+            if (l.find("duplicate key in flags.txt: netpeer (line 1, line 2)") != std::string::npos) duptext = true;
+            if (l.find("AVATAR flags: netpeer set in flags.txt (value not logged") != std::string::npos) set = true;
+        }
+        check(!leak, "SL1 no flags line prints a netpeer value");
+        check(dupnum && duptext, "SL1 duplicate-key line: netpeer with line numbers only, other flags with values");
+        check(set, "SL1 a changed netpeer is logged without its value");
     }
     check(has_log("NOLA x0 flags: duplicate key in flags.txt: natnpc (line 2=1, line 3=0, line 5=1); the last one wins"), "dup logged with line numbers");
     check(has_log("AVATAR flags: clientalife="), "first load summary line");
@@ -746,6 +791,56 @@ static void t_csave()
     check(same_ci(L"SaveGamesNOLA", L"savegamesnola") && !same_ci(L"a", L"ab"), "csave case compare");
 }
 
+static void t_netring()
+{
+    fset("netring", Val::I(1), "test");
+    Bridge H;
+    std::vector<std::pair<std::string, double>> q[kMaxClients];
+    auto snap = [](double t, double x, const char* mv) {
+        char b[256];
+        std::snprintf(b, sizeof b, "{\"v\":2,\"sid\":\"r\",\"f\":1,\"t\":%.3f,\"x\":%.1f,\"y\":0.0,\"z\":0.0,\"vx\":1.0,\"vy\":0.0,\"yaw\":90.0,\"x1\":\"#MV:%s\"}", t, x, mv);
+        return std::string(b);
+    };
+    int calls = 0;
+    H.mbox.ring = [&](int v, uint64_t& seen, std::vector<std::pair<std::string, double>>& out) {
+        ++calls;
+        if (v < 0 || v >= kMaxClients || seen >= q[v].size()) return false;
+        out.assign(q[v].begin() + (std::ptrdiff_t)seen, q[v].end());
+        seen = q[v].size();
+        return true;
+    };
+    q[1] = {{snap(1.000, 100, "w1"), 10.000}, {snap(1.033, 101, "w1"), 10.020}, {snap(1.066, 102, "r2"), 10.050}};
+    q[3] = {{snap(2.000, 300, "s0"), 10.010}, {snap(2.033, 301, "s0") + '\x1a' + "junk", 10.200}};
+    for (int v = 0; v < 4; ++v) H.ring_pull(v, 10.1);
+    auto& h1 = H.vw[1].hist;
+    auto& h3 = H.vw[3].hist;
+    check(H.vw[0].hist.empty() && H.vw[2].hist.empty() && h1.size() == 3 && h3.size() == 2, "netring: each joiner view keeps only its own samples (3 / 0 / 2)");
+    check(h1.size() == 3 && h1[0].x == 100 && h1[2].x == 102 && h3.size() == 2 && h3[0].x == 300 && h3[1].x == 301, "netring: no samples cross between views");
+    check(h1.size() == 3 && h1[0].recv == 10.000 && h1[1].recv == 10.020 && h1[2].recv == 10.050, "netring: the net thread's arrival time is kept per sample");
+    check(h3.size() == 2 && h3[1].recv == 10.1, "netring: an arrival stamped after this io tick is capped at the tick (0x1A tail cut)");
+    check(h1.size() == 3 && h1[2].mv == "r2" && h1[0].vx == 1.0 && h1[0].yaw == 90.0, "netring: velocity, yaw and #MV kept for the anim at the drawn delay");
+    q[1].push_back({snap(1.050, 999, "w1"), 10.2});
+    q[1].push_back({snap(1.066, 999, "w1"), 10.2});
+    q[1].push_back({snap(1.100, 103, "w1"), 10.21});
+    H.ring_pull(1, 10.3);
+    check(h1.size() == 4 && h1.back().x == 103 && h1.back().n == 4, "netring: an older or repeated sample time is dropped, the next new one is numbered on");
+    for (int i = 0; i < 30; ++i) q[3].push_back({snap(3.0 + i * 0.016, 400 + i, "s0"), 11.0 + i * 0.016});
+    H.ring_pull(3, 12.0);
+    check(h3.size() == 16 && h3.back().x == 429 && h3.front().x == 414, "netring: history capped at 16 newest per view");
+    bool ch = false;
+    H.take_in_view(1, snap(1.100, 103, "w1"), 10.35, ch);
+    check(ch && H.vw[1].snap.recv == 10.21, "netring: the view snapshot takes the ring's arrival time, not the io tick");
+    fset("netring", Val::I(0), "test");
+    int before = calls;
+    q[2] = {{snap(5.0, 500, "w1"), 20.0}};
+    H.ring_pull(2, 20.1);
+    check(calls == before && H.vw[2].hist.empty(), "netring=0: the ring is not read");
+    fset("netring", Val::I(1), "test");
+    H.ring_pull(kMaxClients, 20.1);
+    H.ring_pull(-1, 20.1);
+    check(calls == before, "netring: a view outside 0..kMaxClients-1 is ignored");
+}
+
 int main(int argc, char** argv)
 {
     std::wstring dir = tmpdir();
@@ -767,6 +862,7 @@ int main(int argc, char** argv)
     t_views();
     t_hub_tag();
     t_views_ur();
+    t_netring();
     t_csave();
     tc_tables(check, L"dev");
     remove_file(dir + L"flags.txt");

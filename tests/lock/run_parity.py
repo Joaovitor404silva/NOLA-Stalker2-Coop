@@ -1,4 +1,5 @@
 import difflib
+import glob
 import os
 import re
 import subprocess
@@ -9,7 +10,7 @@ from lupa import LuaRuntime
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.abspath(os.path.join(HERE, "..", "..", "src"))
 DATA = os.path.abspath(os.path.join(HERE, "..", "..", "data"))
-MOD = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork"
+MOD = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork"
 CORE = MOD + r"\s2coop\Mods\S2CoopAlife\Scripts\s2core.lua"
 BRIDGE = MOD + "\\release\\S2Coop\\bridge\\"
 EXE = os.path.join(HERE, "out", "test_lock.exe")
@@ -889,7 +890,10 @@ def run_mc(sel, bless):
     exp = os.path.join(HERE, "mc_expect")
     os.makedirs(exp, exist_ok=True)
     bad = total = 0
-    for name, text in mc_scenarios().items():
+    files = {}
+    for fp in sorted(glob.glob(os.path.join(HERE, "cpp_scn", "*.txt"))):
+        files["cpp_" + os.path.splitext(os.path.basename(fp))[0]] = read(fp)
+    for name, text in list(mc_scenarios().items()) + list(files.items()):
         if sel and name not in sel:
             continue
         total += 1

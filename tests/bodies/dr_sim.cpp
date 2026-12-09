@@ -137,7 +137,7 @@ static int sim(int argc, char** argv, int* oA15, int* oA60, double* oMax)
     g_fl["nsbhold"] = 0.5;
     g_fl["nsbmax"] = 60;
     g_fl["avoffx"] = 0;
-    double jit = 0, spike = 0, stall = 0, lat = 0.03, fps = 60, seed = 1;
+    double jit = 0, spike = 0, stall = 0, lat = 0.03, fps = 60, seed = 1, sendhz = 10, smp = 0, hitch = 0, hitchevery = 5;
     std::string csv;
     for (int i = 1; i < argc; i++)
     {
@@ -151,6 +151,10 @@ static int sim(int argc, char** argv, int* oA15, int* oA60, double* oMax)
         else if (k == "lat") lat = std::atof(v.c_str());
         else if (k == "fps") fps = std::atof(v.c_str());
         else if (k == "seed") seed = std::atof(v.c_str());
+        else if (k == "sendhz") sendhz = std::atof(v.c_str());
+        else if (k == "smp") smp = std::atof(v.c_str());
+        else if (k == "hitch") hitch = std::atof(v.c_str());
+        else if (k == "hitchevery") hitchevery = std::atof(v.c_str());
         else if (k == "csv") csv = v;
         else g_fl[k] = std::atof(v.c_str());
     }
@@ -167,7 +171,8 @@ static int sim(int argc, char** argv, int* oA15, int* oA60, double* oMax)
     bool init = false;
     double now = 0, dt = 1.0 / fps, tickAt = -1;
     std::optional<double> lastRecv;
-    double lastDriveAt = 0;
+    double lastDriveAt = 0, smpAt = -1, dSum = 0;
+    int dN = 0;
     std::vector<std::array<double, 5>> fr;
     int snaps = 0;
     double stallStart = stall > 0 ? 24.0 : 1e9;
@@ -179,8 +184,14 @@ static int sim(int argc, char** argv, int* oA15, int* oA60, double* oMax)
             double d = lat + (jit > 0 ? jit * U(rng) : 0) + (spike > 0 && U(rng) < 0.04 ? spike : 0);
             double arr = nextSend + d;
             if (nextSend >= stallStart && nextSend < stallStart + stall) arr = stallStart + stall + 0.02 + 0.002 * (nextSend - stallStart);
+            if (hitch > 0)
+            {
+                // a game freeze of hitch s every hitchevery s: what was sent in it is taken in only when it ends
+                double ph = std::fmod(nextSend + 1.3, hitchevery);
+                if (ph < hitch) arr = std::max(arr, nextSend - ph + hitch + 0.001);
+            }
             inflight.push_back({arr, nextSend, s.x, s.y, s.vx, s.vy});
-            nextSend += 0.1;
+            nextSend += 1.0 / sendhz;
         }
         std::vector<Pkt> keep;
         for (auto& p : inflight)
@@ -202,13 +213,16 @@ static int sim(int argc, char** argv, int* oA15, int* oA60, double* oMax)
             const Pkt* best = nullptr;
             for (auto& p : arrived)
                 if (!best || p.sent > best->sent) best = &p;
-            if (best && (!lastRecv || *lastRecv != best->arrive))
+            bool smpNow = smp <= 0 || now - smpAt >= smp - 1e-9;
+            if (smpNow) smpAt = now;
+            if (smpNow && best && (!lastRecv || *lastRecv != best->arrive))
             {
                 lastRecv = best->arrive;
                 K.av = FL("simav", 1) == 1;
                 lg::ns_sample(C, K, best->x, best->y, 0, std::nullopt, best->sent, best->arrive, best->vx, best->vy, 0.0, false);
             }
             lg::DriveOut o = lg::ns_drive(C, nb, ns, K, px, py, 0.0, std::nullopt, now);
+            if (K.d > 0) { dSum += K.d; dN++; }
             if (o.ok)
             {
                 if (o.snap)
@@ -290,17 +304,25 @@ static int sim(int argc, char** argv, int* oA15, int* oA60, double* oMax)
             (void)bx; (void)by; (void)inb;
         }
     }
-    double lagSum = 0, lagMax = 0;
-    int ln = 0;
+    double lagSum = 0, lagMax = 0, tlSum = 0;
+    int ln = 0, tn = 0;
     for (auto& r : fr)
     {
         if (r[0] < 2) continue;
+        Truth tv = truth_at(r[0]);
+        double spd = std::hypot(tv.vx, tv.vy);
+        if (spd >= 150 && truth_at(r[0] - 0.6).vx == tv.vx && truth_at(r[0] - 0.6).vy == tv.vy)
+        {
+            tlSum += std::hypot(r[1] - r[3], r[2] - r[4]) / spd;
+            tn++;
+        }
         double e = std::hypot(r[1] - r[3], r[2] - r[4]);
         lagSum += e;
         ln++;
         if (e > lagMax) lagMax = e;
     }
     double mins = T / 60.0;
+    std::printf("buffer=%.0f ms drawn_late=%.0f ms | ", dSum / std::max(1, dN) * 1000, tlSum / std::max(1, tn) * 1000);
     std::printf("dur=%.1fs snaps=%d | 20Hz: a15=%d (%.1f/min) a60=%d (%.1f/min) maxstep=%.1f maxjerk=%.1f | 60Hz: jerk>5=%d jerk>15=%d maxjerk=%.1f maxstep=%.1f | err_avg=%.0f err_max=%.0f cm | reverse frames=%d\n",
                 T, snaps, a15, a15 / mins, a60, a60 / mins, maxstep, maxacc, f5, f15, fmaxacc, fmaxstep, lagSum / std::max(1, ln), lagMax, backs);
     if (oA15) *oA15 = a15;

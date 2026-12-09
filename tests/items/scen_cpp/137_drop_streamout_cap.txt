@@ -1,0 +1,26 @@
+# review: a streamed-out mirror kept for later does not count toward idropmax, so a new drop next to the player is still mirrored
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@c1 flag idropmax 1
+@all nodeapply 1
+@all offline 3000
+@all me 5000 100 0
+@h myinv Medkit 2
+@h vis 1
+run 1
+@h dropitem drop1 Medkit 1 5100 100 0
+run 3.5
+mark mirrored
+@c1 ncont Medkit
+@all me 40000 100 0
+@c1 gone BP_StaticItemContainer_C_s1
+run 5
+@h dropitem drop2 Medkit 1 40100 100 0
+run 5
+mark second
+@c1 dstat
+@c1 ncont Medkit

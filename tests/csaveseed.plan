@@ -1,0 +1,6 @@
+out D:\modding\proofs\20261111_csaveseed
+up -Cold -Dll D:\modding\cpp\wt\npcspawn\cppbuild\Output\NolaNative\Game__Shipping__Win64\NolaNative.dll -Save D:\modding\s2harness\testsave\scanner_20261030_host
+assert alive A
+assert peer
+wait 5
+?shot csaveseed on=A

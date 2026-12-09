@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GD = os.environ.get("S2_ZONEKIT", r"D:\modding\zk_keep") + r"\Stalker2\Content\GameLite\GameData\QuestNodePrototypes"
-PAKSRC = os.environ.get("S2_PAKSRC", r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\paksrc")
+PAKSRC = os.environ.get("S2_PAKSRC", r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\paksrc")
 MUTE = os.path.join(ROOT, "data", "qmute_client.txt")
 QEVENT = os.path.join(ROOT, "data", "s2u_qevent.tsv")
 QITEMS = os.path.join(ROOT, "data", "s2u_qitems.tsv")

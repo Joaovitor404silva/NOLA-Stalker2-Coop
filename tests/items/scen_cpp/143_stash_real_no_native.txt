@@ -1,0 +1,59 @@
+# HL #42: the real box cannot be read (other game build): nothing the book does not know is deleted; only units another player took, by a received take, and that stayed in my box are taken from me when I take them out.
+nodes 2
+@all flag sstash 1
+@all flag ssbox 1
+@all flag ssstrict 1
+@all flag ssreal 1
+@all flag csave 1
+@all flag locks 1
+@all flag itake 1
+@all flag ground 0
+@all look 1
+@all nodeapply 1
+@all natfail 1
+@all me 5000 100 0
+@all cont BP_PlayerStash_C 1 5100 100 0
+@all ainv BP_PlayerStash_C_1 A762SniperS 2
+run 30
+@all book
+@c1 open BP_PlayerStash_C_1
+@c1 vis 1
+run 1
+@c1 take BP_PlayerStash_C_1 A762SniperS 1
+run 0.5
+@c1 vis 0
+@c1 open -
+run 3
+mark joiner-took-unknown
+@c1 mine
+@c1 myinv Medkit 3
+@c1 open BP_PlayerStash_C_1
+@c1 vis 1
+run 1
+@c1 put BP_PlayerStash_C_1 Medkit 3
+run 0.5
+@c1 vis 0
+@c1 open -
+run 3
+@h open BP_PlayerStash_C_1
+@h vis 1
+run 1
+@h take BP_PlayerStash_C_1 Medkit 2
+run 0.5
+@h vis 0
+@h open -
+run 3
+mark host-took-2
+@all book
+@c1 open BP_PlayerStash_C_1
+@c1 vis 1
+run 1
+@c1 take BP_PlayerStash_C_1 Medkit 3
+run 0.5
+@c1 vis 0
+@c1 open -
+run 3
+mark joiner-took-3
+@all book
+@c1 mine
+@all inv BP_PlayerStash_C_1

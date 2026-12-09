@@ -48,6 +48,10 @@ namespace cgcmc
 
     inline bool wants_unit(bool on, bool host, size_t centres) { return on && host && centres > 0; }
 
+    // Client: the camp/lair per-unit online radius (unit+0x1c0, 20-30 m) sends copies near the client offline;
+    // hold every unit inside the global radius of the local player, the same rule the host applies around players.
+    inline bool client_hold(bool on, bool host, bool have_pos) { return on && !host && have_pos; }
+
     constexpr size_t kMaxCentres = 8;
 
     inline std::vector<P> extra_centres(const std::vector<View>& views, double max_age)
@@ -86,4 +90,8 @@ namespace cgcmc
     inline bool live_ok(float r, float k) { return r >= 1000.f && r <= 100000.f && k >= 1.f && k <= 2.f; }
 
     bool online_radius(float& r, float& k);
+
+    bool holds_remote();
+
+    inline bool far_target(bool on, bool host, bool away, bool held) { return on && host && away && held; }
 }

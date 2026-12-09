@@ -34,6 +34,7 @@ c1 INV BP_Box_C_1 A012A*10 Medkit*1
 c1 INV BP_Stalker2Character_C_0
 c1 LOG NOLA LOCK_REL BP_Box_C@520,30,1
 c1 LOG NOLA ptake: recipiente AB12 fechado sem tirar nada
+c1 LOG NOLA lscont: janela de AB12 fechada antes da leitura (abra de novo)
 h LOG NOLA mc bau: BP_Box_C@520,30,1 solto pelo pid 1 (1.0 s)
 c1 LOG NOLA LOCK_REQ BP_Box_C@520,30,1
 c1 LOG NOLA LOCK_GRANT BP_Box_C@520,30,1
@@ -44,4 +45,5 @@ MARK t=c1-second-open
 c1 INV BP_Box_C_1 A012A*10 Medkit*1
 c1 LOG NOLA LOCK_REL BP_Box_C@520,30,1
 c1 LOG NOLA ptake: recipiente AB12 fechado sem tirar nada
+c1 LOG NOLA lscont: janela de AB12 fechada antes da leitura (abra de novo)
 h LOG NOLA mc bau: BP_Box_C@520,30,1 solto pelo pid 1 (1.0 s)

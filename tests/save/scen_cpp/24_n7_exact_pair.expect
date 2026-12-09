@@ -1,0 +1,268 @@
+CMD role client
+CMD flag csave 1
+CMD flag n7 1
+CMD flag n7sv 1
+CMD flag n7eq 0
+CMD flag qsync 1
+CMD flag qrollback 1
+CMD flag joinport 0
+CMD flag kit 0
+CMD flag n7early 1
+CMD flag n7always 1
+CMD flag leashown 1
+CMD flag sxjoin 1
+CMD flag wpkg 0
+CMD t 1
+CMD pawn 1000
+CMD money 500
+CMD inv A012A 30
+CMD inv A545A 2
+CMD peer up 1 1
+CMD file B/client_applied.txt #S2CA 1 c6ad219ea28b4\nW\tc6ad219ea28b4\n3\tJ,q1,n1,go,s1\n
+CMD file saved/STEAM/SaveGames/Data/11111111111111111111111111111111.sav AAAAAAAAAAAAAAAAAAAAAAAA-one
+CMD file saved/STEAM/SaveGames/Data/22222222222222222222222222222222.sav BBBBBBBBBBBBBBBBBBBBBBBB-two
+CMD part B 5,3,c6ad219ea28b4,0,0,3,abc
+CMD part HLD 0,3,none,none
+CMD part HSV 0,none
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA csave: save do cliente carregado; 3 eventos do host ja estao nele (client_applied.txt)
+LOG NOLA n7: host na sessao 1: cargas=0 saves=0 kh=3 geracao=5 pasta_de_saves=propria
+LOG NOLA n7boot: o save carregado do cliente casa com o do host (campanha c6ad219ea28b4, 3 passos, host 3)
+CMD t 3
+CMD part B 5,3,c6ad219ea28b4,0,1,3,abc
+CMD part HSV 1,AAAAAAAA00000000s30h111
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA csave1: host salvou (#1, kh=3, campanha c6ad219ea28b4): o cliente salva agora
+CMD t 22
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+STUB forcedAutoSave
+LOG NOLA csave: XTriggerForcedAutoSave ok=true 
+CMD stamp STEAM=2:2;NULL=-
+CMD file saved/STEAM/SaveGames/Data/11111111111111111111111111111111.sav DDDDDDDDDDDDDDDDDDDDDDDDDDDD-one-shelter
+CMD t 24
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 30
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA csave: jogo do cliente salvo (arquivo de saves mudou); 3 eventos do host registrados como contidos nele
+LOG NOLA csave1: save do cliente = par do save #1 do host (kh=3, campanha c6ad219ea28b4); o cliente tinha 3 passos aplicados
+LOG NOLA n7sv: save do cliente 11111111 guarda 3 passos do host (par #1, 1 guardados) em 0,0,0
+LOG NOLA n7sv: pair #1 is the client's state at host save AAAAAAAA: a host load of that save brings this inventory back
+CMD t 40
+CMD inv A012A 4
+CMD money 120
+CMD part B 5,3,c6ad219ea28b4,0,2,3,abc
+CMD part HSV 2,BBBBBBBB00000000s31h222
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA csave1: host salvou (#2, kh=3, campanha c6ad219ea28b4): o cliente salva agora
+CMD t 51
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+STUB forcedAutoSave
+LOG NOLA csave: XTriggerForcedAutoSave ok=true 
+CMD stamp STEAM=3:3;NULL=-
+CMD file saved/STEAM/SaveGames/Data/22222222222222222222222222222222.sav EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE-two-after-blowout
+CMD t 52
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 58
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA csave: jogo do cliente salvo (arquivo de saves mudou); 3 eventos do host registrados como contidos nele
+LOG NOLA csave1: save do cliente = par do save #2 do host (kh=3, campanha c6ad219ea28b4); o cliente tinha 3 passos aplicados
+LOG NOLA n7sv: save do cliente 22222222 guarda 3 passos do host (par #2, 2 guardados) em 0,0,0
+LOG NOLA n7sv: pair #2 is the client's state at host save BBBBBBBB: a host load of that save brings this inventory back
+CMD t 70
+CMD part HLD 1,3,AAAAAAAA000000000000000000000000,AAAAAAAA00000000s30h111
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: host COMECOU a carregar o save AAAAAAAA (inicio #1, kh=3): o cliente sai do mundo e carrega o save pareado junto (n7always=1); entra quando o mundo do host estiver de pe
+LOG NOLA n7sv: host loads its save AAAAAAAA -> the client's pair made for that save, 11111111 (pair #1, 3 host steps), copied over the newest 22222222 (3 host steps; copy kept in n7sv_backup.sav; 0 pairs of the abandoned branch dropped); XLoadLastSave loads the pair
+STUB loadLastSave
+LOG NOLA n7: host went back to its save AAAAAAAA -> the client loads the pair made for that save and keeps the inventory saved in it (no item restore; now 6 items, money 120); XLoadLastSave ok=true 
+CMD t 73
+CMD pawn 2000
+CMD inv A012A 30
+CMD money 500
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA quest: pawn novo do cliente: contagem de eventos aplicados zerada (mundo voltou ao save base)
+LOG NOLA csave: save do cliente carregado; 3 eventos do host ja estao nele (client_applied.txt)
+STUB qiReset
+CMD rbdone
+CMD t 74
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: pair of the host's loaded save is in: the client has the inventory of that save (32 items, money 500; before the load 6 items, money 120); nothing restored
+CMD t 80
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7boot: o save carregado do cliente casa com o do host (campanha c6ad219ea28b4, 3 passos, host 3)
+CMD t 81
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 90
+CMD part B 5,3,c6ad219ea28b4,1,2,3,abc
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: host finished loading its save AAAAAAAA (#1, kh=3, 20.0 s after it began): the client already loaded the pair made for that save; nothing more to do
+CMD t 91
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 100
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 120
+CMD part HLD 2,3,BBBBBBBB000000000000000000000000,BBBBBBBB00000000s31h222
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: host COMECOU a carregar o save BBBBBBBB (inicio #2, kh=3): o cliente sai do mundo e carrega o save pareado junto (n7always=1); entra quando o mundo do host estiver de pe
+LOG NOLA n7sv: host voltou ao save com 3 passos: o save mais novo do cliente 22222222 (3 passos) ja e o pareado
+STUB loadLastSave
+LOG NOLA n7: host voltou no tempo -> retrato do cliente: 32 itens, dinheiro 500; XLoadLastSave ok=true 
+CMD t 123
+CMD pawn 3000
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA quest: pawn novo do cliente: contagem de eventos aplicados zerada (mundo voltou ao save base)
+LOG NOLA csave: save do cliente carregado; 3 eventos do host ja estao nele (client_applied.txt)
+STUB qiReset
+CMD rbdone
+CMD t 124
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 130
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: restaurando o retrato: +[] -[] dinheiro +0
+CMD t 131
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 134
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: ajuste depois das criacoes: +[] -[]
+CMD t 135
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 138
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: RESTAURADO: +0 -0 itens, dinheiro 500 (retrato 500), 0 tipos diferentes do retrato
+CMD t 140
+CMD part B 5,3,c6ad219ea28b4,2,2,3,abc
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7boot: o save carregado do cliente casa com o do host (campanha c6ad219ea28b4, 3 passos, host 3)
+LOG NOLA n7: host terminou de carregar (#2, kh=3, 20.0 s depois de comecar): e o save que o cliente ja seguiu cedo; nada mais a fazer
+CMD t 141
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 200
+CMD follow
+LOG NOLA n7sv: host voltou ao save com 3 passos: o save mais novo do cliente 22222222 (3 passos) ja e o pareado
+STUB loadLastSave
+LOG NOLA n7: host voltou no tempo -> retrato do cliente: 32 itens, dinheiro 500; XLoadLastSave ok=true 
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 203
+CMD pawn 4000
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA quest: pawn novo do cliente: contagem de eventos aplicados zerada (mundo voltou ao save base)
+LOG NOLA csave: save do cliente carregado; 3 eventos do host ja estao nele (client_applied.txt)
+STUB qiReset
+CMD rbdone
+CMD t 204
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 210
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: restaurando o retrato: +[] -[] dinheiro +0
+CMD t 211
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 214
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: ajuste depois das criacoes: +[] -[]
+CMD t 215
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 218
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: RESTAURADO: +0 -0 itens, dinheiro 500 (retrato 500), 0 tipos diferentes do retrato
+CMD t 300
+CMD part HLD 3,3,AAAAAAAA000000000000000000000000,AAAAAAAA00000000s30h111
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7boot: o save carregado do cliente casa com o do host (campanha c6ad219ea28b4, 3 passos, host 3)
+LOG NOLA n7: host COMECOU a carregar o save AAAAAAAA (inicio #3, kh=3): o cliente sai do mundo e carrega o save pareado junto (n7always=1); entra quando o mundo do host estiver de pe
+LOG NOLA n7sv: host loads its save AAAAAAAA: the client's newest save 22222222 (pair #2, 3 host steps) is the pair made for that save
+STUB loadLastSave
+LOG NOLA n7: host went back to its save AAAAAAAA -> the client loads the pair made for that save and keeps the inventory saved in it (no item restore; now 32 items, money 500); XLoadLastSave ok=true 
+CMD t 301
+CMD part HLD 4,3,CCCCCCCC000000000000000000000000,CCCCCCCC00000000s32h333
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: host comecou a carregar um save (inicio #4) durante um retorno do cliente: o retorno em curso segue o host
+CMD t 303
+CMD pawn 5000
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA quest: pawn novo do cliente: contagem de eventos aplicados zerada (mundo voltou ao save base)
+LOG NOLA csave: save do cliente carregado; 3 eventos do host ja estao nele (client_applied.txt)
+STUB qiReset
+CMD rbdone
+CMD t 304
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: pair of the host's loaded save is in: the client has the inventory of that save (32 items, money 500; before the load 32 items, money 500); nothing restored
+CMD t 310
+CMD part B 5,3,c6ad219ea28b4,3,2,3,abc
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7boot: o save carregado do cliente casa com o do host (campanha c6ad219ea28b4, 3 passos, host 3)
+LOG NOLA n7: host terminou de carregar (#3) com kh=3, mas o cliente seguiu cedo kh=3: o cliente segue de novo o save certo
+LOG NOLA n7sv: host voltou ao save com 3 passos: o save mais novo do cliente 22222222 (3 passos) ja e o pareado
+STUB loadLastSave
+LOG NOLA n7: host voltou no tempo -> retrato do cliente: 32 itens, dinheiro 500; XLoadLastSave ok=true 
+CMD t 311
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 313
+CMD pawn 6000
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA quest: pawn novo do cliente: contagem de eventos aplicados zerada (mundo voltou ao save base)
+LOG NOLA csave: save do cliente carregado; 3 eventos do host ja estao nele (client_applied.txt)
+STUB qiReset
+CMD rbdone
+CMD t 314
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 320
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: restaurando o retrato: +[] -[] dinheiro +0
+CMD t 321
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 324
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: ajuste depois das criacoes: +[] -[]
+CMD t 325
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+CMD t 328
+CMD tick
+STUB lrDrop join_park parceiro de volta / descongelado
+LOG NOLA n7: RESTAURADO: +0 -0 itens, dinheiro 500 (retrato 500), 0 tipos diferentes do retrato

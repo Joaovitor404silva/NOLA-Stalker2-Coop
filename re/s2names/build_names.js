@@ -1,9 +1,9 @@
-// Builds C:\modding\s2names\names.tsv (rva<TAB>kind<TAB>name<TAB>source; rva hex, no 0x, image base 0x140000000)
+// Builds D:\modding\s2names\names.tsv (rva<TAB>kind<TAB>name<TAB>source; rva hex, no 0x, image base 0x140000000)
 // from: ufuncs_raw.tsv + vtables_raw.tsv (S2Dev dumpfuncs/dumpvtables), re_out natives tables, UE4SS.log vtable layout,
 // RE_MAP.md rows, PE imports/exports of the original exe. Usage: node build_names.js
 const fs = require('fs'), path = require('path');
-const D = 'C:\\modding\\s2names', GAME = 'C:\\Program Files (x86)\\Steam\\steamapps\\common\\S.T.A.L.K.E.R. 2 Heart of Chornobyl';
-const EXE = 'C:\\modding\\ghidra_in\\s2.exe', IB = 0x140000000;
+const D = 'D:\\modding\\s2names', GAME = 'D:\\SteamLibrary\\steamapps\\common\\S.T.A.L.K.E.R. 2 Heart of Chornobyl';
+const EXE = 'D:\\modding\\ghidra_in\\s2.exe', IB = 0x140000000;
 const TEXT_BEG = 0x1000, TEXT_END = 0x1000 + 0x7ccc008;
 const rd = f => fs.existsSync(f) ? fs.readFileSync(f, 'utf8').split(/\r?\n/) : [];
 const tsv = f => rd(f).filter(l => l).map(l => l.split('\t'));
@@ -64,9 +64,9 @@ for (const [ow, fn, kind, fl, r] of uf) {
   add(v, 'ufunc_exec', `${ow}::exec${fn}`, 'S2Dev dumpfuncs', 80);
 }
 // impl via static natives_impl (exec -> impl); impl shared by >1 exec is not named after one of them
-const ni = tsv('C:\\modding\\re_out\\natives_impl.tsv');
+const ni = tsv('D:\\modding\\re_out\\natives_impl.tsv');
 // exec -> impl: Ghidra natives_impl first, else first non-helper direct callee from S2Dev `callees` (exec_callees.tsv)
-const helpers = new Set(rd('C:\\modding\\re_out\\helpers.txt').filter(x => x.trim()).map(x => hex(x) - IB));
+const helpers = new Set(rd('D:\\modding\\re_out\\helpers.txt').filter(x => x.trim()).map(x => hex(x) - IB));
 const impls = [];  // [execRva, implRva, staticName, source]
 const niExec = new Set();
 for (const [n, e, i] of ni) if (i && i.trim()) { impls.push([hex(e) - IB, hex(i) - IB, n, 'natives_impl.tsv']); niExec.add(hex(e) - IB); }
@@ -83,7 +83,7 @@ for (const [ev, iv, n, src] of impls) {
   else if (n && !liveNames.has(n)) add(iv, 'native_impl', n, src, 40);
 }
 // static natives (name, no class) for execs the live dump did not see
-for (const [t, n, e] of tsv('C:\\modding\\re_out\\natives.tsv')) { const ev = hex(e) - IB; if (inText(ev) && !execName.has(ev) && !liveNames.has(n) && /^[A-Za-z_]\w*$/.test(n)) add(ev, 'native_exec', `exec${n}`, 'natives.tsv', 30); }
+for (const [t, n, e] of tsv('D:\\modding\\re_out\\natives.tsv')) { const ev = hex(e) - IB; if (inText(ev) && !execName.has(ev) && !liveNames.has(n) && /^[A-Za-z_]\w*$/.test(n)) add(ev, 'native_exec', `exec${n}`, 'natives.tsv', 30); }
 
 // ---- vtables (live CDOs). Slot i of class C names the function only if C introduces or overrides it.
 const vt = tsv(path.join(D, 'vtables_raw.tsv')).slice(1).map(([c, s, meta, v, n, p, slots, cf]) => ({ c, s, meta, v: hex(v), slots: slots ? slots.split(',').map(hex) : [], cf: cf ? cf.split(',').map(x => x.split(':').map(hex)) : [] }));
