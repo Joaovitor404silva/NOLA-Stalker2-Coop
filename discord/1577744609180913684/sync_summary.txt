@@ -1,0 +1,45 @@
+NOLA co-op sync measurements
+============================
+
+Session: 2026-12-01, 20:00-21:16 (local time), host + 1 guest over Steam (internet), NOLA v1.6.0 plus a local
+test build with a sync tester. Seen from the HOST: how the host sees the guest ('PLAYER 1').
+Movement measured on player bodies only; NPC sync is not measured.
+
+How it is measured
+- Ping: each side echoes the newest snapshot time it got from the other; four timestamps give the round trip
+  and the offset between the two PC clocks (NTP style, best sample of the last 20 s).
+- Data age: how old a guest snapshot is when the host takes it in (guest clock moved onto the host clock).
+- Drawn late: every frame, where the guest's body is drawn on the host vs where the guest really was; the time
+  back along the guest's own reported path to that spot. Only while the guest moves faster than 1.5 m/s.
+- Gap: distance between the drawn body and the guest's real position now (from its last report + velocity).
+- Shots: each guest shot carries its own time; paired with the moment its sound/flash is played on the host.
+
+Results, normal play (168 windows of 10 s = 28 min)
+  ping (round trip)                  median 84 ms   (10%: 75, 90%: 89, max 98; n=168)
+  data age (one way)                 median 40 ms   (10%: 34, 90%: 50, max 5492; n=168)
+  body drawn late (window average)   median 311 ms   (10%: 256, 90%: 452, max 2011; n=81)
+  body drawn late (window p90)       median 319 ms   (10%: 295, 90%: 935, max 2019; n=81)
+  gap while moving (window average)  median 1.07 m   (10%: 0.62, 90%: 1.51, max 2.05; n=81)
+  gap while moving (window max)      median 1.96 m   (10%: 0.91, 90%: 2.65, max 6.55; n=81)
+
+Shots (104 with normal data age, out of 142; single shots and bursts)
+  shot data arrives                  median 58 ms   (10%: 48, 90%: 70, max 78; n=104)
+  shot sound/flash played            median 334 ms   (10%: 193, 90%: 595, max 1892; n=104)
+  shots sent but never played on the host: 4 (bursts)
+
+Reading
+- The network is ~40 ms one way. The guest's body is drawn ~311 ms late and shots are heard ~334 ms late,
+  so ~270 ms comes from NOLA's own side (interpolation buffer and how the puppet follows it; batching/replay of
+  shot FX), not from the connection or packet size.
+
+Left out
+- 130 windows (20:13-20:19 and 21:01-21:16) show a ~2 s ping while data still arrived in ~40 ms. They come right
+  after a host load and a guest rejoin; most likely a fault in the tester's ping echo, not real delay. They are in
+  sync_windows_10s.csv with normal = 'no'. Shots whose data age was over 200 ms are left out the same way.
+- Only one direction: the guest's log (how the guest sees the host) is not included.
+
+Files
+- sync_windows_10s.csv: one row per 10 s window (all windows, column 'normal' marks the ones used above)
+- sync_shots.csv: one row per guest shot (time, data ms, sound/flash ms)
+
+Measured and written up with help from Claude (AI).
