@@ -1,0 +1,72 @@
+CMD role host
+CMD flag n7 1
+CMD flag n7early 1
+CMD flag sxjoin 0
+CMD flag csave 1
+CMD flag qsync 1
+CMD t 1
+CMD pawn 1000
+CMD kh 3
+CMD gen 3
+CMD qlok 1
+CMD file saved/STEAM/SaveGames/Data/11111111111111111111111111111111.sav AAAAAAAAAAAAAAAAAAAAAAAA-one
+CMD ticks 15 1
+LOG NOLA n7: host: pawn no mundo; passos no save carregado kh=3
+CMD hsv
+OUT HSV=0,none
+CMD hld
+OUT HLD=0,-1,none,none
+CMD stamp STEAM=2:2;NULL=-
+CMD file saved/STEAM/SaveGames/Data/33333333333333333333333333333333.sav CCCCCCCCCCCCCCCCCCCCCCCC-quick
+CMD ticks 10 1
+LOG NOLA n7: host salvou (#1): kh=3
+LOG NOLA n7: host save #1 is the file 33333333: told to the clients (#HSV); their paired save is the one a later load of this file brings back
+CMD hsv
+OUT HSV=1,3333333333333333s30h1289257334
+CMD kh 4
+CMD stamp STEAM=3:3;NULL=-
+CMD file saved/STEAM/SaveGames/Data/44444444444444444444444444444444.sav DDDDDDDDDDDDDDDDDDDDDDDDDD-auto
+CMD ticks 10 1
+LOG NOLA n7: host salvou (#2): kh=4
+LOG NOLA n7: host save #2 is the file 44444444: told to the clients (#HSV); their paired save is the one a later load of this file brings back
+CMD hsv
+OUT HSV=2,4444444444444444s31h664771778
+CMD hostload 33333333333333333333333333333333
+CMD hld
+OUT HLD=LOG NOLA n7: host comecou a carregar o save 33333333 (inicio #1, kh=4): avisado ao cliente agora (#HLD)
+1,4,33333333333333333333333333333333,3333333333333333s30h1289257334
+CMD pawn 1001
+CMD gen 4
+CMD kh 3
+CMD ticks 15 1
+LOG NOLA n7: host carregou um save (#1): geracao 4, kh=3
+CMD hld
+OUT HLD=1,4,33333333333333333333333333333333,3333333333333333s30h1289257334
+CMD stamp STEAM=4:4;NULL=-
+CMD file saved/STEAM/SaveGames/Data/33333333333333333333333333333333.sav EEEEEEEEEEEEEEEEEEEEEEEEEEEE-quick-again
+CMD ticks 10 1
+LOG NOLA n7: host salvou (#3): kh=3
+LOG NOLA n7: host save #3 is the file 33333333: told to the clients (#HSV); their paired save is the one a later load of this file brings back
+CMD hsv
+OUT HSV=3,3333333333333333s40h927387991
+CMD hostload 33333333333333333333333333333333
+CMD hld
+OUT HLD=LOG NOLA n7: host comecou a carregar o save 33333333 (inicio #2, kh=3): avisado ao cliente agora (#HLD)
+2,3,33333333333333333333333333333333,3333333333333333s40h927387991
+CMD hostload 99999999999999999999999999999999
+CMD hld
+OUT HLD=LOG NOLA n7: host comecou a carregar o save 99999999 (inicio #3, kh=3): avisado ao cliente agora (#HLD)
+3,3,99999999999999999999999999999999,none
+CMD stamp STEAM=5:5;NULL=-
+CMD file saved/STEAM/SaveGames/Data/55555555555555555555555555555555.sav FFFFFFFFFFFFFFFFFFFFFFFFFFFF-five
+CMD file saved/STEAM/SaveGames/Data/66666666666666666666666666666666.sav GGGGGGGGGGGGGGGGGGGGGGGGGGGG-six
+CMD ticks 10 1
+LOG NOLA n7: host salvou (#4): kh=3
+LOG NOLA n7: host save #4: its file is not identified (2 save files changed): the clients pair it by host step count only
+CMD hsv
+OUT HSV=4,none
+CMD flag n7hsv 0
+CMD hsv
+OUT HSV=
+CMD hld
+OUT HLD=3,3,99999999999999999999999999999999

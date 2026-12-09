@@ -51,7 +51,7 @@ namespace s2r
     namespace z
     {
         std::string compress(std::string_view data, int level = 6);
-        bool decompress(std::string_view data, std::string& out, std::string* err = nullptr);
+        bool decompress(std::string_view data, std::string& out, std::string* err = nullptr, size_t max_output = size_t{64} << 20);
         uint32_t crc32(std::string_view data, uint32_t crc = 0);
         uint32_t adler32(std::string_view data, uint32_t a = 1);
     }
@@ -62,6 +62,7 @@ namespace s2r
         constexpr uint8_t T_HDR = 1, T_NPC = 2, T_APP = 3, T_SXW = 4, T_SXI = 5, T_SXC = 6, T_BYE = 7, T_PEER = 8, T_ROSTER = 9, T_FULL = 10, T_DISC = 11, T_DISCR = 12;
         constexpr int MAXV = 4;
         constexpr size_t MTU_SAFE = 1200;
+        constexpr size_t MAX_PACKET_JSON = size_t{1} << 20;
         constexpr double KEEPALIVE = 1.0;
         constexpr double APP_MIN_GAP = 0.5;
         constexpr double NPC_STALE = 5.0;
@@ -77,6 +78,41 @@ namespace s2r
         std::string pack(uint8_t typ, const js::V& obj);
         enum class Unpack : uint8_t { ok = 0, v1, unknown, version, corrupt };
         Unpack unpack(std::string_view data, uint8_t& typ, js::V& obj, std::string& err);
+
+        // A datagram over MTU_SAFE is cut into T_FRAG datagrams (<= FRAG_CH payload) plus one XOR repair per group of at most FRAG_G pieces:
+        // IP never fragments it (routers and VPN tunnels drop IP fragments) and one lost piece per group is rebuilt.
+        constexpr uint8_t T_FRAG = 13;
+        constexpr size_t FRAG_CH = 1100, FRAG_HDR = 16;
+        constexpr uint32_t FRAG_G = 4, FRAG_MAX_K = 60;  // 60 x 1100 = 66000: no UDP datagram is larger
+        constexpr size_t FRAG_PER_SENDER = 48, FRAG_TABLE = 256;  // a sender at 10 Hz holds 20 entries for the 2 s they live
+        constexpr size_t FRAG_UNTRUSTED = 32;  // entries of senders the hub has not admitted (a client on a new address), all together
+        bool is_frag(std::string_view d);
+        // Split this datagram for this peer? Only when the peer said "fr". hdr_too = false keeps a T_HDR whole: a client passes it
+        // when it has not heard its host for 3 s, because the host may be back as an older build that admits a client only on a
+        // whole header. (A client header is normally under 900 B; a netrel backlog can push it to about 3 KB.)
+        bool frag_wanted(bool on, bool peer_fr, bool hdr_too, std::string_view dg);
+        uint32_t frag_next_id();
+        void frag_split(std::string_view dg, uint32_t id, std::vector<std::string>& out);
+        class Reasm
+        {
+          public:
+            // trusted = the sender is a known peer (the 1:1 peer, or a client the hub admitted). Others share FRAG_UNTRUSTED
+            // entries and can only push out each other, never a trusted sender's datagram.
+            bool feed(std::string_view frag, uint64_t from, double now, std::string& out, bool trusted = true);
+            uint64_t done = 0, fec = 0, lost = 0, bad = 0, rx = 0, evict = 0, refused = 0;
+            size_t pending() const { return m_.size(); }
+
+          private:
+            struct M
+            {
+                uint32_t k = 0, total = 0;
+                std::vector<std::string> d, p;
+                std::vector<uint8_t> hd, hp;
+                double t0 = 0;
+                bool fin = false, fec = false, trusted = true;
+            };
+            std::map<std::pair<uint64_t, uint32_t>, M> m_;
+        };
 
         struct AppCache
         {
@@ -96,6 +132,8 @@ namespace s2r
                         std::string& msg);
             const std::set<std::string>& local_need() const { return local_need_; }
             const std::string& sid() const { return sid_; }
+            bool frag = true;  // say "fr":1 in the header: this side rebuilds T_FRAG pieces
+            std::string ver;
 
           private:
             struct Sent
@@ -112,14 +150,17 @@ namespace s2r
         class Assembler
         {
           public:
-            enum class Err : uint8_t { none = 0, proto, corrupt };
+            enum class Err : uint8_t { none = 0, proto, corrupt, ver };
             Err feed(std::string_view data, double now, std::string& msg, uint8_t* typ_out = nullptr);
             bool render(const std::set<std::string>& local_need, double now, double dx, std::string& out, int pid = -1);
             AppCache apps;
             size_t npc_count() const { return npcs_.size(); }
             const js::V* hdr() const { return has_hdr_ ? &hdr_ : nullptr; }
+            bool frag_ok() const { return peer_frag_; }  // the sender of the last header rebuilds T_FRAG pieces
             uint64_t stale = 0;
             uint64_t hdr_n = 0;
+            std::string ver;
+            std::string ver_peer;
 
           private:
             struct Npc
@@ -129,7 +170,8 @@ namespace s2r
                 js::V n;
                 double at = 0;
             };
-            bool has_hdr_ = false;
+            std::set<std::string> retired_sids_;
+            bool has_hdr_ = false, peer_frag_ = false;
             js::V hdr_;
             std::unordered_map<std::string, Npc> npcs_;
         };
@@ -199,8 +241,12 @@ namespace s2r
         std::wstring dir;
         double dx = 0;
         double loss = 0;
+        double delay_ms = 0, jitter_ms = 0;  // test only: hold each received datagram (one way), order kept
+        bool frag = true;  // cut datagrams over MTU_SAFE into T_FRAG pieces + XOR repair (netfrag=0: one big datagram, as before 1.4.1)
         std::wstring record;
         int loop_ms = 20;
+        bool rx_wake = true;
+        bool ring = true;     // netring: keep the last 8 rendered snapshots per view with their arrival time (take_ring)  // netrxwake: the relay thread also wakes when a datagram arrives, not only on put_out or the loop_ms timer
         bool files = false;
         int maxclients = 1;
         bool local_only = false;
@@ -209,6 +255,7 @@ namespace s2r
         double peer_gap = 0.1;
         std::set<std::string> relay_tags;
         std::string disc_name;
+        std::string ver;
     };
 
     struct RosterEnt
@@ -263,10 +310,13 @@ namespace s2r
         void put_world(std::string w);
         bool take_in(std::string& text, uint64_t& seq);
         bool take_in(int view, std::string& text, uint64_t& seq);
+        // netring: every snapshot rendered for a view since `seen` (oldest first, at most 8), with its arrival time (clock_s)
+        bool take_ring(int view, uint64_t& seen, std::vector<std::pair<std::string, double>>& out);
         bool bye(int wait_ms);
         bool take_bye(uint64_t& seen, std::string& sid);
         bool take_bye(int view, uint64_t& seen, std::string& sid);
         Roster roster() const;
+        std::string ver_bad() const;
         bool hub() const;
         Stats stats() const;
         const Config& config() const;

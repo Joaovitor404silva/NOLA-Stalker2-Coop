@@ -29,6 +29,7 @@ struct Fake : Env {
     bool hasLp = true;
     bool host = false;
     bool aiOk = true;
+    bool alifeOk = true;
     std::vector<std::string> calls;
     Body tg, pu;
     std::string wk = "w1";
@@ -73,7 +74,7 @@ struct Fake : Env {
     bool setInteractionOff(Id p) override { ps[p].inter = false; return true; }
     bool destroyActor(Id p) override { ps[p].destroyed = true; return true; }
     bool aiFeatures(bool off, long long m) override { calls.push_back(std::string(off ? "deact " : "act ") + std::to_string(m)); return aiOk; }
-    bool aLife(bool off) override { calls.push_back(off ? "alife off" : "alife on"); return aiOk; }
+    bool aLife(bool off) override { calls.push_back(off ? "alife off" : "alife on"); return alifeOk; }
     bool inThreat(Id p) override { return ps[p].threat; }
     bool focusIsLocal(Id p) override { return ps[p].focus; }
     bool guid(Id p, long long& u) override { u = ps[p].uid; return u != 0; }
@@ -114,6 +115,47 @@ bool has(const Fake& f, const std::string& sub)
 
 int main(int argc, char** argv)
 {
+    for (int failure = 1; failure <= 3; ++failure) {
+        Fake f;
+        f.flags["alifeoff"] = 1;
+        init(&f);
+        tick1000(); tick1000();
+        f.flags["alifeoff"] = 0;
+        f.aiOk = (failure & 1) == 0;
+        f.alifeOk = (failure & 2) == 0;
+        tick1000(); tick1000();
+        f.calls.clear();
+        tick1000(); tick1000();
+        check(f.calls.size() == 2 && f.calls[0] == "act 4194303" && f.calls[1] == "alife on",
+            "AI recovery retries while either activation call fails");
+        f.calls.clear();
+        f.aiOk = f.alifeOk = true;
+        tick1000(); tick1000();
+        check(f.calls.size() == 2 && f.calls[0] == "act 4194303" && f.calls[1] == "alife on",
+            "AI recovery retries successfully once activation becomes available");
+        f.calls.clear();
+        tick1000(); tick1000();
+        check(f.calls.empty(), "successful AI recovery stops retrying");
+    }
+    {
+        // review: one call works, the other fails, then co-op wants AI off again -> both calls run again
+        Fake f;
+        f.flags["alifeoff"] = 1;
+        init(&f);
+        tick1000(); tick1000();
+        f.flags["alifeoff"] = 0;
+        f.alifeOk = false;
+        tick1000(); tick1000();
+        f.flags["alifeoff"] = 1;
+        f.alifeOk = true;
+        f.calls.clear();
+        tick1000(); tick1000();
+        check(f.calls.size() == 2 && f.calls[0].rfind("deact ", 0) == 0 && f.calls[1] == "alife off",
+            "partial AI recovery failure re-applies AI off when co-op wants it again");
+        f.calls.clear();
+        tick1000(); tick1000();
+        check(f.calls.empty(), "re-applied AI off stops calling");
+    }
     std::string dir = argc > 1 ? argv[1] : "D:/modding/cpp/S2CoopPort/data";
     std::ifstream in(dir + "/s2u_vendor.tsv", std::ios::binary);
     std::stringstream ss;
@@ -304,7 +346,7 @@ int main(int argc, char** argv)
     {
         Fake f;
         f.flags["alifeoff"] = 1;
-        f.aiOk = false;
+        f.aiOk = f.alifeOk = false;
         f.ps[1] = P(); f.ps[1].name = "BP_Player";
         init(&f);
         for (int i = 0; i < 8; ++i) tick1000();
@@ -329,10 +371,36 @@ int main(int argc, char** argv)
         check(f.ps[3].hidden, "second NPC near the same row hidden");
         check(f.ps[4].hidden, "other NPC hidden");
         check(isVendor(2) && !isVendor(3), "isVendor");
+        VendHit info;
+        check(vendorInfo(2, info) && info.kind == "bartender" && info.obj == "BanditPonuryj", "vendorInfo returns selected vendor metadata");
+        check(!vendorInfo(3, info) && !vendorInfo(999, info), "vendorInfo rejects unselected and invalid actors");
         f.host = true;
         check(vendSkip(2) && !vendSkip(4), "host vendSkip");
         check(has(f, "NOLA vend: NPC em 664295,618840,287 sem espelho: bartender BanditPonuryj a 0 m"), "vendSkip log");
         check(has(f, "NOLA vend: 96 vendedores em s2u_vendor.lua"), "vend rows log");
+    }
+
+    {
+        // guest at a crowded base: a host NPC copy, a player body and a mutant all stand nearer the vendor spot than
+        // the guest's own vendor; none of them may take the spot, or the real vendor is hidden and frozen
+        Fake f;
+        f.flags["alifeoff"] = 1;
+        f.flags["vendmir"] = 1;
+        f.flags["alifekeephubs"] = 0;
+        f.flags["alifekeepquest"] = 0;
+        f.files["s2u_vendor.tsv"] = vtsv;
+        f.ps[1] = P(); f.ps[1].name = "BP_Player";
+        P v; v.at = {664295, 618840 + 400, 287}; v.name = "Vend_local";
+        P c; c.at = {664295, 618840 + 50, 287}; c.name = "HostCopy"; c.nat = true;
+        P b; b.at = {664295, 618840 + 100, 287}; b.name = "PlayerBody"; b.own = true;
+        P m; m.at = {664295, 618840, 287}; m.name = "Dog"; m.cls = "BP_AI_Blinddog_C"; m.human = false;
+        f.ps[2] = v; f.ps[3] = c; f.ps[4] = b; f.ps[5] = m;
+        init(&f);
+        tick1000(); tick1000();
+        check(isVendor(2), "guest: own vendor matched although a copy, a body and a mutant stand nearer the spot");
+        check(!isVendor(3) && !isVendor(4) && !isVendor(5), "guest: copy, player body and mutant never match a vendor spot");
+        check(!f.ps[2].hidden && f.ps[2].coll, "guest: own vendor stays visible and solid");
+        check(f.inr.count(2) == 0, "guest: own vendor is not made inert");
     }
 
     {
@@ -488,6 +556,45 @@ int main(int argc, char** argv)
         f.t = 114;
         r = qgDead(g, s, false);
         check(!r.skip && has(f, "NOLA qdead: de pe de novo depois de 10 s"), "released after qmset");
+    }
+
+    {
+        Fake f;
+        f.t = 200;
+        init(&f);
+        QGuard g;
+        QSense s; s.pawn = 7; s.godHeld = true;
+        s.alive = false; s.hasHp = true; s.hp = 0;
+        QRes r = qgDead(g, s, true);
+        check(r.skip && !r.dropPending && !g.active && !has(f, "NOLA qdead: jogador local morto"), "god hold: one hp 0 / !alive read is not a death");
+        s.alive = true; s.hp = 15;
+        f.t = 200.1;
+        r = qgDead(g, s, true);
+        check(!r.skip && !g.active && !g.dead, "god hold: held lethal hit gone after one read: counts still sent");
+        s.alive = false; s.hp = 0;
+        f.t = 201;
+        r = qgDead(g, s, true);
+        check(r.skip && !g.active, "god hold: first read of a new dead streak waits");
+        f.t = 201.1;
+        r = qgDead(g, s, true);
+        check(r.skip && !g.active, "god hold: second read under 200 ms still waits");
+        f.t = 201.35;
+        r = qgDead(g, s, true);
+        check(r.skip && r.dropPending && g.active && g.dead && has(f, "NOLA qdead: jogador local morto"), "god hold: dead for >200 ms over 3 reads counts");
+        f.t = 201.45;
+        r = qgDead(g, s, true);
+        check(r.skip && r.dropPending, "god hold: confirmed death keeps dropping pending on the next read");
+    }
+
+    {
+        Fake f;
+        f.t = 300;
+        init(&f);
+        QGuard g;
+        QSense s; s.pawn = 7;
+        s.alive = false;
+        QRes r = qgDead(g, s, true);
+        check(r.skip && r.dropPending && g.active && g.dead, "no god hold: one dead read still counts at once");
     }
 
     {

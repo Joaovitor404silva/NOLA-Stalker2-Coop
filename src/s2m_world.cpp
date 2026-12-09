@@ -243,6 +243,56 @@ bool load_anomaly(Env& env, std::unordered_map<std::string, AnomalyRow>& out)
     return true;
 }
 
+bool load_anommove(Env& env, std::vector<AnomMoveRow>& out)
+{
+    std::string text;
+    if (!env.read_data("s2u_anommove.tsv", text)) return false;
+    std::vector<TsvRow> rows;
+    if (!read_tsv(text, rows)) return false;
+    for (auto& r : rows)
+    {
+        long i = 0;
+        if (r.keys.size() < 2 || !key_index(r.keys[0], i) || i < 0 || i > 4095) continue;
+        if (out.size() <= (size_t)i) out.resize((size_t)i + 1);
+        AnomMoveRow& b = out[(size_t)i];
+        std::string f = key_text(r.keys[1]);
+        long n = 0;
+        if (f == "c") { b.cls = r.v; b.ok = !b.cls.empty(); }
+        else if (f == "x" && parse_long(r.v, n)) b.x = (double)n;
+        else if (f == "y" && parse_long(r.v, n)) b.y = (double)n;
+        else if (f == "z" && parse_long(r.v, n)) b.z = (double)n;
+        else if (f == "r" && parse_long(r.v, n)) b.r = (double)n;
+    }
+    return !out.empty();
+}
+
+bool load_anomdmg(Env& env, std::unordered_map<std::string, AnomDmgRow>& out)
+{
+    std::string text;
+    if (!env.read_data("anom_dmg.tsv", text)) return false;
+    bool head = true;
+    for (auto& line : split_nonempty(text, '\n'))
+    {
+        std::string l = line;
+        while (!l.empty() && (l.back() == '\r' || l.back() == ' ')) l.pop_back();
+        if (head) { head = false; continue; }
+        auto f = split(l, '\t');
+        if (f.size() < 7 || f[0].empty()) continue;
+        AnomDmgRow r;
+        long n = 0;
+        if (!parse_long(f[3], n)) continue;
+        r.dmg = (int)n;
+        if (f[4] != "-")
+            for (auto& x : split_nonempty(f[4], ','))
+                if (parse_long(x, n)) r.srcs.push_back((int)n);
+        r.win = std::strtod(f[5].c_str(), nullptr);
+        r.speed = std::strtod(f[6].c_str(), nullptr);
+        if (r.win <= 0) continue;
+        out[f[0]] = r;
+    }
+    return !out.empty();
+}
+
 bool load_lockbrk(Env& env, std::unordered_map<std::string, std::string>& out)
 {
     std::string text;
@@ -262,6 +312,7 @@ bool load_tables(Env& env, Tables& t)
     t.have_destruct = load_destruct(env, t.destruct);
     t.have_actions = load_actions(env, t.actions);
     t.have_anomaly = load_anomaly(env, t.anomaly);
+    load_anomdmg(env, t.anomdmg);
     t.have_lockbrk = load_lockbrk(env, t.lockbrk);
     return t.have_destruct && t.have_actions && t.have_anomaly;
 }
@@ -453,7 +504,6 @@ void World::lock_receive(const std::string& k, char st, double now)
         {
             D.lpend.erase(k);
             if (ask) D.lans[k] = now;
-            else D.lapp[k] = st;
             env_.log("NOLA doorlock: porta " + k + " nunca apareceu aqui: desisto");
         }
         else D.lpend[k] = DoorPend{sts, now, n};
@@ -473,18 +523,59 @@ void World::lock_receive(const std::string& k, char st, double now)
         return;
     }
     bool want = st == 'l';
-    D.lapp[k] = st;
-    D.lapp[lk] = st;
-    if (cur == want) return;
+    if (cur == want)
+    {
+        D.lapp[k] = st;
+        D.lapp[lk] = st;
+        return;
+    }
     bool ok = env_.call(hit, want ? "LockDoor" : "UnlockDoor", {});
     bool nl = cur;
     bool have = env_.call_bool(hit, "IsLocked", nl);
+    if (have && nl == want)
+    {
+        D.lapp[k] = st;
+        D.lapp[lk] = st;
+    }
+    else
+    {
+        // A rejected native call is not an applied network state. Retry with
+        // the existing backoff; a fresh update can restart an expired request.
+        D.lapp.erase(k);
+        D.lapp.erase(lk);
+        if (pn.n < 200) D.lpend[k] = DoorPend{sts, now, pn.n + 1};
+    }
     env_.log(fmt("NOLA doorlock: %s -> %s ok=%s locked=%s %s", k.c_str(), want ? "LockDoor" : "UnlockDoor", tf(ok), have ? tf(nl) : "nil", ok ? "" : "erro"));
 }
 
 void World::frame()
 {
     dobj_tick();
+    amove_fast();
+    amove_frame();
+}
+
+// anomfast: the host reads its (at most anommoven) moving balls every frame, so each snapshot carries a fresh position; the
+// client applies new AM text on the frame it arrives. The 10 Hz amove_tick still does the list, pairing and the timeouts.
+void World::amove_fast()
+{
+    if (env_.flag("anomfast", 0) != 1 || env_.flag("anommove", 1) != 1) return;
+    Amove& M = amove_;
+    if (env_.is_host())
+    {
+        for (auto& h : M.list)
+        {
+            Vec3 q;
+            h.has = env_.valid(h.ref) && env_.location(h.ref, q);
+            if (h.has) h.p = q;
+        }
+        return;
+    }
+    std::string rem;
+    rem_union("AM", rem);
+    if (rem == M.lastRem) return;
+    M.lastRem = rem;
+    amove_client(env_.now());
 }
 
 void World::tick100()
@@ -492,6 +583,7 @@ void World::tick100()
     door_tick();
     ien_tick();
     anom_tick();
+    amove_tick();
 }
 
 void World::door_tick()
@@ -654,8 +746,17 @@ void World::door_tick()
         }
         else env_.log("NOLA door: porta " + k + " nao encontrada neste PC");
     }
-    if (now - D.list_at < env_.flag("doorsec", 1)) return;
+    // doorfast: between full scans (doorsec), re-read only the leaves of the doors found in range, so an opening is seen
+    // within ~0.1 s instead of up to doorsec (the full list of every door is the expensive part and stays at doorsec)
+    if (now - D.list_at < env_.flag("doorsec", 1))
+    {
+        if (env_.flag("doorfast", 0) == 1)
+            for (auto& [o, k] : D.near)
+                if (env_.valid(o)) door_leaf(o, k, now);
+        return;
+    }
     D.list_at = now;
+    D.near.clear();
     double dr = env_.flag("doorr", 2000);
     double r2 = dr * dr;
     std::vector<Ref> doors;
@@ -668,28 +769,35 @@ void World::door_tick()
         if (d2xy(q, lpos) > r2) continue;
         std::string k = key_of(q);
         if (lon) lock_scan(o, k, now);
-        double y;
-        if (!door_leaf_yaw(o, y)) continue;
-        auto sit = D.seen.find(k);
-        if (sit == D.seen.end())
-        {
-            DoorSeen ns;
-            ns.y0 = y;
-            ns.open = false;
-            D.seen[k] = ns;
-            continue;
-        }
-        DoorSeen& s = sit->second;
-        bool open = std::fabs(ang_diff(y, s.y0)) > 20;
-        if (open != s.open)
-        {
-            s.open = open;
-            s.chg = true;
-            put_out(D.out, k, OutEnt{k, open, now});
-            D.applied[k] = open ? "1" : "0";
-            D.pend.erase(k);
-            env_.log(fmt("NOLA door: %s %s (folha %.0f -> %.0f)", k.c_str(), open ? "ABERTA" : "FECHADA", s.y0, y));
-        }
+        D.near.emplace_back(o, k);
+        door_leaf(o, k, now);
+    }
+}
+
+void World::door_leaf(const Ref& o, const std::string& k, double now)
+{
+    Door& D = door_;
+    double y;
+    if (!door_leaf_yaw(o, y)) return;
+    auto sit = D.seen.find(k);
+    if (sit == D.seen.end())
+    {
+        DoorSeen ns;
+        ns.y0 = y;
+        ns.open = false;
+        D.seen[k] = ns;
+        return;
+    }
+    DoorSeen& s = sit->second;
+    bool open = std::fabs(ang_diff(y, s.y0)) > env_.flag("doorang", 20);
+    if (open != s.open)
+    {
+        s.open = open;
+        s.chg = true;
+        put_out(D.out, k, OutEnt{k, open, now});
+        D.applied[k] = open ? "1" : "0";
+        D.pend.erase(k);
+        env_.log(fmt("NOLA door: %s %s (folha %.0f -> %.0f)", k.c_str(), open ? "ABERTA" : "FECHADA", s.y0, y));
     }
 }
 
@@ -1872,10 +1980,36 @@ std::string World::out_p()
     return s;
 }
 
-void World::anom_tick()
+static bool grav_field(const std::string& cls)
 {
-    if (env_.flag("anomsync", 0) != 1) return;
-    Anom& A = anom_;
+    return cls == "BP_CarouselAnomaly_C" || cls == "BP_SpringboardAnomaly_C" || cls == "BP_PillowAnomaly_C" || cls == "BP_FlycatcherAnomaly_C";
+}
+
+// trigger volume of a projectile: radius r and half-height h (both x actor scale) as listed; no 200 cm player-capsule floor
+static bool in_vol(double ax, double ay, double az, double ar, double ah, double x, double y, double z)
+{
+    return (ax - x) * (ax - x) + (ay - y) * (ay - y) <= ar * ar && std::fabs(z - az) <= ah;
+}
+
+static bool seg_vol(double ax, double ay, double az, double ar, double ah, double x0, double y0, double z0, double x1, double y1, double z1)
+{
+    if (in_vol(ax, ay, az, ar, ah, x0, y0, z0) || in_vol(ax, ay, az, ar, ah, x1, y1, z1)) return true;
+    double dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+    double len2 = dx * dx + dy * dy + dz * dz;
+    if (len2 < 1) return false;
+    int n = (int)std::ceil(std::sqrt(len2) / 50.0);
+    if (n > 64) n = 64;
+    for (int i = 1; i < n; ++i)
+    {
+        double t = (double)i / (double)n;
+        if (in_vol(ax, ay, az, ar, ah, x0 + dx * t, y0 + dy * t, z0 + dz * t)) return true;
+    }
+    return false;
+}
+
+bool World::anom_ready()
+{
+    if (env_.flag("anomsync", 0) != 1) return false;
     if (!anom_logged_)
     {
         anom_logged_ = true;
@@ -1883,43 +2017,53 @@ void World::anom_tick()
         if (tab_.have_anomaly) env_.log(fmt("NOLA b73: s2u_anomaly.tsv carregado, %d linhas", (int)tab_.anomaly.size()));
         else env_.log("NOLA b73: falta s2u_anomaly.tsv");
     }
-    if (!tab_.have_anomaly) return;
+    return tab_.have_anomaly;
+}
+
+void World::anom_refresh(double now, const Vec3& pp)
+{
+    Anom& A = anom_;
+    if (now < A.list_at) return;
+    A.list_at = now + 2;
+    double R = env_.flag("anomr", 6000);
+    std::vector<AnomEnt> L;
+    std::vector<Ref> objs;
+    env_.list_class("Anomaly", objs);
+    for (Ref o : objs)
+    {
+        if (!env_.valid(o)) continue;
+        std::string c = first_token(env_.full_name(o));
+        auto row = tab_.anomaly.find(c);
+        if (row == tab_.anomaly.end()) continue;
+        Vec3 q;
+        if (!env_.location(o, q)) continue;
+        if ((q.x - pp.x) * (q.x - pp.x) + (q.y - pp.y) * (q.y - pp.y) >= R * R) continue;
+        Vec3 s{1, 1, 1};
+        Vec3 s2;
+        if (env_.call_vec(o, "GetActorScale3D", s2)) s = s2;
+        AnomEnt a;
+        a.key = fmt("%.0f,%.0f,%.0f", q.x, q.y, q.z);
+        a.cls = c;
+        a.x = q.x;
+        a.y = q.y;
+        a.z = q.z;
+        a.r = row->second.r * std::max(s.x, s.y);
+        a.h = row->second.h * s.z;
+        a.cd = std::max((double)row->second.cd, env_.flag("anomcd", 3));
+        L.push_back(a);
+    }
+    A.list = std::move(L);
+}
+
+void World::anom_tick()
+{
+    if (!anom_ready()) return;
+    Anom& A = anom_;
     Vec3 pp;
     int64_t pid = 0;
     if (!env_.local_pawn(pp, pid)) return;
     double now = env_.now();
-    if (now >= A.list_at)
-    {
-        A.list_at = now + 2;
-        double R = env_.flag("anomr", 6000);
-        std::vector<AnomEnt> L;
-        std::vector<Ref> objs;
-        env_.list_class("Anomaly", objs);
-        for (Ref o : objs)
-        {
-            if (!env_.valid(o)) continue;
-            std::string c = first_token(env_.full_name(o));
-            auto row = tab_.anomaly.find(c);
-            if (row == tab_.anomaly.end()) continue;
-            Vec3 q;
-            if (!env_.location(o, q)) continue;
-            if ((q.x - pp.x) * (q.x - pp.x) + (q.y - pp.y) * (q.y - pp.y) >= R * R) continue;
-            Vec3 s{1, 1, 1};
-            Vec3 s2;
-            if (env_.call_vec(o, "GetActorScale3D", s2)) s = s2;
-            AnomEnt a;
-            a.key = fmt("%.0f,%.0f,%.0f", q.x, q.y, q.z);
-            a.cls = c;
-            a.x = q.x;
-            a.y = q.y;
-            a.z = q.z;
-            a.r = row->second.r * std::max(s.x, s.y);
-            a.h = row->second.h * s.z;
-            a.cd = std::max((double)row->second.cd, env_.flag("anomcd", 3));
-            L.push_back(a);
-        }
-        A.list = std::move(L);
-    }
+    anom_refresh(now, pp);
     for (auto& a : A.list)
     {
         bool inside = (a.x - pp.x) * (a.x - pp.x) + (a.y - pp.y) * (a.y - pp.y) <= a.r * a.r && std::fabs(pp.z - a.z) <= std::max(a.h, 200.0);
@@ -1932,32 +2076,145 @@ void World::anom_tick()
             std::string e = fmt("%d;%s;%s", A.seq, a.cls.c_str(), a.key.c_str());
             A.out.push_back(AnomOut{e, now + 3});
             env_.log("NOLA ANOM: entrei em " + e);
+            anom_watch_begin(a, now);
         }
         if (inside) A.inside[a.key] = true;
         else A.inside.erase(a.key);
     }
+    anom_watch_tick(now, pp);
     if (mc_on())
     {
         for (int v = 0; v < env_.views(); ++v)
         {
             std::string rv;
-            if (!env_.view_loopback(v) && env_.remote_view("AN", rv, v)) anom_recv(rv, v == 0 ? std::string() : std::to_string(v) + "/", now);
+            if (!env_.view_loopback(v) && env_.remote_view("AN", rv, v)) anom_recv(rv, v == 0 ? std::string() : std::to_string(v) + "/", now, v);
         }
     }
     else
     {
         bool echo = env_.peer_loopback();
         std::string rem;
-        if (!echo && env_.remote("AN", rem)) anom_recv(rem, std::string(), now);
+        if (!echo && env_.remote("AN", rem)) anom_recv(rem, std::string(), now, -1);
     }
     for (auto it = A.seen.begin(); it != A.seen.end();)
     {
         if (now - it->second > 30) it = A.seen.erase(it);
         else ++it;
     }
+    for (auto it = A.proj.begin(); it != A.proj.end();)
+    {
+        if (now - it->second > 30) it = A.proj.erase(it);
+        else ++it;
+    }
+    anom_prune(now);
 }
 
-void World::anom_recv(const std::string& rem, const std::string& pre, double now)
+void World::anom_prune(double now)
+{
+    Anom& A = anom_;
+    for (auto* L : {&A.out, &A.relay})
+    {
+        std::vector<AnomOut> keep;
+        for (auto& o : *L)
+            if (now < o.until) keep.push_back(o);
+        *L = std::move(keep);
+    }
+}
+
+// A bolt or grenade I threw sets off a gravitational field. The game's own activation is not observed (no proven hook on the
+// Anomaly state; the walk-in path is the same geometric rule), so this follows the stock trigger: the path between two samples
+// crosses the listed volume (in_vol) moving at least the anomaly's ActivationSpeedThreshold (anom_dmg.tsv speed, cm/s).
+// One #AN per projectile (id) per anomaly, per anomaly at most once per cooldown. Throw sends stay out of A.sent: that map is
+// the walk-in echo filter of anom_recv, and a bolt of mine must not swallow the partner walking into the same field.
+void World::note_proj(int id, double speed, double x0, double y0, double z0, double x1, double y1, double z1)
+{
+    if (!anom_ready()) return;
+    Vec3 pp;
+    int64_t pid = 0;
+    if (!env_.local_pawn(pp, pid)) return;
+    double now = env_.now();
+    anom_refresh(now, pp);
+    Anom& A = anom_;
+    for (auto& a : A.list)
+    {
+        if (!grav_field(a.cls)) continue;
+        auto dr = tab_.anomdmg.find(a.cls);
+        double thr = dr == tab_.anomdmg.end() ? 0.0 : dr->second.speed;
+        if (speed < thr || !seg_vol(a.x, a.y, a.z, a.r, a.h, x0, y0, z0, x1, y1, z1)) continue;
+        std::string pk = fmt("%d|%s", id, a.key.c_str());
+        if (A.proj.count(pk)) continue;
+        A.proj[pk] = now;
+        auto st = A.tsent.find(a.key);
+        double last = st == A.tsent.end() ? -1e9 : st->second;
+        if (now - last < a.cd) continue;
+        A.tsent[a.key] = now;
+        ++A.seq;
+        std::string e = fmt("%d;%s;%s", A.seq, a.cls.c_str(), a.key.c_str());
+        A.out.push_back(AnomOut{e, now + 3});
+        env_.log(fmt("NOLA ANOM: projetil %d a %.0f cm/s em %s", id, speed, e.c_str()));
+    }
+}
+
+void World::anom_watch_begin(const AnomEnt& a, double now)
+{
+    Anom& A = anom_;
+    if (env_.flag("anomdmgchk", 1) != 1) return;
+    auto row = tab_.anomdmg.find(a.cls);
+    if (row == tab_.anomdmg.end() || row->second.dmg <= 0 || A.watch.size() >= 8) return;
+    AnomWatch w;
+    if (!env_.anom_hits(row->second.srcs, w.n0, w.s0)) return;
+    w.cls = a.cls;
+    w.key = a.key;
+    w.at = now;
+    w.last = now;
+    w.lp = Vec3{a.x, a.y, a.z};
+    w.vmax = -1;
+    w.until = now + row->second.win;
+    auto f = A.fao.find(a.key);
+    if (f != A.fao.end()) w.fao = now - f->second;
+    w.gate = env_.player_gate(w.f260, w.f13c);
+    A.watch.push_back(w);
+}
+
+void World::anom_watch_tick(double now, const Vec3& pp)
+{
+    Anom& A = anom_;
+    if (A.watch.empty()) return;
+    std::vector<AnomWatch> keep;
+    for (auto& w : A.watch)
+    {
+        double dt = now - w.last;
+        if (A.inside.count(w.key))
+        {
+            w.in_s += dt;
+            if (w.vmax < 0) w.vmax = 0;  // first inside tick: position baseline only
+            else if (dt > 0)
+            {
+                double dx = pp.x - w.lp.x, dy = pp.y - w.lp.y, dz = pp.z - w.lp.z;
+                w.vmax = std::max(w.vmax, std::sqrt(dx * dx + dy * dy + dz * dz) / dt);
+            }
+        }
+        w.lp = pp;
+        w.last = now;
+        if (now < w.until) { keep.push_back(w); continue; }
+        auto row = tab_.anomdmg.find(w.cls);
+        long long n = 0;
+        double s = 0;
+        if (row == tab_.anomdmg.end() || !env_.anom_hits(row->second.srcs, n, s)) continue;
+        std::string src;
+        for (int x : row->second.srcs) src += (src.empty() ? "" : ",") + std::to_string(x);
+        int hits = (int)(n - w.n0);
+        std::string gate = w.gate ? fmt("flags260=0x%x flags13c=0x%x god=%s", w.f260, w.f13c, tf((w.f260 & 6) == 6 || (w.f260 & 0x100) != 0 || (w.f13c & 1) != 0)) : std::string("flags unread");
+        std::string mir = w.fao < 0 ? std::string("never") : fmt("%.1f s before", w.fao);
+        // stock rule: the anomaly only fires above its ActivationSpeedThreshold; a player who stayed under it took no damage by design
+        bool slow = hits <= 0 && row->second.speed > 0 && w.vmax >= 0 && w.vmax < row->second.speed;
+        env_.log(fmt("NOLA ANOM %s %s;%s hits=%d dmg=%.1f in %.1f s (inside %.1f s, sources %s, kind %d, speed>=%.0f, top speed %.0f, mirrored %s, %s)",
+                     hits > 0 ? "dmg:" : (slow ? "no dmg (stock, under the speed threshold):" : "NO DAMAGE:"), w.cls.c_str(), w.key.c_str(), hits, s - w.s0, now - w.at, w.in_s, src.c_str(), row->second.dmg, row->second.speed, w.vmax, mir.c_str(), gate.c_str()));
+    }
+    A.watch = std::move(keep);
+}
+
+void World::anom_recv(const std::string& rem, const std::string& pre, double now, int view)
 {
     Anom& A = anom_;
     {
@@ -1966,9 +2223,10 @@ void World::anom_recv(const std::string& rem, const std::string& pre, double now
             if (A.seen.count(pre + ent)) continue;
             A.seen[pre + ent] = now;
             auto f = split(ent, ';');
-            if (f.size() != 3) continue;
+            if (f.size() != 3 && f.size() != 4) continue;
             long seq;
             if (!parse_long(f[0], seq) || !all_of_set(f[0], "0123456789")) continue;
+            if (f.size() == 4 && (f[3].empty() || f[3].size() > 6 || !all_of_set(f[3], "0123456789"))) continue;
             const std::string& c = f[1];
             if (!all_of_set(c, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")) continue;
             auto p = split(f[2], ',');
@@ -1979,6 +2237,15 @@ void World::anom_recv(const std::string& rem, const std::string& pre, double now
             double x = (double)lx, y = (double)ly, z = (double)lz;
             auto row = tab_.anomaly.find(c);
             if (row == tab_.anomaly.end()) continue;
+            // host of 3-4 players: pass a client's own entry on to the other clients (out_an_v skips the sender's view); a relayed
+            // entry carries the sender's pid as 4th field and is never relayed again
+            if (view >= 0 && f.size() == 3 && env_.is_host())
+            {
+                int vp = env_.view_pid(view);
+                if (vp < 0) vp = view + 1;
+                A.relay.push_back(AnomOut{ent + ";" + std::to_string(vp), now + 3, view});
+                env_.log(fmt("NOLA ANOM: %s do cliente %d repassado aos outros", ent.c_str(), vp));
+            }
             bool mine = false;
             for (auto& [k, t] : A.sent)
             {
@@ -2012,11 +2279,308 @@ void World::anom_recv(const std::string& rem, const std::string& pre, double now
                 A.quiet.r = row->second.r + 300.0;
                 env_.note_anom_quiet(x, y, A.quiet.r, A.quiet.until);
                 bool ok = env_.call(best, "ForceActivateOnce", {});
+                Vec3 bq;
+                if (ok && env_.location(best, bq)) A.fao[fmt("%.0f,%.0f,%.0f", bq.x, bq.y, bq.z)] = now;
                 env_.log(fmt("NOLA ANOM: %s -> ForceActivateOnce a %.0f cm ok=%s %s", ent.c_str(), std::sqrt(bd), tf(ok), ok ? "" : "erro"));
             }
             else env_.log("NOLA ANOM: " + ent + " sem essa anomalia a 3 m aqui (nao carregada ou nao existe neste PC)");
         }
     }
+}
+
+void World::amove_tick()
+{
+    Amove& M = amove_;
+    double now = env_.now();
+    bool on = env_.flag("anommove", 1) == 1;
+    bool host = env_.is_host();
+    if ((!on || host) && !M.pair.empty())
+    {
+        for (auto& [id, p] : M.pair) amove_free(p, on ? "this PC is the host" : "anommove off", id);
+        M.pair.clear();
+    }
+    if (!on)
+    {
+        M.list.clear();
+        M.list_at = 0;
+        return;
+    }
+    if (host) amove_host(now);
+    else amove_client(now);
+    amove_stats(now);
+}
+
+bool World::amove_boxes()
+{
+    Amove& M = amove_;
+    if (!M.box_tried)
+    {
+        M.box_tried = true;
+        if (load_anommove(env_, M.box)) env_.log(fmt("NOLA anommove: s2u_anommove.tsv loaded, %d live boxes", (int)M.box.size()));
+        else env_.log("NOLA anommove: s2u_anommove.tsv missing: moving anomalies are not synced");
+    }
+    return !M.box.empty();
+}
+
+int World::amove_box(const std::string& cls, const Vec3& q) const
+{
+    int best = -1;
+    double bd = 0;
+    for (size_t i = 0; i < amove_.box.size(); ++i)
+    {
+        const AnomMoveRow& b = amove_.box[i];
+        if (!b.ok || b.cls != cls) continue;
+        double d = (q.x - b.x) * (q.x - b.x) + (q.y - b.y) * (q.y - b.y) + (q.z - b.z) * (q.z - b.z);
+        if (d > b.r * b.r) continue;
+        if (best < 0 || d < bd) { best = (int)i; bd = d; }
+    }
+    return best;
+}
+
+void World::amove_host(double now)
+{
+    Amove& M = amove_;
+    Vec3 pp;
+    int64_t pid = 0;
+    if (!env_.local_pawn(pp, pid))
+    {
+        M.list.clear();
+        M.list_at = 0;
+        return;
+    }
+    if (now >= M.list_at)
+    {
+        M.list_at = now + 2;
+        std::vector<Ref> objs;
+        env_.list_class("LightningBallAnomaly", objs);
+        if (!objs.empty() && !amove_boxes()) objs.clear();
+        std::vector<std::pair<double, AmHost>> L;
+        int loaded = 0, unknown = 0;
+        for (Ref o : objs)
+        {
+            if (!env_.valid(o)) continue;
+            AmHost h;
+            if (!env_.location(o, h.p)) continue;
+            ++loaded;
+            h.ref = o;
+            std::string cls = first_token(env_.full_name(o));
+            h.box = amove_box(cls, h.p);
+            if (h.box < 0)
+            {
+                ++unknown;
+                if (M.nobox.insert(fmt("%d/%d", o.idx, o.ser)).second)
+                    env_.log(fmt("NOLA anommove: %s at %.0f,%.0f,%.0f is in no live box of s2u_anommove.tsv: not synced", cls.c_str(), h.p.x, h.p.y, h.p.z));
+                continue;
+            }
+            h.has = true;
+            double d = (h.p.x - pp.x) * (h.p.x - pp.x) + (h.p.y - pp.y) * (h.p.y - pp.y) + (h.p.z - pp.z) * (h.p.z - pp.z);
+            L.push_back({d, h});
+        }
+        std::stable_sort(L.begin(), L.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        size_t cap = (size_t)std::max(0.0, env_.flag("anommoven", 6));
+        M.loaded = loaded;
+        M.unknown = unknown;
+        if (L.size() > cap) L.resize(cap);
+        std::map<std::pair<int32_t, int32_t>, int> ids;
+        M.list.clear();
+        for (auto& [d, h] : L)
+        {
+            auto k = std::make_pair(h.ref.idx, h.ref.ser);
+            auto it = M.ids.find(k);
+            h.id = it != M.ids.end() ? it->second : ++M.next_id;
+            if (M.next_id > 999999) M.next_id = 0;
+            ids[k] = h.id;
+            M.list.push_back(h);
+        }
+        M.ids = std::move(ids);
+        if (loaded == 0) M.nobox.clear();
+    }
+    for (auto& h : M.list)
+    {
+        Vec3 q;
+        h.has = env_.valid(h.ref) && env_.location(h.ref, q);
+        if (h.has) h.p = q;
+    }
+}
+
+std::string World::out_am()
+{
+    Amove& M = amove_;
+    if (env_.flag("anommove", 1) != 1 || !env_.is_host()) return std::string();
+    std::string s;
+    for (auto& h : M.list)
+    {
+        if (!h.has) continue;
+        s += s.empty() ? "#AM:" : "|";
+        s += fmt("%d;%d;%.0f,%.0f,%.0f", h.id, h.box, h.p.x, h.p.y, h.p.z);
+        ++M.st_sent;
+    }
+    return s;
+}
+
+void World::amove_free(AmPair& p, const char* why, int id)
+{
+    bool live = env_.valid(p.ref);
+    bool ok = live && p.nav && env_.valid(p.nav) && env_.call(p.nav, "SetComponentTickEnabled", {Arg::boolean(true)});
+    ++amove_.st_free;
+    if (live) env_.log(fmt("NOLA anommove: host %d gone (%s) -> local ball free, nav tick on ok=%s", id, why, tf(ok)));
+    else env_.log(fmt("NOLA anommove: host %d: local ball left this PC (%s)", id, why));
+}
+
+void World::amove_client(double now)
+{
+    Amove& M = amove_;
+    std::string rem;
+    rem_union("AM", rem);
+    if (!rem.empty() && !amove_boxes()) rem.clear();
+    for (auto& ent : split_nonempty(rem, '|'))
+    {
+        auto f = split(ent, ';');
+        if (f.size() != 3) continue;
+        long lid, lbox;
+        if (!all_of_set(f[0], "0123456789") || !parse_long(f[0], lid)) continue;
+        if (!all_of_set(f[1], "0123456789") || !parse_long(f[1], lbox)) continue;
+        if (lbox < 0 || lbox >= (long)M.box.size() || !M.box[(size_t)lbox].ok) continue;
+        auto p3 = split(f[2], ',');
+        if (p3.size() != 3) continue;
+        long lx, ly, lz;
+        if (!all_of_set(p3[0], "-0123456789") || !all_of_set(p3[1], "-0123456789") || !all_of_set(p3[2], "-0123456789")) continue;
+        if (!parse_long(p3[0], lx) || !parse_long(p3[1], ly) || !parse_long(p3[2], lz)) continue;
+        int id = (int)lid;
+        int box = (int)lbox;
+        const AnomMoveRow& B = M.box[(size_t)box];
+        Vec3 hp{(double)lx, (double)ly, (double)lz};
+        auto it = M.pair.find(id);
+        if (it != M.pair.end() && (!env_.valid(it->second.ref) || it->second.box != box))
+        {
+            amove_free(it->second, "local ball changed", id);
+            M.pair.erase(it);
+            it = M.pair.end();
+        }
+        if (it == M.pair.end())
+        {
+            if (now >= M.list_at)
+            {
+                M.list_at = now + 2;
+                std::vector<Ref> objs;
+                env_.list_class("LightningBallAnomaly", objs);
+                M.list.clear();
+                for (Ref o : objs)
+                {
+                    AmHost h;
+                    h.ref = o;
+                    M.list.push_back(h);
+                }
+            }
+            Ref best;
+            double bd = 0;
+            Vec3 bq;
+            for (auto& h : M.list)
+            {
+                Ref o = h.ref;
+                if (!env_.valid(o)) continue;
+                bool used = false;
+                for (auto& [pid, pp] : M.pair) if (pp.ref == o) used = true;
+                if (used) continue;
+                if (first_token(env_.full_name(o)) != B.cls) continue;
+                Vec3 q;
+                if (!env_.location(o, q)) continue;
+                if ((q.x - B.x) * (q.x - B.x) + (q.y - B.y) * (q.y - B.y) + (q.z - B.z) * (q.z - B.z) > B.r * B.r) continue;
+                double d = (q.x - hp.x) * (q.x - hp.x) + (q.y - hp.y) * (q.y - hp.y) + (q.z - hp.z) * (q.z - hp.z);
+                if (!best || d < bd) { best = o; bd = d; bq = q; }
+            }
+            if (!best)
+            {
+                if (M.miss.insert(std::to_string(id)).second)
+                {
+                    ++M.st_miss;
+                    env_.log(fmt("NOLA anommove: host %d (%s, live box %d) at %.0f,%.0f,%.0f has no free local ball in that live box (not loaded here)", id, B.cls.c_str(), box, hp.x, hp.y, hp.z));
+                }
+                continue;
+            }
+            M.miss.erase(std::to_string(id));
+            AmPair np;
+            np.ref = best;
+            np.box = box;
+            np.from = np.to = np.at = bq;
+            Ref nav;
+            if (env_.prop_obj(best, "AnomalyNavigationComponent", nav)) np.nav = nav;
+            bool off = np.nav && env_.call(np.nav, "SetComponentTickEnabled", {Arg::boolean(false)});
+            ++M.st_new;
+            env_.log(fmt("NOLA anommove: %s host %d (live box %d) -> local ball at %.0f cm, nav tick off ok=%s", B.cls.c_str(), id, box, std::sqrt(bd), tf(off)));
+            it = M.pair.emplace(id, np).first;
+        }
+        AmPair& p = it->second;
+        Vec3 cur;
+        if (env_.location(p.ref, cur))
+        {
+            double e = std::sqrt((cur.x - p.at.x) * (cur.x - p.at.x) + (cur.y - p.at.y) * (cur.y - p.at.y) + (cur.z - p.at.z) * (cur.z - p.at.z));
+            if (p.seen > 0 && e > M.st_err) M.st_err = e;
+        }
+        bool tick_on = false;
+        if (p.seen > 0 && p.nav && env_.call_bool(p.nav, "IsComponentTickEnabled", tick_on) && tick_on)
+        {
+            ++M.st_rearm;
+            env_.call(p.nav, "SetComponentTickEnabled", {Arg::boolean(false)});
+        }
+        if (p.to.x != hp.x || p.to.y != hp.y || p.to.z != hp.z || p.seen <= 0)
+        {
+            p.from = p.at;
+            p.to = hp;
+            p.t0 = now;
+        }
+        p.seen = now;
+    }
+    for (auto it = M.pair.begin(); it != M.pair.end();)
+    {
+        if (now - it->second.seen > 1.0)
+        {
+            amove_free(it->second, "host stopped sending it", it->first);
+            it = M.pair.erase(it);
+        }
+        else ++it;
+    }
+    if (M.pair.empty() && rem.empty()) M.miss.clear();
+}
+
+void World::amove_frame()
+{
+    Amove& M = amove_;
+    if (M.pair.empty()) return;
+    double now = env_.now();
+    for (auto& [id, p] : M.pair)
+    {
+        if (!env_.valid(p.ref)) continue;
+        double a = (now - p.t0) / std::max(0.005, env_.flag("anomblend", 0.1));
+        if (a < 0) a = 0;
+        if (a > 1) a = 1;
+        Vec3 w{p.from.x + (p.to.x - p.from.x) * a, p.from.y + (p.to.y - p.from.y) * a, p.from.z + (p.to.z - p.from.z) * a};
+        Vec3 cur;
+        bool have = env_.location(p.ref, cur);
+        if (!have || std::fabs(cur.x - w.x) > 0.5 || std::fabs(cur.y - w.y) > 0.5 || std::fabs(cur.z - w.z) > 0.5)
+        {
+            if (env_.set_location(p.ref, w)) ++M.st_set;
+        }
+        p.at = w;
+    }
+}
+
+void World::amove_stats(double now)
+{
+    Amove& M = amove_;
+    if (M.st_at <= 0) M.st_at = now + 10;
+    if (now < M.st_at) return;
+    M.st_at = now + 10;
+    bool host = env_.is_host();
+    int n = 0;
+    for (auto& h : M.list) if (h.has) ++n;
+    if (host && (M.loaded > 0 || M.st_sent > 0))
+        env_.log(fmt("NOLA anommove 10 s (host): balls sent=%d of %d loaded here (cap %.0f, in no live box=%d), entries sent=%d", n, M.loaded, env_.flag("anommoven", 6), M.unknown, M.st_sent));
+    else if (!host && (!M.pair.empty() || M.st_new > 0 || M.st_free > 0 || M.st_miss > 0))
+        env_.log(fmt("NOLA anommove 10 s (client): balls following the host=%d new=%d freed=%d no_local_ball=%d moves=%d nav_tick_back_on=%d local_drift_max=%.0f cm",
+                     (int)M.pair.size(), M.st_new, M.st_free, M.st_miss, M.st_set, M.st_rearm, M.st_err));
+    M.st_sent = M.st_set = M.st_rearm = M.st_new = M.st_free = M.st_miss = 0;
+    M.st_err = 0;
 }
 
 std::vector<std::string> ViewMerge::merge(const std::vector<std::vector<std::pair<std::string, std::string>>>& per, double now)
@@ -2101,15 +2665,26 @@ int World::sessions_all()
 
 std::string World::out_an()
 {
-    Anom& A = anom_;
+    if (env_.flag("anomsync", 0) != 1) return std::string();
+    anom_prune(env_.now());
+    return out_an_v(-1);
+}
+
+// view -1: my own entries (2 players, every client); view v (host with a hub): mine plus the relayed entries of the other clients
+std::string World::out_an_v(int view)
+{
+    const Anom& A = anom_;
     if (env_.flag("anomsync", 0) != 1) return std::string();
     double now = env_.now();
-    std::vector<std::string> r;
-    std::vector<AnomOut> keep;
+    std::vector<std::string> r, rl;
     for (auto& o : A.out)
-        if (now < o.until) { r.push_back(o.e); keep.push_back(o); }
-    A.out = std::move(keep);
+        if (now < o.until) r.push_back(o.e);
+    if (view >= 0)
+        for (auto& o : A.relay)
+            if (now < o.until && o.from != view) rl.push_back(o.e);
     while (r.size() > 4) r.erase(r.begin());
+    while (rl.size() > 4) rl.erase(rl.begin());
+    r.insert(r.end(), rl.begin(), rl.end());
     if (r.empty()) return std::string();
     std::string s = "#AN:";
     for (size_t i = 0; i < r.size(); ++i) { if (i) s += '|'; s += r[i]; }

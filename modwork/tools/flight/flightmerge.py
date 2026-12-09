@@ -502,7 +502,7 @@ def main(argv=None):
     p = sub.add_parser("info")
     p.add_argument("inputs", nargs="+")
     p = sub.add_parser("collect")
-    p.add_argument("roots", nargs="+", help="bridge folders, e.g. C:\\nola_inst\\C")
+    p.add_argument("roots", nargs="+", help="bridge folders, e.g. D:\\nola_inst\\C")
     p.add_argument("--out", required=True)
     p.add_argument("--sessions", type=int, default=1)
     a = ap.parse_args(argv)

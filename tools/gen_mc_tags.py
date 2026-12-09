@@ -4,7 +4,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = os.path.normpath(os.path.join(ROOT, ".."))
-SRC = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\tools\s2fake\mc_tags.tsv"
+SRC = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\tools\s2fake\mc_tags.tsv"
 OUT = os.path.join(PORT, "data", "mc_tags.tsv")
 COLS = (("module", "s"), ("from", "s"), ("scope", "s"), ("relay", "i"), ("rule", "s"))
 SCOPES = ("peer", "host", "personal")

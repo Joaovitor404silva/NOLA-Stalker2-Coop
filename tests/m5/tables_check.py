@@ -6,7 +6,7 @@ from lupa import LuaRuntime
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-MOD = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork"
+MOD = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork"
 BRIDGE = MOD + r"\release\S2Coop\bridge"
 EXE = os.path.join(HERE, "build", "test_world.exe")
 DATA = os.path.join(ROOT, "data")

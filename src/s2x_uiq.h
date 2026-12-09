@@ -38,6 +38,10 @@ namespace x0::in::uiq
         void clear_prefix(std::string_view prefix, double now, bool queue, int max_lines);
         std::string compose(double now, int max_lines, int* shown = nullptr, int* waiting = nullptr) const;
         size_t lines() const { return L_.size(); }
+        // Where line id is: 0 = not on the board (never shown, cleared or expired), 1 = active but not in the board
+        // window's text (waiting behind other lines, the window is not up yet, or per-line widgets), 2 = in the text of
+        // the board window (queue mode).
+        int where(const std::string& id, double now) const;
         int board() const { return h_; }
         const std::string& board_text() const { return txt_; }
         const std::map<std::string, Line>& all() const { return L_; }

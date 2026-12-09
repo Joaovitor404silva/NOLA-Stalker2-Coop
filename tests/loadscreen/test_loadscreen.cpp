@@ -28,6 +28,16 @@ int main()
     check(lsx::waits(1, 0) && lsx::waits(0, 1) && !lsx::waits(0, 0), "wait branch = gameflow +0x31 || +0x32");
     check(lsx::peer_in(true, false, true) && !lsx::peer_in(false, false, false), "peer_in");
 
+    {
+        lsx::Dose d;
+        check(!lsx::dose_step(d, false, true, 5) && !d.on, "lsrad=0: radiation not watched");
+        check(!lsx::dose_step(d, true, false, -1) && !d.on, "radiation unreadable: nothing");
+        check(!lsx::dose_step(d, true, true, 5) && d.on && d.at == 5, "first read under the held screen = the level to keep");
+        check(!lsx::dose_step(d, true, true, 5.005) && d.held == 0, "noise below 0.01: nothing");
+        check(!lsx::dose_step(d, true, true, 4) && d.at == 4, "radiation falls (decay, medicine effect): the lower level is kept");
+        check(lsx::dose_step(d, true, true, 9) && d.held == 1 && d.at == 4 && d.last == 4, "radiation rises under the held screen: put back to the kept level");
+        check(!lsx::dose_step(d, true, true, 4) && d.held == 1, "after the put back: quiet");
+    }
     using lsx::Hw;
     using lsx::Hold;
     {

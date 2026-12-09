@@ -10,7 +10,7 @@ SRC = REPO / "src"
 CB = REPO / "cppbuild"
 REL = CB / "OutputRel" / "NolaNative" / "Game__Shipping__Win64" / "NolaNative.dll"
 DEV = CB / "Output" / "NolaNative" / "Game__Shipping__Win64" / "NolaNative.dll"
-BUILDER = Path(r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\tools\build_release_cpp.py")
+BUILDER = Path(r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\tools\build_release_cpp.py")
 fails = []
 passes = []
 

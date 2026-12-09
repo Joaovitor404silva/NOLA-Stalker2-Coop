@@ -1,6 +1,6 @@
 import argparse, os, re, shutil, subprocess, sys, tempfile
 
-GAME = "C:/Program Files (x86)/Steam/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl"
+GAME = "D:/SteamLibrary/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl"
 PAKSRC = GAME + "/ModWork/s2coop/paksrc"
 DATA = "D:/modding/cpp/S2CoopPort/data"
 REPAK = os.environ.get("REPAK", "D:/modding/tools/repak/repak.exe")

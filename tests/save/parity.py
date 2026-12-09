@@ -7,7 +7,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PORT = HERE.parent.parent
-CORE = Path(r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\Mods\S2CoopAlife\Scripts\s2core.lua")
+CORE_CANDIDATES = [
+    Path(r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\Mods\S2CoopAlife\Scripts\s2core.lua"),
+    PORT / "modwork" / "s2coop" / "Mods" / "S2CoopAlife" / "Scripts" / "s2core.lua",
+]
+CORE = next((p for p in CORE_CANDIDATES if p.exists()), CORE_CANDIDATES[-1])
 CORE_MD5 = "0b56e1b59fb6b0fa607c0a773b6bec88"
 RANGES = [(3879, 3884), (4050, 4077), (4143, 4147), (4296, 4473), (4475, 4757), (5021, 5256), (5258, 5469), (1040, 1141), (1664, 1700), (5956, 5970)]
 SORTED_FILES = re.compile(r"(client_applied\.txt|n7ap_.*\.txt|n7sv_pares\.txt)$")
@@ -140,6 +144,7 @@ def main():
     loot_path.parent.mkdir(parents=True, exist_ok=True)
     loot_path.write_text("\n".join(sids) + "\n", encoding="utf-8")
     defaults["sxscope"] = "0"
+    defaults["n7hsv"] = "0"
     pre = ["flag %s %s" % (k, v) for k, v in sorted(defaults.items())]
     only = sys.argv[1:]
     fails = 0

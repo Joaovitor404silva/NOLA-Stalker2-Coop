@@ -1,5 +1,6 @@
 #include "s2m_throw_logic.h"
 #include "s2m_bodies.h"
+#include "s2m_world.h"
 #include "s2x.h"
 
 #include <algorithm>
@@ -149,6 +150,7 @@ namespace s2m_throw
                 o.t0 = now;
                 o.stillAt = now;
                 g.own.push_back(o);
+                s2m::note_thrown(o.e.seq, std::sqrt(o.e.vx * o.e.vx + o.e.vy * o.e.vy + o.e.vz * o.e.vz), v.x, v.y, v.z, v.x, v.y, v.z);
                 g.sent++;
                 m01::note_throw();
                 if (g.sent <= 40)
@@ -187,6 +189,8 @@ namespace s2m_throw
                 if (!hv) vel = Vec3{};
                 o.e.x = v.x, o.e.y = v.y, o.e.z = v.z;
                 o.e.vx = vel.x, o.e.vy = vel.y, o.e.vz = vel.z;
+                // speed over this sample, so a bolt rolling under the anomaly's speed threshold or a grenade lying still sets nothing off
+                s2m::note_thrown(o.e.seq, dt > 0.01 ? mv / dt : std::sqrt(vel.x * vel.x + vel.y * vel.y + vel.z * vel.z), o.prev.x, o.prev.y, o.prev.z, v.x, v.y, v.z);
                 o.prev = v;
                 o.prevAt = now;
                 if (!o.ready && lg::tx_ready(o.e, x0::fi("thrvel", 1) == 1))
@@ -196,7 +200,9 @@ namespace s2m_throw
                 }
                 if (o.e.k == 'g' && o.ns.empty()) o.ns = ns_of(o.a);
                 if (mv > 3) o.stillAt = now;
-                bool rest = o.e.k == 'b' && now - o.stillAt > 1.0;
+                bool still = now - o.stillAt > 1.0;
+                if (o.e.k == 'g' && still) o.e.vx = o.e.vy = o.e.vz = 0;
+                bool rest = o.e.k == 'b' && still;
                 if (rest || now - o.t0 > x0::fd("thrlife", 8))
                 {
                     o.e.st = 'r';
@@ -230,11 +236,13 @@ namespace s2m_throw
         std::string out_th()
         {
             if (x0::fi("thr", 1) != 1 || g.own.empty()) return "";
+            double now = x0::now();
             std::vector<lg::Ent> v;
             for (auto& o : g.own)
             {
                 if (!o.ready && o.e.st == 'f') continue;
                 lg::Ent e = o.e;
+                if (e.st != 'f') e.age = std::max(0.0, now - o.endAt);
                 if (e.k == 'g' && e.st == 'x')
                 {
                     e.path = o.ns;
@@ -301,7 +309,7 @@ namespace s2m_throw
         {
             auto& V = g.rx[view];
             auto& act = g.actors[view];
-            lg::RxOut o = lg::rx_step(V, lg::parse(part), now, x0::fd("thrkeep", 6), x0::fd("threset", 3));
+            lg::RxOut o = lg::rx_step(V, lg::parse(part), now, x0::fd("thrkeep", 6), x0::fd("threset", 3), x0::fd("thrfresh", 1));
             for (int s : o.spawn)
             {
                 const lg::Ent& e = V.cm[s].e;
@@ -321,8 +329,10 @@ namespace s2m_throw
             for (int s : o.land)
             {
                 const lg::RxCopy& c = V.cm[s];
-                place(act[s], c, now);
-                x0::log(lg::fmt_line("NOLA throw: parafuso do parceiro seq=%d caiu em %.0f,%.0f,%.0f", s, c.e.x, c.e.y, c.e.z));
+                Ref& a = act[s];
+                if (!valid(a)) a = spawn_copy(c.e);
+                place(a, c, now);
+                x0::log(lg::fmt_line("NOLA throw: %s do parceiro seq=%d caiu em %.0f,%.0f,%.0f", c.e.k == 'b' ? "parafuso" : "granada", s, c.e.x, c.e.y, c.e.z));
             }
             for (int s : o.despawn)
             {
@@ -380,7 +390,10 @@ namespace
     {
         constexpr x0::Mod M = x0::Mod::bodies;
         x0::own_tag(M, "TH", [] { return s2m_throw::out_th(); });
-        x0::every(M, "throwTx", x0::Rate::t100, [] { s2m_throw::tick_tx(); });
+        // thrfast: track own bolts/grenades every frame (the scan keeps its own 0.09 / thridle s timer), so the copy on the other
+        // side follows a fresh position instead of one up to 100 ms old
+        x0::every(M, "throwTx", x0::Rate::t100, [] { if (x0::fi("thrfast", 0) != 1) s2m_throw::tick_tx(); });
+        x0::every(M, "throwTxF", x0::Rate::frame, [] { if (x0::fi("thrfast", 0) == 1) s2m_throw::tick_tx(); });
         x0::every(M, "throwRx", x0::Rate::frame, [] { s2m_throw::tick_rx(); });
     }
     ::x0::ModReg g_throw_reg(::x0::Mod::bodies, "throw", &throw_init);

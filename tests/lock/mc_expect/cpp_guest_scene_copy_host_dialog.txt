@@ -1,0 +1,32 @@
+> role client
+> flag lead 1
+> flag ldhold 10
+> flag ldown 1
+> pawn 1000 404100 550600 700
+> scene on
+> view on
+> interact none
+> dlgnpc 632
+> run 5000
+L 100 NOLA lead: dialogo de cena do host: sem trava, sem fechar, respostas so do host
+L 100 NOLA lead: respostas escondidas (cena do host)
+A vis 1
+> scene off
+> dspeer 0,1700000000,1,632
+> run 20000
+A vis 0
+L 5100 NOLA lead: respostas devolvidas (a cena do host acabou) ok=true
+L 5100 NOLA lead: a cena do host acabou com o dialogo ainda aberto: copia do host, livre, sem trava ate fechar (ldown)
+L 9000 NOLA ldsave: pawn #1 +8 s: NPCs vivos 0, sem interacao e nao nossos 0 (no registro 0); usaveis sem interacao 0 (no registro 0); camas 0, sem colisao 0; registro N=0 U=0
+> state
+S mine=0 peer=0 owner=
+> dspeer -
+> run 2900
+> state
+S mine=0 peer=0 owner=
+> run 600
+A end
+L 28200 NOLA cena: a cena do host acabou e o host esta sem dialogo ha 3 s: a copia do dialogo aqui fecha junto (XClearDialogQueue, qsceneclose) ok=true
+L 28300 NOLA lead: dialogo fechado (copia)
+> state
+S mine=0 peer=0 owner=

@@ -1,5 +1,7 @@
 #include "../../src/s2m_session.h"
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -24,6 +26,9 @@ struct Fake : Env {
     int weather = 0;
     double reqDur = 5;
     int emActive = 0;
+    bool model = false, native = false, seqOn = false;
+    double seqStart = 0;
+    std::vector<double> shifts;
     uintptr_t pawn = 1000;
     bool sleeping = false, alive = true;
     double hp = 100, sleepiness = 80, hunger = 10;
@@ -99,12 +104,25 @@ struct Fake : Env {
         else clk.gs = ((tod / 3600 - 9 + 24 * 1000) * 150);
         return SetTime::Ok;
     }
-    bool cmdWeather(bool force, int w) override { calls.push_back(std::string(force ? "XForceWeather " : "XSwitchToWeather ") + std::to_string(w)); weather = w; return true; }
-    bool cmdEm(const char* fn) override { calls.push_back(fn); return true; }
+    bool cmdWeather(bool force, int w) override {
+        calls.push_back(std::string(force ? "XForceWeather " : "XSwitchToWeather ") + std::to_string(w));
+        if (model && w == 7 && weather != 7) { seqOn = true; seqStart = t; }
+        weather = w;
+        return true;
+    }
+    bool cmdEm(const char* fn) override {
+        calls.push_back(fn);
+        if (model && std::string(fn) == "XStopEmission" && seqOn) { seqOn = false; if (weather == 7) weather = 0; }
+        return true;
+    }
+    void gameStep() { if (model && seqOn && t - seqStart >= 140) { seqOn = false; if (weather == 7) weather = 0; } }
+    bool lethal() { return model && seqOn && t - seqStart >= 60 && t - seqStart < 120; }
+    int emSeq(double& el) { el = 0; if (!native) return -1; if (!seqOn) return 0; el = t - seqStart; return 1; }
+    bool emSeqShift(double d) { if (!native || !seqOn) return false; seqStart += d; shifts.push_back(d); return true; }
     bool cmdStartSleep() override { calls.push_back("XStartSleep"); return true; }
     bool cmdSkipHours(int h) override { calls.push_back("XSkipTimeHours " + std::to_string(h)); return true; }
     bool cmdUnkillable(const std::string& u, bool on) override { calls.push_back("Unkillable " + u + (on ? " 1" : " 0")); return godOk; }
-    int emissionActive() override { return emActive; }
+    int emissionActive() override { return model ? (seqOn && weather == 7 ? 1 : 0) : emActive; }
     bool ioPawn(uintptr_t& a) override { if (!ioOk) return false; a = pawn; return true; }
     bool anyPawn(uintptr_t& a) override { if (!ioOk) return false; a = pawn; return true; }
     bool pawnSleeping() override { return sleeping; }
@@ -739,7 +757,215 @@ static void tEmissionCineKeep() {
     CHECK(!s.emGod());
 }
 
+static std::string hostTag(bool on, int n, int seq, double el) {
+    char b[64];
+    if (seq == 1) snprintf(b, sizeof b, "%d,%d,1,%.1f", on ? 1 : 0, n, el);
+    else snprintf(b, sizeof b, "%d,%d,0", on ? 1 : 0, n);
+    return b;
+}
+
+struct HostRun { double begin = 0, end = 0; int lethalAfter = 0, lethalAlone = 0; double leftover = 0; double clientStart = -1; };
+
+static HostRun scriptedHostEmission(Fake& f, Session& s, int pre, int total, int tail) {
+    HostRun r;
+    f.rwx = 7;
+    f.x1["E"] = hostTag(false, 0, 0, 0);
+    double t0 = f.t;
+    r.begin = t0 + pre;
+    r.end = r.begin + total;
+    for (int i = 0; i < pre + total + tail; i++) {
+        f.gameStep();
+        double he = f.t - r.begin;
+        bool hon = he >= 0 && he < total;
+        f.rwx = f.t - t0 < pre + total ? 7 : 0;
+        f.x1["E"] = hostTag(hon, hon || he >= total ? 1 : 0, hon ? 1 : 0, he);
+        keepFresh(f, 10.0 + i);
+        run(f, s, 1);
+        if (hon && f.seqOn && r.clientStart < 0) r.clientStart = f.seqStart;
+        if (!hon && f.lethal()) r.lethalAlone++;
+        if (f.t > r.end + 12) {
+            if (f.seqOn) r.leftover += 1;
+            if (f.lethal()) r.lethalAfter++;
+        }
+    }
+    return r;
+}
+
+static void tEmissionMirrorScripted() {
+    Fake f; defaults(f);
+    f.setNum("emmirror", 1);
+    f.setNum("emalign", 3);
+    f.setNum("emstart", 2);
+    f.model = true;
+    f.native = true;
+    Session s(f);
+    run(f, s, 2);
+    HostRun r = scriptedHostEmission(f, s, 40, 140, 150);
+    CHECK(r.lethalAfter == 0);
+    CHECK(r.leftover == 0);
+    CHECK(r.clientStart >= r.begin && r.clientStart - r.begin <= 3);
+    CHECK(f.has("host weather 7 with no running emission sequence"));
+    CHECK(r.lethalAlone == 0);
+    CHECK(f.shifts.empty());
+}
+
+static void tEmissionMirrorStory() {
+    Fake f; defaults(f);
+    f.setNum("emmirror", 1);
+    f.setNum("emalign", 3);
+    f.model = true;
+    f.native = true;
+    Session s(f);
+    run(f, s, 2);
+    HostRun r = scriptedHostEmission(f, s, 0, 61, 100);
+    CHECK(r.clientStart >= r.begin && r.clientStart - r.begin <= 3);
+    CHECK(r.leftover == 0);
+    CHECK(r.lethalAlone <= 1);
+    CHECK(f.called("XStopEmission"));
+    CHECK(!f.seqOn);
+}
+
+static void tEmissionMirrorStopAfterWeather() {
+    Fake f; defaults(f);
+    f.setNum("emmirror", 1);
+    f.model = true;
+    f.native = true;
+    Session s(f);
+    run(f, s, 2);
+    f.x1["E"] = hostTag(false, 1, 0, 0);
+    f.rwx = 0;
+    for (int i = 0; i < 15; i++) { keepFresh(f, 10.0 + i); run(f, s, 1); }
+    f.seqOn = true;
+    f.seqStart = f.t - 30;
+    f.weather = 0;
+    CHECK(f.emissionActive() == 0);
+    int lethal = 0;
+    for (int i = 0; i < 100; i++) { f.gameStep(); keepFresh(f, 30.0 + i); run(f, s, 1); if (f.lethal()) lethal++; }
+    CHECK(f.called("XStopEmission"));
+    CHECK(!f.seqOn);
+    CHECK(lethal == 0);
+    CHECK(f.has("mirror: host sequence none; mine running"));
+}
+
+static void tEmissionMirrorAlign() {
+    Fake f; defaults(f);
+    f.setNum("emmirror", 1);
+    f.setNum("emalign", 3);
+    f.model = true;
+    f.native = true;
+    Session s(f);
+    double hostBegin = f.t - 80;
+    f.rwx = 7;
+    double worst = 0;
+    int lethalAfter = 0;
+    for (int i = 0; i < 120; i++) {
+        f.gameStep();
+        double he = f.t - hostBegin;
+        bool hon = he < 140;
+        f.rwx = hon ? 7 : 0;
+        f.x1["E"] = hostTag(hon, 1, hon ? 1 : 0, he);
+        keepFresh(f, 10.0 + i);
+        run(f, s, 1);
+        if (i >= 5 && hon && f.seqOn) worst = std::max(worst, std::fabs((f.t - f.seqStart) - (f.t - hostBegin)));
+        if (f.t > hostBegin + 140 + 12 && f.lethal()) lethalAfter++;
+    }
+    CHECK(!f.shifts.empty());
+    CHECK(f.shifts.size() == 1);
+    CHECK(worst <= 3);
+    CHECK(lethalAfter == 0);
+    CHECK(f.has("behind the host's"));
+}
+
+static void tEmissionMirrorAhead() {
+    Fake f; defaults(f);
+    f.setNum("emmirror", 1);
+    f.setNum("emalign", 3);
+    f.model = true;
+    f.native = true;
+    Session s(f);
+    run(f, s, 2);
+    double hostBegin = f.t - 20;
+    f.rwx = 7;
+    f.weather = 7;
+    f.seqOn = true;
+    f.seqStart = f.t - 50;
+    double worst = 0;
+    int leftover = 0;
+    for (int i = 0; i < 160; i++) {
+        f.gameStep();
+        double he = f.t - hostBegin;
+        bool hon = he < 140;
+        f.rwx = hon ? 7 : 0;
+        f.x1["E"] = hostTag(hon, 1, hon ? 1 : 0, he);
+        keepFresh(f, 10.0 + i);
+        run(f, s, 1);
+        if (i >= 3 && hon && f.seqOn) worst = std::max(worst, std::fabs((f.t - f.seqStart) - (f.t - hostBegin)));
+        if (f.t > hostBegin + 140 + 3 && f.seqOn) leftover++;
+    }
+    CHECK(f.shifts.size() == 1);
+    CHECK(!f.shifts.empty() && f.shifts[0] > 27 && f.shifts[0] < 33);
+    CHECK(worst <= 3);
+    CHECK(leftover == 0);
+    CHECK(f.has("ahead of the host's"));
+}
+
+static void tEmissionMirrorHostTag() {
+    Fake f; defaults(f);
+    f.setNum("emmirror", 1);
+    f.isHost = true;
+    f.model = true;
+    f.native = true;
+    Session s(f);
+    run(f, s, 2);
+    CHECK(s.outEm() == "#E:0,0,0");
+    f.weather = 7;
+    f.seqOn = true;
+    f.seqStart = f.t;
+    run(f, s, 3);
+    CHECK(s.outEm().rfind("#E:1,1,1,3.", 0) == 0);
+    CHECK(f.has("mirror: host emission sequence running"));
+    f.weather = 0;
+    run(f, s, 3);
+    CHECK(s.outEm().rfind("#E:0,1,1,6.", 0) == 0);
+    f.seqOn = false;
+    run(f, s, 2);
+    CHECK(s.outEm() == "#E:0,1,0");
+    CHECK(f.has("mirror: host emission sequence over"));
+}
+
+static void tEmissionMirrorOff() {
+    Fake f; defaults(f);
+    f.setNum("emmirror", 0);
+    f.model = true;
+    f.native = true;
+    Session s(f);
+    run(f, s, 2);
+    f.rwx = 7;
+    f.x1["E"] = hostTag(false, 0, 0, 0);
+    for (int i = 0; i < 5; i++) { keepFresh(f, 10.0 + i); run(f, s, 1); }
+    CHECK(f.called("XForceWeather 7"));
+    CHECK(!f.has("mirror:"));
+    Fake g; defaults(g);
+    g.setNum("emmirror", 0);
+    g.isHost = true;
+    g.model = true;
+    g.native = true;
+    Session sg(g);
+    g.weather = 7;
+    g.seqOn = true;
+    g.seqStart = g.t;
+    run(g, sg, 3);
+    CHECK(sg.outEm() == "#E:1,1");
+}
+
 int main() {
+    tEmissionMirrorScripted();
+    tEmissionMirrorStory();
+    tEmissionMirrorStopAfterWeather();
+    tEmissionMirrorAlign();
+    tEmissionMirrorAhead();
+    tEmissionMirrorHostTag();
+    tEmissionMirrorOff();
     tPeer();
     tPeerLocalEnd();
     tEmission();

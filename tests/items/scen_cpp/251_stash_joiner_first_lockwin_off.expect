@@ -1,0 +1,44 @@
+h LOG NOLA TAKEN: 0 chaves lidas de taken.txt
+h LOG NOLA lootshare: 0 corpos (DeadBody) em s2u_cont.tsv
+c1 LOG NOLA lootshare: 0 corpos (DeadBody) em s2u_cont.tsv
+c1 LOG NOLA cbusy: class BP_IntChestItemContainer_C is a container
+h LOG NOLA mc bau: BP_IntChestItemContainer_C@4433,6546,-31 dado ao pid 1 (primeiro a pedir)
+h LOG NOLA cbusy: class BP_IntChestItemContainer_C is a container
+h STUB inter BP_IntChestItemContainer_C_1 0
+h LOG NOLA cbusy: BP_IntChestItemContainer_C@4433,6546,-31 in use by pid 1: BP_IntChestItemContainer_C_1 interaction off here (1 components)
+MARK t=c1-first-open
+c1 INV BP_IntChestItemContainer_C_1 A918D*3 Bandage*3 Vodka*1
+h LOG NOLA mc bau: BP_IntChestItemContainer_C@4433,6546,-31 solto pelo pid 1 (1.5 s)
+h STUB inter BP_IntChestItemContainer_C_1 1
+h LOG NOLA cbusy: BP_IntChestItemContainer_C@4433,6546,-31 free again (released by the host): interaction back on 1 components
+MARK t=c1-closed
+h LOG NOLA mc bau: BP_IntChestItemContainer_C@4433,6546,-31 dado ao pid 0 (primeiro a pedir)
+h LOG NOLA LOCK_REQ BP_IntChestItemContainer_C@4433,6546,-31
+h LOG NOLA LOCK_GRANT BP_IntChestItemContainer_C@4433,6546,-31
+h LOG NOLA itake: 1 recipientes em s2u_cont.tsv
+h LOG NOLA ptake: recipiente 83CB964F4C6EB1083289EC971EE63EF7 aberto; inventario anotado
+h LOG NOLA lscont: 1 recipientes em s2u_contk.tsv
+c1 STUB inter BP_IntChestItemContainer_C_1 0
+c1 LOG NOLA cbusy: BP_IntChestItemContainer_C@4433,6546,-31 in use by pid 0: BP_IntChestItemContainer_C_1 interaction off here (1 components)
+h LOG NOLA TAKEN +lsc@83CB964F4C6EB1083289EC971EE63EF7;A918Dx3,Bandagex6,Breadx1,Medkitx2 (total 1)
+h LOG NOLA lootshare: lista comum do corpo 83CB964F4C6EB1083289EC971EE63EF7: A918Dx3,Bandagex6,Breadx1,Medkitx2 (minha copia ja e igual)
+h LOG NOLA lscont: primeiro a abrir o recipiente 83CB964F4C6EB1083289EC971EE63EF7 (host): lista lida sem tirar nada: A918Dx3,Bandagex6,Breadx1,Medkitx2
+h LOG NOLA lscont: 83CB964F4C6EB1083289EC971EE63EF7 igualado a lista comum na janela aberta (0 tiradas contadas; nada tirado do jogador, janela aberta): +[] -[]
+c1 LOG NOLA TAKEN +lsc@83CB964F4C6EB1083289EC971EE63EF7;A918Dx3,Bandagex6,Breadx1,Medkitx2 (total 1)
+MARK t=host-open
+h INV BP_IntChestItemContainer_C_1 A918D*3 Bandage*6 Bread*1 Medkit*2
+h LOG NOLA LOCK_REL BP_IntChestItemContainer_C@4433,6546,-31
+h LOG NOLA ptake: recipiente 83CB964F4C6EB1083289EC971EE63EF7 fechado sem tirar nada
+c1 LOG NOLA lootshare: lista comum do corpo 83CB964F4C6EB1083289EC971EE63EF7: A918Dx3,Bandagex6,Breadx1,Medkitx2 (minha copia sera igualada)
+h LOG NOLA mc bau: BP_IntChestItemContainer_C@4433,6546,-31 solto pelo pid 0 (1.1 s)
+c1 STUB inter BP_IntChestItemContainer_C_1 1
+c1 LOG NOLA cbusy: BP_IntChestItemContainer_C@4433,6546,-31 free again (released by the host): interaction back on 1 components
+h LOG NOLA mc bau: BP_IntChestItemContainer_C@4433,6546,-31 dado ao pid 1 (primeiro a pedir)
+h STUB inter BP_IntChestItemContainer_C_1 0
+h LOG NOLA cbusy: BP_IntChestItemContainer_C@4433,6546,-31 in use by pid 1: BP_IntChestItemContainer_C_1 interaction off here (1 components)
+MARK t=c1-reopen
+c1 INV BP_IntChestItemContainer_C_1
+c1 MINE A918D*3 Bandage*3 Vodka*1
+h LOG NOLA mc bau: BP_IntChestItemContainer_C@4433,6546,-31 solto pelo pid 1 (1.0 s)
+h STUB inter BP_IntChestItemContainer_C_1 1
+h LOG NOLA cbusy: BP_IntChestItemContainer_C@4433,6546,-31 free again (released by the host): interaction back on 1 components

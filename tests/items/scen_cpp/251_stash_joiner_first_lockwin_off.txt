@@ -1,0 +1,60 @@
+# Live bug kept as reference (lockwin=0): the joiner's stash open happens in a second InventoryNew; only the stale first one is watched, so no LOCK_REQ, no lsl@, no ctake@: the host later opens its own full roll and makes the list
+nodes 2
+@all flag locks 1
+@all flag taken 1
+@all flag takenown 1
+@all flag loot 1
+@all flag ptake 1
+@all flag lootshare 1
+@all flag lscont 1
+@all flag contall 1
+@all flag cdeposit 1
+@all flag cloot 1
+@all flag mcitems 1
+@all flag cbusy 1
+@all flag ground 0
+@h flag lockfirst 1
+@all flag lockwin 0
+@all file s2u_cont.tsv 83CB964F4C6EB1083289EC971EE63EF7\tItemContainer\tBlueBox\t44328.3\t65457.6\t-310.8\tR02_03\t42
+@all file s2u_contk.tsv 83CB964F4C6EB1083289EC971EE63EF7\t44328\t65458\t-311\tBlueBox\tA918D,Bandage,Bread,Medkit,Vodka,Water,Document
+@all me 44000 65300 -311
+@all cont BP_IntChestItemContainer_C 1 44328.3 65457.6 -310.8
+@h ainv BP_IntChestItemContainer_C_1 Bread 1
+@h ainv BP_IntChestItemContainer_C_1 Bandage 6
+@h ainv BP_IntChestItemContainer_C_1 Medkit 2
+@h ainv BP_IntChestItemContainer_C_1 A918D 3
+@c1 ainv BP_IntChestItemContainer_C_1 Vodka 1
+@c1 ainv BP_IntChestItemContainer_C_1 Bandage 3
+@c1 ainv BP_IntChestItemContainer_C_1 A918D 3
+@c1 wstale 1
+run 0.5
+@c1 open BP_IntChestItemContainer_C_1
+@c1 vis 1
+run 1
+mark c1-first-open
+@c1 inv BP_IntChestItemContainer_C_1
+@c1 take BP_IntChestItemContainer_C_1 Vodka 1
+@c1 take BP_IntChestItemContainer_C_1 Bandage 3
+@c1 take BP_IntChestItemContainer_C_1 A918D 3
+run 0.5
+@c1 vis 0
+@c1 open -
+run 4
+mark c1-closed
+@h open BP_IntChestItemContainer_C_1
+@h vis 1
+run 1
+mark host-open
+@h inv BP_IntChestItemContainer_C_1
+@h vis 0
+@h open -
+run 1
+@c1 open BP_IntChestItemContainer_C_1
+@c1 vis 1
+run 1
+mark c1-reopen
+@c1 inv BP_IntChestItemContainer_C_1
+@c1 mine
+@c1 vis 0
+@c1 open -
+run 1

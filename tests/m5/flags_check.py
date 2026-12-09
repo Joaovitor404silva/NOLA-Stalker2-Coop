@@ -5,7 +5,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(os.path.dirname(os.path.dirname(HERE)), "src", "s2m_world.cpp")
 FLAGS = os.path.join(HERE, "build", "flags.txt")
-NEW = {"dobjfast": 1, "dobjfsec": 0.15, "dobjfmiss": 1, "mcworld": 1, "lockbrk": 1, "qobjsync": 1}
+NEW = {"dobjfast": 1, "dobjfsec": 0.15, "dobjfmiss": 1, "mcworld": 1, "lockbrk": 1, "qobjsync": 1, "anommove": 1, "anommoven": 6, "anomdmgchk": 1}
 SITE = {"dobjnear": 120, "dobjquiet": 6, "dobjrot": 10, "doorfix": 1, "ienecho": 10}
 
 

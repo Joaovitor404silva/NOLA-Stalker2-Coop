@@ -21,6 +21,7 @@ LOG NOLA ff: golpe #5 de HOST recusado (morto) dano=20.00 osso=head
 CALL me ForceSetHP 15
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #1 (hp 0.0 <= 15); morre em 30 s ou com F + medkit do outro jogador a 300 cm
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
 LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
 OUT me hp=15.0 alive=true
@@ -30,6 +31,8 @@ OUT me hp=15.0 alive=true
 CALL me ForceSetHP 30
 CALL me.cm SetMovementMode 1 0
 LOG NOLA LIFE: DE PE (reanimado pelo outro jogador com F + medkit, pedido #1 a 100 cm) depois de 0.9 s, hp=30
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
 OUT me hp=30.0 alive=true
@@ -50,6 +53,7 @@ CALL gm_keep 0
 LOG NOLA LIFE: GameManager god off volta a limpar o bit 0x2 do jogador (ok=true)
 CALL build XSetEntityUnkillableByUID 5 false
 LOG NOLA LIFE: Unkillable uid=5 desligado (lifegod desligado) ok=true
+LOG NOLA LIFE: downshield OFF after 4.5 s: 0 hits blocked (hp, gear and status untouched)
 OUT god_held=false bit=false
 LOG NOLA ff: golpe #11 de HOST recusado (sem Unkillable (lifegod)) dano=5.00 osso=None
 OUT me hp=95.0 alive=true

@@ -106,6 +106,7 @@ int main(int argc, char** argv)
     g_fl["pacwalk"] = FlagV{0, true};
     g_fl["paladder"] = FlagV{0, true};
     g_fl["paequip"] = FlagV{0, true};
+    g_fl["pasprintany"] = FlagV{0, true};
     while (std::getline(in, line))
     {
         g_line++;

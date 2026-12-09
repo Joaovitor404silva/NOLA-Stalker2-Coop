@@ -180,6 +180,8 @@ namespace x0::in
     struct LogSink
     {
         std::function<void(const std::string&)> out;
+        std::function<void(const std::string&)> tee;  // the session log; set by the DLL only
+        std::function<void(std::string_view)> secret;  // a name the session log must mask (x0::log_secret)
     };
     LogSink& log_sink();
     void set_role_for_test(const std::string& r, const std::wstring& dir);
@@ -205,6 +207,8 @@ namespace x0::in
             std::set<std::string> rneed;
             int sess_seen = 0;
             bool new_sess = false;
+            uint64_t ring_seen = 0, hist_n = 0;
+            std::deque<PosRec> hist;
         };
         std::array<View, kMaxClients> vw;
         Snap& snap = vw[0].snap;
@@ -242,7 +246,7 @@ namespace x0::in
         std::string put_text, put_h;
         int64_t outs = 0, ins = 0, outfail = 0;
         std::vector<std::string> logs;
-        struct LocalIn { bool ok = false; double x = 0, y = 0, z = 0, vx = 0, vy = 0, yaw = 0, pt = 0; };
+        struct LocalIn { bool ok = false; double x = 0, y = 0, z = 0, vx = 0, vy = 0, yaw = 0, pt = 0, at = -1; };  // at: when the pose was read (iostamp)
         std::string sid;
         int64_t f = 0;
         double proto_log_at = -100;
@@ -257,10 +261,12 @@ namespace x0::in
             std::function<bool(int, std::string&)> vget;
             std::function<bool(int, uint64_t&, std::string&)> vbye;
             std::function<bool(Roster&)> roster;
+            std::function<bool(int, uint64_t&, std::vector<std::pair<std::string, double>>&)> ring;
         };
         Mbox mbox;
         uint64_t& bye_seen = vw[0].bye_seen;
         std::string& mb_last = vw[0].mb_last;
+        std::vector<std::string> mb_q;  // snapshots the bridge tick took and the nat feed has not seen yet (at most 4)
         int views_n() const;
         bool hub_host() const;
         int view_pid(int v) const;
@@ -272,6 +278,7 @@ namespace x0::in
         bool io_step(const LocalIn& L, double now);
         std::string take_in(const std::string& text, double now, bool& changed);
         std::string take_in_view(int v, const std::string& text, double now, bool& changed);
+        void ring_pull(int v, double t);
         void run_producers();
         void dispatch();
         void dispatch_view(int v);
@@ -290,6 +297,7 @@ namespace x0::in
         bool nrdoor = false;
         double netrelmax = 120, netrelhold = 6, netrelseen = 300, peersilent = 5, netlockkeep = 0, peerleft = 60;
         bool peerbye = true;
+        bool netring = true;
         int netrelper = 40, appsper = 2;
     };
     Cfg bridge_cfg();
@@ -328,6 +336,9 @@ namespace x0::in
         int show(const std::string& body, const std::string& title, std::string& why);
         bool set(const std::string& body);
         bool mine();
+        Ref title();  // the title text widget of the message window while it shows our message, else empty
+        Ref text();   // its body text widget (a RichTextBlock), same condition
+        float opacity();  // how far the window has faded in (0..1) while it shows our message, else 0
         void release();
         void tick();
         std::string status();

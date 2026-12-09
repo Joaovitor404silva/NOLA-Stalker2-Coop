@@ -90,7 +90,10 @@ inv.off.comp	6b07eff	6b07eff	manifest:invnull,save,wpnsid,natdmg	48 8B 81 ?? ?? 
 inv.off.items	6b07f06	6b07f06	manifest:invnull,save,wpnsid	48 8B 88 ?? ?? ?? ?? 48 85 C9 74 ?? E8 ?? ?? ?? ??
 inv.off.ctr	ff1646	ff1646	manifest:items,save	48 8B 81 ?? ?? ?? ?? C3 41 57 41 56 41 55 41 54
 ldmgr.cleanup	361d26e	361d26e	manifest:ldmgr	48 83 EC 28 48 39 15 ?? ?? ?? ?? 75 09 80 3D ?? ?? ?? ?? 00 75 05 48 83 C4 28 C3 E8 ?? ?? ?? ?? 90 48 83 C4 28 E9 ?? ?? ?? ??
+fwar.leave	67a7a06	67a7a06	manifest:fwarsafe	41 56 56 57 53 48 83 EC 38 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 48 8B 0D ?? ?? ?? ?? E8
 pcompass.move	d2296	d2296	manifest:pcompass	48 8B 02 48 89 41 10 8B 42 08 89 41 18 F3 0F 10 41 10 F3 0F 10 49 14 F3 0F 10 15 2B 40 D9 08 F3
+refpose.reset	65a786	65a786	manifest:refposesafe	56 57 53 48 81 EC 80 00 00 00 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 78 48 8B B9 20 05 00 00
+refpose.leader	7cde5c	7cde5c	manifest:refposesafe	41 57 41 56 41 54 56 57 55 53 48 83 EC 50 44 89 CB 49 89 D6 48 89 CE
 s2m_cgcmc_x0	221f7d8	221f7d8	s2m_cgcmc_x0.cpp	56 57 53 48 83 EC 30 0F 29 74 24 20 0F 28 F1 48 89 CE 8B 05 C0 4F B3 08 8B 0D 86 6B CE 07 65 48
 s2m_cgcmc_x0	704a76	704a76	s2m_cgcmc_x0.cpp	41 57 41 56 41 55 41 54 56 57 55 53 48 83 EC 68 0F 29 7C 24 50 0F 29 74 24 40 4C 89 CE 48 89 D7
 s2m_cgcmc_x0	8ff99d	8ff99d	s2m_cgcmc_x0.cpp	F3 0F 10 0D 8F ED 5D 09 E8 2E FE 91 01 84 C0 0F 85 A8 00 00 00 48 83 7F 20 00 74 43 48 8B 07 48

@@ -7,7 +7,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-MOD = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork"
+MOD = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork"
 CORE = MOD + r"\s2coop\Mods\S2CoopAlife\Scripts\s2core.lua"
 BRIDGE = MOD + r"\release\S2Coop\bridge"
 DATA = os.path.join(ROOT, "data")
@@ -69,7 +69,7 @@ def cpp_only(scn, show):
 
 
 def compare(scn, show):
-    if os.path.basename(scn).startswith(("fast_", "mc_", "lock_")):
+    if os.path.basename(scn).startswith(("fast_", "mc_", "lock_", "amove_")):
         return cpp_only(scn, show)
     lua_out = run_lua(scn)
     cpp_out, rc = run_cpp(scn)

@@ -1,0 +1,85 @@
+> role client
+> flag lead 1
+> flag ldblk 1
+> flag vendtrade 1
+> flag ldhold 10
+> flag ldown 1
+> pawn 1000 432400 531600 187
+> run 300
+> copyctx
+R copyctx 0
+> scene on
+> run 300
+> copyctx
+R copyctx 1
+> scene recent
+> run 300
+> copyctx
+R copyctx 1
+> scene off
+> run 300
+> copyctx
+R copyctx 0
+> scene on
+> view on
+> interact 432508 531624 187
+> run 500
+L 1300 NOLA lead: dialogo de cena do host: sem trava, sem fechar, respostas so do host
+L 1300 NOLA lead: respostas escondidas (cena do host)
+A vis 1
+> copyctx
+R copyctx 1
+> scene off
+> run 500
+A vis 0
+L 1800 NOLA lead: respostas devolvidas (a cena do host acabou) ok=true
+L 1800 NOLA lead: a cena do host acabou com o dialogo ainda aberto: copia do host, livre, sem trava ate fechar (ldown)
+> copyctx
+R copyctx 1
+> view off
+> run 300
+L 2300 NOLA lead: dialogo fechado (copia)
+> copyctx
+R copyctx 0
+> view on
+> interact 432508 531624 187
+> run 500
+L 2600 NOLA vend: 96 vendedores em s2u_vendor.lua
+L 2600 NOLA lead: trava #1 tomada (dlg em 432508,531624,187): este lado lidera, o outro segue
+O 2600 #LK:c,1,1700000002,dlg,432508,531624,187
+> state
+S mine=1 peer=0 owner=client
+> copyctx
+R copyctx 0
+> view off
+> run 12000
+L 9000 NOLA ldsave: pawn #1 +8 s: NPCs vivos 0, sem interacao e nao nossos 0 (no registro 0); usaveis sem interacao 0 (no registro 0); camas 0, sem colisao 0; registro N=0 U=0
+L 13100 NOLA lead: trava #1 (dlg) solta: dialogo fechou (10.5 s)
+O 13100 -
+> copyctx
+R copyctx 0
+> peer h,20,1700000002,dlg,432508,531624,187
+> view on
+> interact none
+> dlgnpc 632
+> dlg E02_A1 E02_A2
+> run 2500
+L 16000 NOLA choice: tabela b91choice-1: 1281 NPCs de escolha (1007 resolviveis), 185 usaveis, 617 gatilhos
+L 17100 NOLA lead: dialogo aberto com o outro lado liderando (dlg #20): SEGURADO (respostas escondidas)
+L 17100 NOLA lead: respostas escondidas (o outro lado lidera)
+A vis 1
+> copyctx
+R copyctx 0
+> dspeer 0,1700000000,1,632
+> run 300
+> copyctx
+R copyctx 1
+> flag qscene 0
+> view off
+> dspeer -
+> run 300
+L 17900 NOLA lead: dialogo fechado (held)
+> scene on
+> run 300
+> copyctx
+R copyctx 0

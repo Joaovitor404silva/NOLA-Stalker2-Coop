@@ -1,7 +1,7 @@
 // names.tsv -> debugger symbols: s2dev.x64dbg.txt (x64dbg script: lbl mod.main()+rva, "name") and s2dev.map (MSVC-style MAP).
 // Usage: node gen_symbols.js [exe for section table]
 const fs = require('fs'), path = require('path');
-const D = 'C:\\modding\\s2names', EXE = process.argv[2] || 'C:\\S2DevRoot\\Stalker2\\Binaries\\Win64\\Stalker2-Win64-Shipping.exe';
+const D = 'D:\\modding\\s2names', EXE = process.argv[2] || 'D:\\S2DevRoot\\Stalker2\\Binaries\\Win64\\Stalker2-Win64-Shipping.exe';
 const rows = fs.readFileSync(path.join(D, 'names.tsv'), 'utf8').split(/\r?\n/).slice(1).filter(l => l).map(l => l.split('\t'));
 const fd = fs.openSync(EXE, 'r'); const h = Buffer.alloc(0x1000); fs.readSync(fd, h, 0, 0x1000, 0); fs.closeSync(fd);
 const pe = h.readUInt32LE(0x3c), coff = pe + 4, ns = h.readUInt16LE(coff + 2), soh = h.readUInt16LE(coff + 16), opt = coff + 20;

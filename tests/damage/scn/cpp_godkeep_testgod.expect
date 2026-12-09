@@ -1,0 +1,19 @@
+CALL build XSetEntityUnkillableByUID 0 true
+CALL gm_keep 1
+LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
+LOG NOLA testgod: LIGADO uid=0: Unkillable + hp de volta ao maximo a cada tick, dano roteado e queda ignorados
+OUT god_held=true bit=true
+CALL build XSetEntityUnkillableByUID 0 true
+GAME Unkillable bit lost
+OUT god_held=true bit=false
+CALL build XSetEntityUnkillableByUID 0 true
+LOG NOLA godkeep: Unkillable uid=0 PERDIDO (bit 0x2 lido 0) -> re-armado ok=true bit=1 (testgod, re-arme 5 s, 1 perda(s))
+OUT god_held=true bit=true
+GAME hit me 200.0 -> hp=0.0 alive=true god=true
+OUT me hp=0.0 alive=true
+GAME Unkillable bit lost
+CALL build XSetEntityUnkillableByUID 0 true
+OUT god_held=true bit=true
+CALL build XSetEntityUnkillableByUID 0 true
+LOG NOLA godkeep: 60 s (testgod uid=0): 4 re-armes, 1 perdidos, 1 ilegiveis, 0 falhas
+OUT god_held=true bit=true

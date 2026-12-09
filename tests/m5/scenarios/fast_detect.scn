@@ -1,6 +1,7 @@
 role host
 flag dobj 1
 flag doors 0
+flag anommove 0
 flag dobjgen 1
 flag dobjfast 1
 flag dobjfsec 0.15

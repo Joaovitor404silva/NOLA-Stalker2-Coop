@@ -1,0 +1,60 @@
+role host
+views 4 4 1 0
+flag downsecs 30
+flag revwait 0
+flag lifeguard 1
+flag downfreeze 1
+flag downgod 1
+flag downdie 1
+flag reviveitem 1
+flag reviveheal 1
+flag bothdie 1
+flag lifegod 1
+flag downdot 1
+flag revimm 5.2
+me 100 1 0 0 0
+set me uid 0
+vpeer 0 up - c1 1
+vpeer 1 up - c2 1
+vpeer 2 up - c3 1
+vpeer 3 up - c4 1
+vremote 0 200 0 0 0 1
+vremote 1 250 0 0 0 2
+vremote 2 150 0 0 0 3
+vremote 3 5000 0 0 0 4
+vx1 0 L a,100,100
+vx1 1 L a,100,100
+vx1 2 L a,100,100
+vx1 3 L a,100,100
+vx1 0 RV 0,0,0
+vx1 1 RV 0,0,0
+vx1 2 RV 0,0,0
+vx1 3 RV 0,0,0
+t 0
+do lifeGuard
+haz me 1 13 60 anomaly
+haz me 1 13 60 anomaly
+t 1
+do lifeGuard
+vx1 2 RV 1,0,0,1
+vremote 0 200 0 0 2 1
+vremote 1 250 0 0 2 2
+vremote 2 150 0 0 2 3
+vremote 3 5000 0 0 2 4
+t 2
+do lifeGuard
+hp me
+haz me 1 13 60 anomaly
+haz me 1 13 12 self
+set me rad 99
+t 2.1
+do lifeGuard
+vit me
+hp me
+set me hp 60
+haz me 6 5 10 npc
+hp me
+t 7.3
+do lifeGuard
+haz me 1 13 12 self
+hp me

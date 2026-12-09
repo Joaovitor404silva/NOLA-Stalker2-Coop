@@ -1,0 +1,25 @@
+# review 7c91cf57: c1 picks up with an instant count rise, c2 picks up the same drop but its count shows up 0.5 s late (pending);
+# the registry entry leaves first, the pending pick-up must still claim, lose and give the item back (no duplicate)
+nodes 3
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv Medkit 1
+@h vis 1
+run 1
+@h dropitem drop1 Medkit 1 5100 100 0
+run 3.5
+mark mirrored
+@c1 pickup BP_StaticItemContainer_C_s1 Medkit 1
+@c2 pick BP_StaticItemContainer_C_s1
+run 0.5
+@c2 myinv Medkit 1
+run 4
+mark race
+@c1 mine
+@c2 mine
+@h dstat

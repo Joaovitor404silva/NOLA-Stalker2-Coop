@@ -110,7 +110,9 @@ namespace s2r
             case K::joined:
             {
                 n.kind = SteamNote::Kind::joined;
-                int lp = x0_config().listen;
+                // Joining a lobby always makes this game a client, but a release game still has its boot
+                // role (host) here: x0_session(2) switches the role later. Use the client port now.
+                int lp = x0_config_role(false).listen;
                 steam::Link* l = link_ready();
                 if (!l)
                 {
@@ -178,6 +180,8 @@ namespace s2r
             sc.net_port = c.listen;
             double w = x0::fd("netsteamwait", 60);
             sc.wait_s = w > 0 ? w : 60;
+            sc.ice = (int)x0::fi("steamice", 7);
+            sc.route_log_s = x0::fd("steamroute", 10);
             const wchar_t* cl = GetCommandLineW();
             sc.cmdline = cl ? cl : L"";
             bool host = x0_session_mode() == 1;
@@ -231,7 +235,7 @@ namespace s2r
             l->leave();
             return;
         }
-        if (peer == "127.0.0.1" && port == l->port()) l->set_relay_port(x0_config().listen);
+        if (peer == "127.0.0.1" && port == l->port()) l->set_relay_port(x0_config_role(false).listen);  // join = client, before x0_session switches the role
         else l->leave();
     }
 
@@ -318,7 +322,12 @@ namespace s2r
                 std::lock_guard<std::mutex> g(g_smu);
                 if (g_link && g_link->running() && g_link->hosting()) g_link->host_limit(o.members, o.multi);
             });
-            x0::key(x0::Mod::x0, VK_HOME, [] { steam_invite(); });
+            x0::key(x0::Mod::x0, VK_HOME, [] {
+                // HOME is reserved for the hold-to-rescue action while downed.
+                const auto& downed = x0::iface().local_downed;
+                if (downed && downed()) return;
+                steam_invite();
+            });
             x0::cmd(x0::Mod::x0, "steam", &cmd);
             x0::status(x0::Mod::x0, [] { return steam_status(); });
             restart();

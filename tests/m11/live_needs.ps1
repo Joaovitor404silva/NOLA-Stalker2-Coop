@@ -1,4 +1,4 @@
-param([string]$Bridge = 'C:\nola_inst\D', [int]$Port = 27062, [string]$Log = 'C:\S2DevRoot2\Stalker2\Binaries\Win64\ue4ss\UE4SS.log', [switch]$NoRed)
+param([string]$Bridge = 'D:\nola_inst\D', [int]$Port = 27062, [string]$Log = 'D:\S2DevRoot2\Stalker2\Binaries\Win64\ue4ss\UE4SS.log', [switch]$NoRed)
 $ErrorActionPreference = 'Stop'
 $flags = Join-Path $Bridge 'flags.txt'
 

@@ -1,0 +1,35 @@
+role host
+flag lead 1
+mc 5 4 0
+pawn 1000 442207.0 470552.0 0
+npc n1 5001 442057.0 470452.0 832.0 1 1 1 0 0
+run 300
+vpeer 2 c,1,1700000001,dlg,442057.0,470452.0,832.0
+vpeer 1 c,4,1700000002,dlg,442057.0,470452.0,832.0
+run 300
+peer c,2,1700000003,trig,1,2,3
+run 300
+out
+ownerpid
+state
+view on
+interact 442057.0 470452.0 832.0
+run 500
+state
+leaddlg
+vpeer 1 -
+run 300
+out
+ownerpid
+vpeer 2 -
+run 300
+out
+ownerpid
+peer -
+run 300
+out
+ownerpid
+state
+run 600
+state
+leaddlg

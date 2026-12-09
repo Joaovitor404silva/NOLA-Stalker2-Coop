@@ -1,7 +1,9 @@
 #include "s2x.h"
 #include "s2m_bodies.h"
 #include "s2m_damage.h"
+#include "s2m_hitshield.h"
 #include "s2m_lock.h"
+#include "s2n_stimm.h"
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
@@ -20,7 +22,7 @@ namespace
     {
         std::string id, full;
         int kind = 0;
-        double hp = 100, mx = 100, bleed = 0, x = 0, y = 0, z = 0, vx = 0, vy = 0, vz = 0, capr = 34, caph = 88;
+        double hp = 100, mx = 100, bleed = 0, rad = 0, psy = 0, x = 0, y = 0, z = 0, vx = 0, vy = 0, vz = 0, capr = 34, caph = 88;
         bool alive = true, wounded = false, live = true, pawn = false, god = false;
         int64_t uid = -1;
         int focus = -1, cm = -1, cap = -1, pwn = -1;
@@ -48,8 +50,8 @@ namespace
     bool OTHERGOD = false;
     std::map<std::string, int> INV;
     std::function<void()> KEYF;
-    bool KEYDOWN = false;
-    bool TAKEOK = true;
+    bool KEYDOWN = false, HOME = false, TELEPORT_OK = true;
+    bool TAKEOK = true, TAKEDELAY = false, REFUNDOK = true;
     bool PARKED = false, CINE = false, CINEFZ = false;
     m01::Dmg DMG;
     std::map<std::string, std::function<void()>> ROWS;
@@ -67,7 +69,13 @@ namespace
     std::string FFB = "?";
     bool FFHOOK = true;
     std::vector<s2m::damage::MdHit> MDQ;
+    std::vector<s2m::damage::NdHit> NDQ;
     bool MDHOOK = true;
+    s2n_si::Gate SIG;
+    s2n_si::Stats SIS;
+    int64_t SIUNTIL = 0;
+    bool SIHOOK = true;
+    const uint32_t SIPL = 7, SIANOM = 0x8001688u, SINPC = 100;
 
     std::string ws2s(const wchar_t* w)
     {
@@ -123,9 +131,29 @@ namespace
         if (f == "GetMaxHP") { if (!o.pawn) return false; c.rnum = o.mx; return true; }
         if (f == "IsAlive") { if (!o.pawn) return false; c.rbool = o.alive; return true; }
         if (f == "GetBleeding") { if (!o.pawn) return false; c.rnum = o.bleed; return true; }
+        if (f == "GetRadiation") { if (!o.pawn) return false; c.rnum = o.rad; return true; }
+        if (f == "GetCurrentPsyPoints") { if (!o.pawn) return false; c.rnum = o.psy; return true; }
+        if (f == "ForceSetRadiation")
+        {
+            o.rad = c.num["Radiation"];
+            out("CALL " + o.id + " ForceSetRadiation " + f2("%.3f", o.rad));
+            return true;
+        }
+        if (f == "SetCurrentPsyPoints")
+        {
+            o.psy = c.num["PsyPoints"];
+            out("CALL " + o.id + " SetCurrentPsyPoints " + f2("%.3f", o.psy));
+            return true;
+        }
         if (f == "IsWounded") { c.rbool = o.wounded; return true; }
         if (f == "IsFallingWounded") { c.rbool = false; return true; }
         if (f == "K2_GetActorLocation") { c.rvec = {o.x, o.y, o.z}; return true; }
+        if (f == "K2_TeleportTo") {
+            c.rbool = TELEPORT_OK;
+            if (TELEPORT_OK) { o.x=c.rvec.x; o.y=c.rvec.y; o.z=c.rvec.z; }
+            out(std::string("TELEPORT ")+(TELEPORT_OK ? "ok " : "blocked ")+f2("%.0f",c.rvec.x)+","+f2("%.0f",c.rvec.y)+","+f2("%.0f",c.rvec.z));
+            return true;
+        }
         if (f == "GetVelocity") { c.rvec = {o.vx, o.vy, o.vz}; return true; }
         if (f == "GetScaledCapsuleRadius") { c.rnum = W[o.pwn].capr; return true; }
         if (f == "GetScaledCapsuleHalfHeight") { c.rnum = W[o.pwn].caph; return true; }
@@ -272,16 +300,20 @@ namespace x0
         if (LOGON) out("LOG " + std::string(text));
     }
     std::vector<std::string> UIREC;
+    bool UIECHO = false;
     void ui_msg(std::string_view id, std::string_view text, double secs)
     {
+        if (UIECHO) out("UI " + std::string(text));
         UIREC.push_back("MSG " + std::string(id) + " " + std::string(text) + " " + std::to_string((int)secs));
     }
     void screen_text_clear(std::string_view id)
     {
+        if (UIECHO) out("UI_CLEAR " + std::string(id));
         UIREC.push_back("CLEAR " + std::string(id));
     }
     void ui_top(std::string_view id, std::string_view text, double secs)
     {
+        if (UIECHO) out("UI_TOP " + std::string(text));
         UIREC.push_back("TOP " + std::string(id) + " " + std::string(text) + " " + std::to_string((int)secs));
     }
     void ui_top_clear(std::string_view id)
@@ -402,6 +434,8 @@ namespace x0
     Call& Call::o(const wchar_t* p, const Ref& v) { static_cast<CD*>(fn_)->ob[ws2s(p)] = idx_of(v); return *this; }
     Call& Call::n(const wchar_t* p, const wchar_t* fname) { static_cast<CD*>(fn_)->nm[ws2s(p)] = ws2s(fname); return *this; }
     Call& Call::s(const wchar_t* p, const std::wstring& v) { static_cast<CD*>(fn_)->nm[ws2s(p)] = ws2s(v.c_str()); return *this; }
+    Call& Call::v(const wchar_t*, const Vec3& v) { static_cast<CD*>(fn_)->rvec=v; return *this; }
+    Call& Call::r(const wchar_t*, const Rot& v) { static_cast<CD*>(fn_)->rrot=v; return *this; }
     bool Call::run()
     {
         ran_ = dispatch(idx_of(self_), *static_cast<CD*>(fn_));
@@ -414,6 +448,7 @@ namespace x0
     Ref Call::ro(const wchar_t*) const { return ref_of(static_cast<CD*>(fn_)->robj); }
     std::vector<Ref> Call::rarr(const wchar_t*) const { return {}; }
     bool Call::rv(Vec3& o, const wchar_t*) const { o = static_cast<CD*>(fn_)->rvec; return ran_; }
+    std::string Call::rn(const wchar_t*) const { return std::string(); }
     bool Call::rr(Rot& o, const wchar_t*) const { o = static_cast<CD*>(fn_)->rrot; return ran_; }
     bool call0(const Ref& self, const wchar_t* fn) { Call c(self, fn); return c.run(); }
     bool call_b(const Ref& self, const wchar_t* fn, bool def) { Call c(self, fn); return c.run() ? c.rb() : def; }
@@ -486,27 +521,28 @@ namespace x0
     bool own_tag_view(Mod, std::string_view tag, ProducerV p) { TAGV[std::string(tag)] = std::move(p); return true; }
     bool own_tag(Mod, std::string_view tag, Producer p) { TAGS[std::string(tag)] = std::move(p); return true; }
     int every(Mod, const char* name, Rate, std::function<void()> fn) { ROWS[name] = std::move(fn); return 1; }
+    void cmd(Mod, const char*, CmdFn) {}
     int hook(Mod, const wchar_t*, bool, std::function<void(const Ref&)>) { return 1; }
     int key(Mod, int vk, std::function<void()> on_press, std::initializer_list<int>, bool)
     {
         if (vk == 'F') KEYF = std::move(on_press);
         return 1;
     }
-    bool key_down(int vk) { return vk == 'F' && KEYDOWN; }
+    bool key_down(int vk) { return (vk == 'F' && KEYDOWN) || (vk == 0x24 && HOME); }
     std::function<std::string()> STATUSF;
     void status(Mod, std::function<std::string()> f) { STATUSF = std::move(f); }
     Iface& iface() { return IF; }
     bool data_tsv(std::string_view name, std::vector<TsvRow>& rows, std::string* err)
     {
-        if (name == "revive_items.tsv" || name == "revive_heal.tsv")
+        if (name == "revive_items.tsv" || name == "revive_heal.tsv" || name == "revive_dot.tsv" || name == "revive_immune.tsv")
         {
-            std::ifstream f(data_dir + "\\" + std::string(name));
+            std::ifstream f(data_dir + "/" + std::string(name));
             std::string line;
             bool head = true;
             int kcols = 0;
             while (std::getline(f, line))
             {
-                if (!line.empty() && line.back() == '') line.pop_back();
+                if (!line.empty() && line.back() == '\r') line.pop_back();
                 std::vector<std::string> c;
                 size_t b = 0;
                 while (true)
@@ -573,6 +609,13 @@ namespace m01
     }
     void note_local_shot(const x0::Vec3&, const x0::Vec3&) {}
     void ff_flinch(int, double, const std::string&) {}
+    bool nd_flinch(int view, double amount, const std::string& bone, const std::function<bool(x0::Vec3&)>& src)
+    {
+        x0::Vec3 q;
+        bool has = src && src(q);
+        out("CALL nd_flinch v" + std::to_string(view) + " dmg=" + f2("%.2f", amount) + " bone=" + bone + " from=" + (has ? f2("%.0f", q.x) + "," + f2("%.0f", q.y) : std::string("none")));
+        return true;
+    }
 }
 
 extern "C" bool s2m_life_gm_keep(bool on)
@@ -606,6 +649,18 @@ extern "C" double s2m_life_lowhp() { return LOWHP; }
 
 extern "C" int s2m_life_load_tries() { return LOADTRIES; }
 
+int LOADBEGINS = 0;
+bool GODBITX = false;
+extern "C" int s2m_load_begins(char*) { return LOADBEGINS; }
+
+extern "C" int s2m_life_god_bit(uint64_t pawn)
+{
+    if (GODBITX || pawn < 0x1000) return -1;
+    int i = (int)((pawn - 0x1000) / 16);
+    if (i < 0 || i >= (int)W.size() || !W[i].live) return -1;
+    return W[i].god ? 1 : 0;
+}
+
 extern "C" int s2m_life_load_hidden(int* builds)
 {
     if (builds) *builds = LOADBUILDS;
@@ -616,8 +671,14 @@ int main(int argc, char** argv)
 {
     if (argc < 3) return 2;
     data_dir = argv[1];
-    load_flags(data_dir + "\\flags_s2core.tsv");
-    load_flags(data_dir + "\\flags_main.tsv");
+    load_flags(data_dir + "/flags_s2core.tsv");
+    load_flags(data_dir + "/flags_main.tsv");
+    for (int i = 3; i < argc; ++i)
+    {
+        std::string kv = argv[i];
+        size_t eq = kv.find('=');
+        if (eq != std::string::npos) FL[kv.substr(0, eq)] = parse_val(kv.substr(eq + 1));
+    }
     MED = add("med", "CppMediator /Script/Stalker2.Default__CppMediator", false);
     PC = add("pc", "PlayerController /Game:PersistentLevel.pc", false);
     BLD = add("build", "CustomConsoleManagerBuild /Game:PersistentLevel.build", false);
@@ -630,12 +691,34 @@ int main(int argc, char** argv)
     s2m::damage::links().nd_on = [] { return x0::fi("natdmg", 0) == 1; };
     s2m::damage::links().item_take = [](const std::string& sid) {
         out("CALL itemRemove P " + sid + " 1 -> " + (TAKEOK ? "true" : "false"));
-        if (TAKEOK && INV[sid] > 0) INV[sid]--;
+        if (TAKEOK && !TAKEDELAY && INV[sid] > 0) INV[sid]--;
         return TAKEOK;
+    };
+    s2m::damage::links().item_refund = [](const std::string& sid) {
+        out("CALL itemRefund " + sid);
+        if (REFUNDOK) INV[sid]++;
+        return REFUNDOK;
     };
     s2m::damage::links().shot_deny = [](const x0::Ref&) { return false; };
     s2m::damage::links().last_cause = [](double& age) { int c = LHC; LHC = 0; age = c ? NOW - LHAT : 1e9; return c; };
     s2m::damage::links().die_follow = [] { out("CALL die_follow"); };
+    s2m::damage::links().st_arm = [](double secs, const std::vector<std::pair<int, int>>& pairs) {
+        if (!SIHOOK) return -1;
+        SIG.clear();
+        for (const auto& p : pairs) SIG.add(p.first, p.second);
+        SIS = {};
+        SIUNTIL = (int64_t)std::llround((NOW + secs) * 1000.0);
+        out("CALL st_arm " + f2("%.1f", secs) + " pairs=" + std::to_string(SIG.pairs));
+        return SIG.pairs;
+    };
+    s2m::damage::links().st_end = [](long& held, double& dmg, std::string& by) {
+        SIUNTIL = 0;
+        held = SIS.n;
+        dmg = SIS.dmg;
+        by = SIS.text();
+        SIS = {};
+        out("CALL st_end");
+    };
     s2m::damage::links().ff_bodies = [](bool on, const std::vector<s2m::damage::FfBody>& b) {
         std::string t = on ? "on" : "off";
         for (const auto& x : b) t += " v" + std::to_string(x.view) + ":p" + std::to_string(x.pid) + ":" + (idx_of(x.body) >= 0 ? W[idx_of(x.body)].id : std::string("?"));
@@ -646,6 +729,11 @@ int main(int argc, char** argv)
     s2m::damage::links().ff_take = [] {
         std::vector<s2m::damage::FfHit> q;
         q.swap(FFQ);
+        return q;
+    };
+    s2m::damage::links().nd_take = [] {
+        std::vector<s2m::damage::NdHit> q;
+        q.swap(NDQ);
         return q;
     };
     s2m::damage::links().ff_apply = [](const x0::Ref& pw, const s2m::damage::FfHit& h) {
@@ -682,6 +770,7 @@ int main(int argc, char** argv)
         return 1;
     };
     s2m::damage::links().md_stat = [](bool& any) { any = false; return std::string(); };
+    s2m::damage::links().sc_cfg = [](bool on) { out(std::string("CALL sc_cfg ") + (on ? "on" : "off")); };
     PEER.state = x0::Peer::up;
     SNAP.ok = true;
     LOGON = true;
@@ -700,6 +789,7 @@ int main(int argc, char** argv)
         auto D = [&](size_t k) { return std::strtod(a[k].c_str(), nullptr); };
         if (cmd == "role") ROLE = a[0];
         else if (cmd == "flag") FL[a[0]] = parse_val(a[1]);
+        else if (cmd == "uiecho") x0::UIECHO = a[0] == "1";
         else if (cmd == "t") NOW = D(0);
         else if (cmd == "uidump")
         {
@@ -723,6 +813,8 @@ int main(int argc, char** argv)
             if (k == "hp") W[i].hp = D(2);
             else if (k == "alive") W[i].alive = a[2] == "1";
             else if (k == "bleed") W[i].bleed = D(2);
+            else if (k == "rad") W[i].rad = D(2);
+            else if (k == "psy") W[i].psy = D(2);
             else if (k == "uid") W[i].uid = std::strtoll(a[2].c_str(), nullptr, 10);
             else if (k == "focus") W[i].focus = find(a[2]);
             else if (k == "wounded") W[i].wounded = a[2] == "1";
@@ -755,8 +847,12 @@ int main(int argc, char** argv)
         else if (cmd == "unload") s2m_downview_unload();
         else if (cmd == "inv") INV[a[0]] = (int)D(1);
         else if (cmd == "invq") out("OUT inv " + a[0] + "=" + std::to_string(INV[a[0]]));
+        else if (cmd == "takedelay") TAKEDELAY = a[0] == "1";
+        else if (cmd == "refundok") REFUNDOK = a[0] == "1";
         else if (cmd == "takeok") TAKEOK = a[0] == "1";
         else if (cmd == "keyf") { if (KEYF) KEYF(); }
+        else if (cmd == "home") HOME = a[0] == "1";
+        else if (cmd == "teleportok") TELEPORT_OK = a[0] == "1";
         else if (cmd == "keydown") KEYDOWN = a[0] == "1";
         else if (cmd == "loadtry")
         {
@@ -775,6 +871,26 @@ int main(int argc, char** argv)
             if (o.hp <= 0 && !o.god) o.alive = false;
             out("GAME hit " + o.id + " " + f2("%.1f", D(1)) + " -> hp=" + f2("%.1f", o.hp) + " alive=" + (o.alive ? "true" : "false") + " god=" + (o.god ? "true" : "false"));
         }
+        else if (cmd == "haz")
+        {
+            Obj& o = W[find(a[0])];
+            std::string who = a.size() > 4 ? a[4] : "self";
+            uint32_t atk = who == "anomaly" ? SIANOM : who == "npc" ? SINPC : SIPL;
+            uint8_t ty = (uint8_t)D(1), src = (uint8_t)D(2);
+            bool held = SIG.hold(atk, SIPL, ty, src, (int64_t)std::llround(NOW * 1000.0), SIUNTIL);
+            if (held) SIS.add(ty, src, D(3));
+            else
+            {
+                o.hp = std::max(0.0, o.hp - D(3));
+                if (o.hp <= 0 && !o.god) o.alive = false;
+            }
+            out("GAME damage entry " + o.id + " type/source " + a[1] + "/" + a[2] + " " + f2("%.2f", D(3)) + " attacker=" + who + (held ? " -> HELD" : " -> applied") + " hp=" +
+                f2("%.1f", o.hp));
+        }
+        else if (cmd == "sihook") SIHOOK = a[0] == "1";
+        else if (cmd == "godlose") { W[ME].god = false; out("GAME Unkillable bit lost"); }
+        else if (cmd == "loadbegin") { LOADBEGINS++; out("GAME load begins #" + std::to_string(LOADBEGINS)); }
+        else if (cmd == "godbitx") GODBITX = a[0] == "1";
         else if (cmd == "godq") out(std::string("OUT god_held=") + (s2m_damage_god_held() ? "true" : "false") + " bit=" + (W[ME].god ? "true" : "false"));
         else if (cmd == "views")
         {
@@ -799,12 +915,19 @@ int main(int argc, char** argv)
             p.left = a.size() > 2 && a[2] == "left";
             if (a.size() > 3) { p.id = a[3]; p.sessions = (int)D(4); }
         }
+        else if (cmd == "ack")
+        {
+            std::string token = TAGS["RT"]();
+            token = token.substr(token.find(',') + 1);
+            X1V[(int)D(0)]["RA"] = "1|" + a[1] + "," + a[2] + "," + a[3] + "," + token;
+        }
         else if (cmd == "vx1")
         {
             auto& m = X1V[(int)D(0)];
             if (a.size() < 3 || a[2] == "-") m.erase(a[1]);
             else m[a[1]] = a[2] == "=" ? "" : a[2];
         }
+        else if (cmd == "vseq") SNAPV[(int)D(0)].seq = std::strtoull(a[1].c_str(), nullptr, 10);
         else if (cmd == "vtgt") TGTV[(int)D(0)] = find(a[1]);
         else if (cmd == "vpup") PUPV[(int)D(0)] = find(a[1]);
         else if (cmd == "vdev") DMGV[(int)D(0)].list.push_back({std::strtoll(a[1].c_str(), nullptr, 10), D(2), D(3)});
@@ -850,6 +973,15 @@ int main(int argc, char** argv)
             FFQ.push_back(h);
         }
         else if (cmd == "ffhook") FFHOOK = a[0] == "1";
+        else if (cmd == "ndcap")
+        {
+            s2m::damage::NdHit h;
+            h.view = (int)D(0);
+            h.dmg = D(1);
+            h.atk = std::strtoll(a[2].c_str(), nullptr, 10);
+            h.bone = a[3];
+            NDQ.push_back(h);
+        }
         else if (cmd == "mdcap")
         {
             s2m::damage::MdHit h;
@@ -870,9 +1002,11 @@ int main(int argc, char** argv)
             const std::string& n = a[0];
             if (n == "dmgStr") out("OUT " + TAGS["D"]());
             else if (n == "lifeStr") out("OUT " + TAGS["L"]());
+            else if (n == "raStr") out("OUT " + TAGS["RA"]());
             else if (n == "rvStr") out("OUT " + TAGS["RV"]());
             else if (n == "ffStr") out("OUT " + TAGS["FF"]());
             else if (n == "mdStr") out("OUT " + TAGS["MD"]());
+            else if (n == "scStr") out("OUT " + TAGS["SC"]());
             else if (n == "goStr") out("OUT " + TAGS["GO"]());
             else if (n == "statusStr") out("OUT " + x0::STATUSF());
             else if (n == "dvStr") out("OUT v" + a[1] + " " + TAGV["Dv"]((int)D(1)));
@@ -888,6 +1022,18 @@ int main(int argc, char** argv)
             ROWS["shotsIn"]();
             SNAP.shots.clear();
         }
+        else if (cmd == "vit") out("OUT " + a[0] + " rad=" + f2("%.3f", W[find(a[0])].rad) + " psy=" + f2("%.3f", W[find(a[0])].psy) + " bleed=" + f2("%.2f", W[find(a[0])].bleed));
+        else if (cmd == "bartick")
+        {
+            Obj& o = W[find(a[0])];
+            double bar = a[1] == "rad" ? o.rad : a[1] == "psy" ? o.psy : o.bleed;
+            bool hit = bar >= D(2);
+            if (hit) o.hp = std::max(0.0, o.hp - D(3));
+            if (hit && o.hp <= 0 && !o.god) o.alive = false;
+            out("OUT bartick " + a[0] + " " + a[1] + "=" + f2("%.3f", bar) + (hit ? " hit " + f2("%.2f", D(3)) : " no damage") + " hp=" + f2("%.1f", o.hp));
+        }
+        else if (cmd == "shieldq")
+            out(std::string("OUT shield ") + a[0] + "=" + (s2m::hitshield::blocks(static_cast<uint32_t>(D(0)), s2m::hitshield::clock_ms()) ? "true" : "false"));
         else if (cmd == "hp") out("OUT " + a[0] + " hp=" + f2("%.1f", W[find(a[0])].hp) + " alive=" + (W[find(a[0])].alive ? "true" : "false"));
     }
     return 0;

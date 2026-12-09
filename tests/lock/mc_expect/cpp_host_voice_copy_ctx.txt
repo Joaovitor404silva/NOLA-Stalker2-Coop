@@ -1,0 +1,19 @@
+> role host
+> flag lead 1
+> flag ldhold 10
+> flag ldown 1
+> pawn 1000 432400 531600 187
+> scene on
+> run 300
+> copyctx
+R copyctx 0
+> view on
+> interact 432508 531624 187
+> run 500
+L 400 NOLA lead: dialogo de cena do host: sem trava, sem fechar, respostas so do host
+L 400 NOLA lead: respostas escondidas (cena do host)
+A vis 1
+> state
+S mine=0 peer=0 owner=
+> copyctx
+R copyctx 0

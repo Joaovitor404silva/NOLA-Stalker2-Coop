@@ -1,0 +1,24 @@
+# live 2026-11-14 12:28:59 pair 2: the client's mirror of a host Medkit was destroyed (not picked up) next to the client: it claimed, won, saw no count change and the item was lost for everyone
+# a mirror that vanishes with no rise in the local count is not a pick-up: no claim, it left the world and is spawned again (after the 3 s wait for the game's copy)
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv Medkit 1
+@h vis 1
+run 1
+@h dropitem drop1 Medkit 1 5100 100 0
+run 3.5
+mark mirrored
+@c1 ncont Medkit
+@c1 gone BP_StaticItemContainer_C_s1
+run 8
+mark after
+@h dstat
+@c1 dstat
+@c1 ncont Medkit
+@c1 mine

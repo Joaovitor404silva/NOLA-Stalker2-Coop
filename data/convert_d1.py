@@ -19,7 +19,7 @@ from collections import Counter
 
 from lupa import LuaRuntime
 
-GAME = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl"
+GAME = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl"
 MW = os.path.join(GAME, "ModWork")
 BRIDGE = os.path.join(MW, "release", "S2Coop", "bridge")
 SCRIPTS = os.path.join(MW, "s2coop", "Mods", "S2CoopAlife", "Scripts")

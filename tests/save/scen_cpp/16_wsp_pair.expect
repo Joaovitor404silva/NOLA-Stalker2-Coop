@@ -46,6 +46,7 @@ LOG NOLA wsplice: splicing the host world of save #1 (kh=3, wp_in\c6ad219ea28b4_
 CMD wsp done spliced-1
 CMD ticks 2 1
 LOG NOLA wsplice: client save 11111111 (pair #1) now holds the host world of save #1 (kh=3) and this client's own character, 2.0 s: spliced-1
+LOG NOLA wsplice: no host step record came with the spliced world of save #1: client save 11111111 keeps the client's own record
 CMD part B 5,3,c6ad219ea28b4,0,2,3,abc
 CMD tick
 LOG NOLA csave1: host salvou (#2, kh=3, campanha c6ad219ea28b4): o cliente salva agora
@@ -75,3 +76,4 @@ LOG NOLA wsplice: splicing the host world of save #2 (kh=3, wp_in\c6ad219ea28b4_
 CMD wsp done spliced-2
 CMD ticks 3 1
 LOG NOLA wsplice: client save 22222222 (pair #2) now holds the host world of save #2 (kh=3) and this client's own character, 3.0 s: spliced-2
+LOG NOLA wsplice: no host step record came with the spliced world of save #2: client save 22222222 keeps the client's own record

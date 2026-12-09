@@ -1,0 +1,19 @@
+role host
+flag lead 1
+flag ldhold 10
+pawn 1000 406900 548600 544
+view on
+interact none
+dlgnpc 632
+run 300
+dsout
+dspick E02_A2
+dsout
+run 1500
+dsout
+view off
+run 300
+dsout
+time 40000
+run 100
+dsout

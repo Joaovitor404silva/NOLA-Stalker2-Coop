@@ -8,6 +8,9 @@
 #include "s2x_int.h"
 #include "s2r_net.h"
 #include "s2r_x0.h"
+#include "s2x_slog.h"
+#include "s2x_ui.h"
+#include "s2m_text.h"
 #include <cstring>
 #include <optional>
 #include <unordered_map>
@@ -82,17 +85,54 @@ namespace x0::in
             log(std::string("NUM0: ponte ") + (g_on ? "true" : "false"));
         }
 
+        // Report key (1.4.1): a marker in the session log + one file with the session so far, for the player to send us.
+        void report_key()
+        {
+            SYSTEMTIME t;
+            GetLocalTime(&t);
+            char h[400];
+#ifdef S2X_RELEASE
+            const char* kind = "release";
+#else
+            const char* kind = "dev";
+#endif
+            std::snprintf(h, sizeof h, "NOLA report\r\nwhen: %04d-%02d-%02d %02d:%02d:%02d (local time of this PC)\r\nbuild: %s %s (%s)\r\nrole: %s\r\nmade by: the report key (Ctrl+F10)",
+                          t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond, __DATE__, __TIME__, kind, role().c_str());
+            std::wstring p = slog::report(h, now());
+            std::string name = p.empty() ? std::string() : s2r::narrow(p.substr(p.find_last_of(L"\\/") + 1));
+            if (p.empty()) log("NOLA report: the report file could not be written");
+            else log("NOLA report: written to reports\\" + name + " in the NOLA folder; completed with what follows in 20 s");
+            std::string m = nola_text::tx(p.empty() ? nola_text::T::report_failed : nola_text::T::report_saved);
+            size_t ph = m.find("%s");  // the text is a translation: put the name in by hand, never as a format string
+            if (ph != std::string::npos) m.replace(ph, 2, name);
+            ui_top("nolareport", m, 10);
+        }
+
         void setup()
         {
             if (g_keyed) return;
             g_keyed = true;
             key(Mod::x0, VK_NUMPAD0, [] { toggle(); });
+            int rk = (int)fi("reportkey", VK_F10);
+            if (rk > 0) key(Mod::x0, rk, [] { report_key(); }, {VK_CONTROL});
+            every(Mod::x0, "slog", Rate::t1000, [] { slog::tick(now()); });
+#ifndef S2X_RELEASE
+            cmd(Mod::x0, "report", [](const std::vector<std::string>&) { report_key(); return std::string("report: done"); });  // dev command: the same as the key
+#endif
             auto& B = bridge();
             B.mbox.on = [] { return s2r::x0_mailbox(); };
             B.mbox.put = [](std::string s) { s2r::x0_out(std::move(s)); };
             B.mbox.get = [](std::string& s) { return s2r::x0_in(s); };
             B.mbox.bye = [](uint64_t& seen, std::string& sid) { return s2r::x0_take_bye(seen, sid); };
             B.mbox.vget = [](int v, std::string& s) { return s2r::x0_in_view(v, s); };
+            B.mbox.ring = [](int v, uint64_t& seen, std::vector<std::pair<std::string, double>>& out)
+            {
+                size_t n0 = out.size();
+                if (!s2r::x0_ring(v, seen, out)) return false;
+                double shift = now() - s2r::x0_clock();  // both steady clocks on this PC: move arrival times onto now()
+                for (size_t i = n0; i < out.size(); ++i) out[i].second += shift;
+                return true;
+            };
             B.mbox.vbye = [](int v, uint64_t& seen, std::string& sid) { return s2r::x0_take_bye_view(v, seen, sid); };
             B.mbox.roster = [](Roster& r)
             {
@@ -187,6 +227,8 @@ namespace x0::in
             if (call_v(pawn, L"K2_GetActorLocation", p))
             {
                 L.ok = true;
+                // iostamp: the snapshot time is when the position was read, not after the producers ran (0.5-3 ms later, varying)
+                if (fi("iostamp", 1) == 1) L.at = io_t;
                 L.x = p.x;
                 L.y = p.y;
                 L.z = p.z;

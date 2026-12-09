@@ -679,6 +679,14 @@ extern "C" double s2m_life_kdout_left(uint64_t pawn)
 
 extern "C" bool s2m_life_gm_keep(bool on) { return gm_mask(on ? 0x04 : 0x06); }
 
+extern "C" int s2m_life_god_bit(uint64_t pawn)
+{
+    uint64_t rec = 0;
+    uint32_t f = 0;
+    if (!pawn || !rd_seh(reinterpret_cast<void*>(pawn + 0x650), &rec, 8) || !rec || !rd_seh(reinterpret_cast<void*>(rec + 0x260), &f, 4)) return -1;
+    return (f & 0x2) ? 1 : 0;
+}
+
 extern "C" bool s2m_life_load_block(bool on)
 {
     if (on) bv_install();

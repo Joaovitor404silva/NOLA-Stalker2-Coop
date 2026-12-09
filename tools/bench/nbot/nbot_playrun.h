@@ -68,7 +68,7 @@ static std::string g_stagesPath;
 static bool LoadStages()
 {
   if (!g_stages.empty()) return true;
-  const char* cands[] = { "C:\\modding\\s2dev\\plugins\\nbot\\quest_goals.tsv", "C:\\modding\\s2harness\\bench\\quest_goals.tsv" };
+  const char* cands[] = { "D:\\modding\\s2dev\\plugins\\nbot\\quest_goals.tsv", "D:\\modding\\s2harness\\bench\\quest_goals.tsv" };
   for (auto c : cands) { std::string t; if (ReadFile2(c, t) && !t.empty()) { g_stages = npl::load_goals(t); g_stagesPath = c; break; } }
   return !g_stages.empty();
 }

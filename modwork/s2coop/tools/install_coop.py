@@ -147,7 +147,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--role", choices=("host", "client")); ap.add_argument("--apply", action="store_true"); ap.add_argument("--undo", default=None)
     ap.add_argument("--dist", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "dist"))
-    ap.add_argument("--game", default="C:/Program Files (x86)/Steam/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl")
+    ap.add_argument("--game", default="D:/SteamLibrary/steamapps/common/S.T.A.L.K.E.R. 2 Heart of Chornobyl")
     ap.add_argument("--bridge", default=None); ap.add_argument("--scripts", default=None); ap.add_argument("--flags", action="store_true")
     ap.add_argument("--backup-root", default=None); ap.add_argument("--repak", default="D:/modding/tools/repak/repak.exe")
     a = ap.parse_args()

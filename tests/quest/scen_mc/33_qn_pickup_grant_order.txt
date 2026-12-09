@@ -1,0 +1,22 @@
+# The Emitter grant fires natively. A late PDA grant falls back once and a missing detector never advances.
+role host
+flag qevent 1
+pawn 1
+peer up 1
+t 5
+part QN c,1,Rostok_L_OnPlayerGetItemEvent_PsyEmitter|c,2,Skadovsk_Hub_OnPlayerGetItemEvent_Sultansk_Hub_PDADeadBody|c,3,E01_MQ01_OnPlayerGetItemEvent_EchoE01
+run 1
+part QN -
+t 6
+inv E07_PsyEmitter 1
+s2q E Rostok_L_OnPlayerGetItemEvent_PsyEmitter
+run 1
+t 10
+run 1
+inv Sultansk_Hub_PDADeadBody 1
+run 1
+t 13
+aafail 1
+run 1
+t 36
+run 1

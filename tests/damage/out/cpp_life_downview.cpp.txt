@@ -7,6 +7,7 @@ LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #1 (hp 10.0 <= 15); levanta em 30 s ou com o outro jogador a 300 cm por 3 s
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
 LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
 CALL knock 1
@@ -21,6 +22,8 @@ CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (de pe) ok=true
 CALL me.cm SetMovementMode 1 0
 LOG NOLA LIFE: DE PE (tempo) depois de 30.5 s, hp=30
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
 CALL knock 0
@@ -31,16 +34,20 @@ CALL build XSetEntityUnkillableByUID 0 true
 CALL gm_keep 1
 LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 0.5 s (downed again): 0 hazard hits held, 0.0 damage, by type/source: none
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #2 (hp 10.0 <= 15); levanta em 30 s ou com o outro jogador a 300 cm por 3 s
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
 LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
 CALL knock 1
 LOG NOLA LIFE: caido: camera no chao (estado KnockDown do jogo ligado, sem a acao de 10 s); fica deitado ate levantar: nao
+LOG NOLA LIFE: downshield OFF after 32.0 s: 0 hits blocked (hp, gear and status untouched)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (sem o outro jogador na sessao): efeito Nola_DownedBlock retirado ok=true
 CALL knock 0
 LOG NOLA LIFE: camera de volta (sem o outro jogador na sessao): estado KnockDown desligado r=1
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
 LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
 CALL knock 1
@@ -49,6 +56,7 @@ CALL gm_keep 0
 LOG NOLA LIFE: GameManager god off volta a limpar o bit 0x2 do jogador (ok=true)
 CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (sem pawn) ok=true
+LOG NOLA LIFE: downshield OFF after 2.0 s: 0 hits blocked (hp, gear and status untouched)
 LOG NOLA LIFE: armas liberadas (sem pawn, carga): efeito Nola_DownedBlock sai com o pawn, sem chamar o console (o proximo pawn o retira por garantia)
 LOG NOLA LIFE: camera de volta (sem pawn): estado KnockDown desligado r=0
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
@@ -60,6 +68,7 @@ LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #3 (hp 10.0 <= 15); levanta em 30 s ou com o outro jogador a 300 cm por 3 s
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
 LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
 CALL knock 1
@@ -73,6 +82,7 @@ CALL gm_keep 0
 LOG NOLA LIFE: GameManager god off volta a limpar o bit 0x2 do jogador (ok=true)
 CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (lifeguard desligado) ok=true
+LOG NOLA LIFE: downshield OFF after 3.0 s: 0 hits blocked (hp, gear and status untouched)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (lifeguard desligado): efeito Nola_DownedBlock retirado ok=true
 CALL knock 0
@@ -84,6 +94,7 @@ LOG NOLA LIFE: GameManager god off agora poupa o bit 0x2 do jogador (ok=true)
 LOG NOLA LIFE: caido protegido Unkillable uid=0 ok=true
 CALL me.cm DisableMovement
 LOG NOLA LIFE: CAIDO #4 (hp 10.0 <= 15); levanta em 30 s ou com o outro jogador a 300 cm por 3 s
+LOG NOLA LIFE: downshield ON (downed): no hit reaches me until I stand
 CALL rk XApplyEffectOnPlayer Nola_DownedBlock
 LOG NOLA LIFE: caido sem armas: efeito Nola_DownedBlock aplicado (atirar, mirar, recarregar, granada, faca, consumiveis, mochila bloqueados) ok=true
 CALL me ForceSetHP 30
@@ -93,5 +104,10 @@ CALL build XSetEntityUnkillableByUID 0 false
 LOG NOLA LIFE: Unkillable uid=0 desligado (de pe) ok=true
 CALL me.cm SetMovementMode 1 0
 LOG NOLA LIFE: DE PE (reanimado pelo outro jogador) depois de 5.0 s, hp=30
+CALL st_arm 5.2 pairs=23
+LOG NOLA LIFE: revimm: status immunity ON for 5.2 s after the revive (23 hazard type/source pairs held at the damage entry; bullets, melee, mutants, explosions and falls stay real)
 CALL mh XRemoveEffectFromPlayer Nola_DownedBlock
 LOG NOLA LIFE: armas liberadas (de pe): efeito Nola_DownedBlock retirado ok=true
+LOG NOLA LIFE: downshield OFF after 17.0 s: 0 hits blocked (hp, gear and status untouched)
+CALL st_end
+LOG NOLA LIFE: revimm: status immunity OFF after 12.0 s (time): 0 hazard hits held, 0.0 damage, by type/source: none

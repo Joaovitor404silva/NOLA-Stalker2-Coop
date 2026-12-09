@@ -1,0 +1,31 @@
+# the host drops an item at game time 100, then loads a save from game time 50: the item is back in the host's inventory, so the registry entry is removed and nothing is spawned on either side
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv Medkit 1
+@h vis 1
+@h gs 100
+run 1
+@h dropitem drop1 Medkit 1 5100 100 0
+run 3.5
+mark mirrored
+@h vis 0
+@h gs 50
+@h gone drop1
+@h myinv Medkit 1
+@h newworld
+run 5
+mark hostloaded
+@c1 gone BP_StaticItemContainer_C_s1
+@c1 newworld
+run 8
+mark reloaded
+@h dstat
+@c1 dstat
+@h ncont Medkit
+@c1 ncont Medkit

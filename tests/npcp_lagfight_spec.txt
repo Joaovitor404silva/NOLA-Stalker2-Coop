@@ -1,0 +1,5 @@
+spec npcp_lagfight
+note five blind dogs spawned by one console call each (no scene tool) 16 m around the host; the plan then waits 70 s. Checks only that the client keeps reporting; the numbers are read from the 10 s stats.
+mark
+spawn A Blinddog 5 near A 16
+expect B NOLA natnpc 10 s \(cliente\): host=\d+ copias=\d+ within 25

@@ -105,6 +105,103 @@ namespace s2n_save
         return out;
     }
 
+    static auto is_file(const std::wstring& p) -> bool
+    {
+        DWORD a = GetFileAttributesW(p.c_str());
+        return a != INVALID_FILE_ATTRIBUTES && !(a & FILE_ATTRIBUTE_DIRECTORY);
+    }
+
+    static auto has_saves(const std::wstring& d) -> bool
+    {
+        if (is_file(d + L"\\CampaignsSave.sav")) return true;
+        WIN32_FIND_DATAW fd{};
+        HANDLE h = FindFirstFileW((d + L"\\Data\\*.sav").c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE) return false;
+        bool any = false;
+        do
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) any = true;
+        while (!any && FindNextFileW(h, &fd));
+        FindClose(h);
+        return any;
+    }
+
+    // Copies src into dst without overwriting anything; follows linked folders (depth cap). n counts copied files, fail the ones that could not be copied.
+    static auto copy_tree(const std::wstring& src, const std::wstring& dst, int& n, int& fail, int depth) -> void
+    {
+        if (depth > 8) { ++fail; return; }
+        if (!CreateDirectoryW(dst.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) { ++fail; return; }
+        WIN32_FIND_DATAW fd{};
+        HANDLE h = FindFirstFileW((src + L"\\*").c_str(), &fd);
+        if (h == INVALID_HANDLE_VALUE) { if (GetLastError() != ERROR_FILE_NOT_FOUND) ++fail; return; }
+        do
+        {
+            std::wstring nm = fd.cFileName;
+            if (nm == L"." || nm == L"..") continue;
+            std::wstring s = src + L"\\" + nm, d = dst + L"\\" + nm;
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) { copy_tree(s, d, n, fail, depth + 1); continue; }
+            if (nm.size() > 5 && nm.compare(nm.size() - 5, 5, L".part") == 0) continue;
+            if (GetFileAttributesW(d.c_str()) != INVALID_FILE_ATTRIBUTES) continue;
+            // copy beside the target and rename: a copy cut short by a crash never leaves a half file under the real name
+            std::wstring part = d + L".part";
+            if (!CopyFileW(s.c_str(), part.c_str(), FALSE)) { ++fail; continue; }
+            if (MoveFileExW(part.c_str(), d.c_str(), MOVEFILE_WRITE_THROUGH)) ++n;
+            else { DWORD e = GetLastError(); DeleteFileW(part.c_str()); if (e != ERROR_ALREADY_EXISTS && e != ERROR_FILE_EXISTS) ++fail; }
+        } while (FindNextFileW(h, &fd));
+        FindClose(h);
+    }
+
+    static const wchar_t* kSeedMark = L"nola_seeded.txt";
+
+    // One-time copy of the normal store into an empty co-op store, per platform folder (STEAM, NULL). Saves from before
+    // v1.3.1 sit in the normal store; without this the co-op menu shows none of them. The marker file stops a second copy.
+    static auto seed(const std::wstring& dir, const std::wstring& normal, const std::wstring& coop) -> std::string
+    {
+        std::string note;
+        const wchar_t* plats[] = {L"STEAM", L"NULL"};
+        for (auto* pl : plats)
+        {
+            std::wstring a = dir + pl + L"\\" + normal, b = dir + pl + L"\\" + coop;
+            std::string tag = narrow(pl) + "=";
+            if (is_file(b + L"\\" + kSeedMark)) tag += "marcado";
+            else if (!has_saves(a)) tag += "normal vazio";
+            else
+            {
+                int n = 0, fail = 0;
+                long long ms = 0;
+                std::wstring busy = b + L"\\nola_seeding.txt";
+                bool had = has_saves(b) && !is_file(busy);  // a copy cut short last time continues, it is not "co-op had saves"
+                if (!had)
+                {
+                    CreateDirectoryW(b.c_str(), nullptr);
+                    HANDLE f = CreateFileW(busy.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+                    if (f != INVALID_HANDLE_VALUE) CloseHandle(f);
+                    else ++fail;
+                    ULONGLONG t0 = GetTickCount64();
+                    if (!fail) copy_tree(a, b, n, fail, 0);
+                    ms = (long long)(GetTickCount64() - t0);
+                }
+                if (fail == 0)
+                {
+                    HANDLE f = CreateFileW((b + L"\\" + kSeedMark).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
+                    if (f != INVALID_HANDLE_VALUE)
+                    {
+                        const char t[] = "NOLA copied the normal saves into this co-op folder once. Delete this file to copy them again.\r\n";
+                        DWORD w = 0;
+                        WriteFile(f, t, (DWORD)(sizeof t - 1), &w, nullptr);
+                        CloseHandle(f);
+                        if (!had) DeleteFileW(busy.c_str());
+                    }
+                    else ++fail;
+                }
+                tag += had ? std::string("co-op ja tinha saves") : ("copiados " + std::to_string(n) + " em " + std::to_string(ms) + " ms");
+                if (fail) tag += " falhas " + std::to_string(fail);
+            }
+            if (!note.empty()) note += "; ";
+            note += tag;
+        }
+        return note;
+    }
+
 #ifndef S2N_SAVE_TEST
     static auto lua_info(const LuaMadeSimple::Lua& lua) -> int
     {
@@ -158,6 +255,15 @@ extern "C" void s2n_save_api_set_folder(const std::wstring* f)
     AcquireSRWLockExclusive(&s2n_save::g_fl);
     s2n_save::g_folder = *f;
     ReleaseSRWLockExclusive(&s2n_save::g_fl);
+}
+
+extern "C" bool s2n_save_api_seed(const std::wstring* normal, const std::wstring* coop, std::string* note)
+{
+    if (!normal || !coop || !note || normal->empty() || coop->empty() || *normal == *coop) return false;
+    std::wstring d = s2n_save::saved_dir();
+    if (d.empty()) return false;
+    *note = s2n_save::seed(d, *normal, *coop);
+    return true;
 }
 
 extern "C" bool s2n_save_api_folder(std::wstring* out)

@@ -1,0 +1,26 @@
+> role host
+> flag lead 1
+> flag ldhold 10
+> pawn 1000 406900 548600 544
+> view on
+> interact none
+> dlgnpc 632
+> run 300
+> dsout
+D #DS:0,1700000000,1,632
+> dspick E02_A2
+L 300 NOLA dsync: resposta E02_A2 escolhida aqui (#1): enviada aos outros
+> dsout
+D #DS:0,1700000000,1,632,1:E02_A2:0
+> run 1500
+> dsout
+D #DS:0,1700000000,1,632,1:E02_A2:1
+> view off
+> run 300
+L 1900 NOLA lead: dialogo fechado (nil)
+> dsout
+D #DS:0,1700000000,0,-1,1:E02_A2:1
+> time 40000
+> run 100
+> dsout
+D 

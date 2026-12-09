@@ -157,7 +157,84 @@ namespace s2m_lock
             double held_at = 0;
             double cl = -99;
             int tries = 0;
+            bool free_log = false;
+            // dsync: the leader this dialog follows, picks applied here, leader-closed time, ended by dsync, shared with the leader.
+            int ds_lead = -1;
+            int ds_n = 0;
+            double ds_gone = -1;
+            double ds_ended_at = -1;
+            Ref ds_end_view;
+            int ds_end_npc = -1;
+            bool ds_sh = false;
+            bool sc = false;
+            double sc_gone = -1;
+            int ds_fails = 0;          // failed XClearDialogQueue tries (ds_end retries up to 3)
         };
+
+        // dsync: one answer pick (SID) of a side; at = local time it was made / first seen here.
+        struct DsPick
+        {
+            int seq = 0;
+            std::string ph;
+            double at = 0;
+        };
+
+        // dsync: one side's record: its open dialog (NPC uid) and its recent picks.
+        struct DsRec
+        {
+            int pid = -1;
+            long long ep = 0;
+            int open = 0;
+            int npc = -1;
+            std::vector<DsPick> picks;
+        };
+
+        bool ds_sid_ok(const std::string& s)
+        {
+            if (s.empty() || s.size() > 160) return false;
+            for (char c : s)
+                if (!alpha(c) && !digit(c) && c != '_' && c != '-' && c != '.') return false;
+            return true;
+        }
+
+        bool ds_int(const std::string& a, long long& v)
+        {
+            if (a.empty() || a.size() > 18) return false;
+            size_t i = a[0] == '-' ? 1 : 0;
+            if (i == a.size()) return false;
+            for (; i < a.size(); ++i)
+                if (!digit(a[i])) return false;
+            v = std::atoll(a.c_str());
+            return true;
+        }
+
+        // "pid,ep,open,npc[,seq:sid:age]*" records joined by '/'; picks get at = now - age.
+        std::vector<DsRec> ds_parse(std::string_view body, double now)
+        {
+            if (body.rfind("#DS:", 0) == 0) body.remove_prefix(4);
+            std::vector<DsRec> out;
+            for (const std::string& r : x0::split(body, '/', false))
+            {
+                std::vector<std::string> f = x0::split(r, ',', true);
+                if (f.size() < 4) continue;
+                long long pid = 0, ep = 0, open = 0, npc = 0;
+                if (!ds_int(f[0], pid) || !ds_int(f[1], ep) || !ds_int(f[2], open) || !ds_int(f[3], npc) || pid < 0 || pid > 64) continue;
+                DsRec d;
+                d.pid = (int)pid;
+                d.ep = ep;
+                d.open = open == 1 ? 1 : 0;
+                d.npc = (int)npc;
+                for (size_t i = 4; i < f.size() && d.picks.size() < 16; ++i)
+                {
+                    std::vector<std::string> q = x0::split(f[i], ':', true);
+                    long long sq = 0, age = 0;
+                    if (q.size() != 3 || !ds_int(q[0], sq) || !ds_sid_ok(q[1]) || !ds_int(q[2], age) || sq <= 0 || age < 0) continue;
+                    d.picks.push_back(DsPick{(int)sq, q[1], now - (double)age});
+                }
+                out.push_back(std::move(d));
+            }
+            return out;
+        }
 
         struct KillCache
         {
@@ -226,7 +303,18 @@ namespace s2m_lock
 
         VendTrade vt;
 
-        explicit Impl(World& w) : W(w) {}
+        // dsync state: own picks, own dialog (open, NPC uid), peer records seen, picks used / waited for here.
+        long long ds_ep = 0;
+        int ds_seq = 0;
+        std::vector<DsPick> ds_mine;
+        int ds_open = 0;
+        int ds_npc = -1;
+        std::vector<DsRec> ds_peer;
+        std::map<std::string, double> ds_first;
+        std::set<std::string> ds_used;
+        std::map<std::string, double> ds_wait;
+
+        explicit Impl(World& w) : W(w) { ds_ep = (long long)(x0::wall_ms() / 1000); }
 
         double fnum(const char* key, double def) { return x0::fd(key, def); }
         int64_t fint(const char* key, int64_t def) { return x0::fi(key, def); }
@@ -480,6 +568,20 @@ namespace s2m_lock
             return true;
         }
 
+        // Guest dialog that is the copy of a host scene (opened for it, or right after it): never this player's own.
+        bool host_copy()
+        {
+            if (x0::is_host() || fint("ldown", 0) != 1) return false;
+            return (dlg && dlg->mode == "copy") || (fint("qscene", 1) == 1 && W.scene_recent(fnum("ldcopy", 3)));
+        }
+
+        bool copy_ctx()
+        {
+            if (x0::is_host()) return false;
+            if (dlg && (dlg->mode == "copy" || dlg->mode == "scene" || (dlg->mode == "held" && dlg->ds_sh))) return true;
+            return fint("qscene", 1) == 1 && W.scene_recent(fnum("ldcopy", 3));
+        }
+
         bool ld_mine()
         {
             if (fint("lead", 0) != 1 || !mine) return false;
@@ -604,9 +706,20 @@ namespace s2m_lock
                     if (now - d.close_at < fnum("ldhold", 1)) return;
                     ld_free("dialogo fechou");
                 }
-                if (d.mode != "lead") x0::log("NOLA lead: dialogo fechado (" + (d.mode.empty() ? std::string("nil") : d.mode) + ")");
+                if (d.mode == "copy") x0::log("NOLA lead: dialogo fechado (copia)");
+                else if (d.mode != "lead") x0::log("NOLA lead: dialogo fechado (" + (d.mode.empty() ? std::string("nil") : d.mode) + ")");
                 dlg.reset();
                 return;
+            }
+            if (dlg && dlg->ds_ended_at >= 0)
+            {
+                int npc = W.dlg_npc(vw);
+                if (!dlg->ds_end_view.same(vw) || (npc >= 0 && dlg->ds_end_npc >= 0 && npc != dlg->ds_end_npc))
+                {
+                    if (has(dlg->ds_end_view)) ld_hide(dlg->ds_end_view, false, "dialogo novo");
+                    has_av = false;
+                    dlg.reset();
+                }
             }
             if (!dlg)
             {
@@ -616,9 +729,25 @@ namespace s2m_lock
             }
             Dlg& d = *dlg;
             d.has_close = false;
-            if (d.mode.empty() && fint("qscene", 1) == 1 && W.scene_take())
+            if (d.mode == "released") return;
+            if (d.ds_ended_at >= 0 && now - d.ds_ended_at >= 3.0 - 1e-6)
+            {
+                // The engine can report a successful close while leaving the follower view open.
+                d.mode = "released";
+                d.ds_sh = false;
+                d.ds_n = 0;
+                ld_hide(vw, false, "dsync close recovery");
+                bool ok = W.dlg_end();
+                Ref current = W.dialog_view();
+                x0::log(sf("NOLA dsync: follower view stayed open, control returned; close retry ok=%s view_open=%s",
+                           ok ? "true" : "false", has(current) && current.same(vw) ? "true" : "false"));
+                return;
+            }
+            if ((d.mode.empty() || d.mode == "copy") && fint("qscene", 1) == 1 && W.scene_take())
             {
                 d.mode = "scene";
+                d.sc = true;
+                d.sc_gone = -1;
                 x0::log("NOLA lead: dialogo de cena do host: sem trava, sem fechar, respostas so do host");
             }
             if (d.mode == "scene")
@@ -627,9 +756,28 @@ namespace s2m_lock
                 {
                     ld_hide(vw, false, "a cena do host acabou");
                     d.mode.clear();
+                    // The view opened for the host scene: it stays the host's copy until it closes.
+                    if (!x0::is_host() && fint("ldown", 0) == 1)
+                    {
+                        d.mode = "copy";
+                        x0::log("NOLA lead: a cena do host acabou com o dialogo ainda aberto: copia do host, livre, sem trava ate fechar (ldown)");
+                    }
                     return;
                 }
                 ld_hide(vw, true, "cena do host");
+                return;
+            }
+            if (d.mode.empty() && host_copy())
+            {
+                d.mode = "copy";
+                x0::log("NOLA lead: dialogo aberto logo apos uma cena do host: copia do host, livre, sem trava ate fechar (ldown)");
+            }
+            if (d.mode == "copy")
+            {
+                if (sc_close(d, now)) return;
+                LockView p;
+                if (fint("dsync", 1) == 1 && d.ds_sh && (ld_peer(p) || d.ds_n > 0)) ld_hide(vw, true, "o outro lado lidera o dialogo (dsync)");
+                else if (has_av) ld_hide(vw, false, "o outro lado soltou o dialogo");
                 return;
             }
             if (d.mode.empty())
@@ -645,7 +793,7 @@ namespace s2m_lock
                 if ((fint("vendtrade", 0) != 0 || fint("ldblk", 0) == 1) && got)
                 {
                     s2m_pop::VendHit vh;
-                    if (s2m_pop::vendorNear(q.x, q.y, q.z, fnum("vendtr", 1500), vh))
+                    if (W.interacted_vendor(vh))
                     {
                         d.mode = "vend";
                         x0::log("NOLA lead: dialogo com vendedor: livre, sem trava (vendtrade/ldblk)");
@@ -659,6 +807,14 @@ namespace s2m_lock
                     d.held_at = now;
                     x0::log(sf("NOLA lead: dialogo aberto com o outro lado liderando (%s #%d): SEGURADO (respostas escondidas)", p.why.c_str(), p.seq));
                 }
+                else if (!got && !x0::is_host() && fint("ldown", 0) == 1)
+                {
+                    if (!d.free_log)
+                    {
+                        d.free_log = true;
+                        x0::log("NOLA lead: dialogo sem interacao deste jogador (forcado ou cena do host): livre, sem trava (ldown)");
+                    }
+                }
                 else
                 {
                     Vec3 pp = d.has_q ? d.q : Vec3{};
@@ -667,7 +823,22 @@ namespace s2m_lock
             }
             if (d.mode == "held")
             {
+                // Actor/streaming data may become available after the view opens.
+                Vec3 q;
+                s2m_pop::VendHit vh;
+                if ((fint("vendtrade", 0) != 0 || fint("ldblk", 0) == 1) &&
+                    W.interacted_actor(&q) && W.interacted_vendor(vh))
+                {
+                    ld_hide(vw, false, "vendor recognised after dialogue opened");
+                    d.mode = "vend";
+                    return;
+                }
                 LockView p;
+                if (!ld_peer(p) && fint("dsync", 1) == 1 && (d.ds_sh || d.ds_n > 0))
+                {
+                    ld_hide(vw, true, "o lider soltou a trava: o dialogo fecha junto com o dele (dsync)");
+                    return;
+                }
                 if (!ld_peer(p))
                 {
                     ld_hide(vw, false, "o outro lado soltou a trava");
@@ -675,7 +846,7 @@ namespace s2m_lock
                     return;
                 }
                 ld_hide(vw, true, "o outro lado lidera");
-                if (now - d.held_at >= fnum("ldclose", 4) && now - d.cl >= 0.5)
+                if (!d.ds_sh && now - d.held_at >= fnum("ldclose", 4) && now - d.cl >= 0.5)
                 {
                     d.cl = now;
                     ++d.tries;
@@ -750,21 +921,204 @@ namespace s2m_lock
                 }
             }
             ld_dlg(now);
+            ds_tick(now);
+        }
+
+        std::string ds_key(const DsRec& r, const DsPick& p) { return sf("%d:%lld:%d", r.pid, r.ep, p.seq); }
+
+        // Peer records: a client reads the host (its relay of every side); the host reads each client's own record.
+        void ds_read(double now)
+        {
+            std::vector<DsRec> got;
+            std::string s;
+            if (x0::is_host())
+            {
+                for (int v = 0; v < x0::views(); ++v)
+                {
+                    int pid = x0::view_pid(v);
+                    if (pid <= 0 || !x0::rpart("DS", s, v)) continue;
+                    for (DsRec& r : ds_parse(s, now))
+                        if (r.pid == pid) got.push_back(std::move(r));
+                }
+            }
+            else if (x0::rpart("DS", s))
+            {
+                for (DsRec& r : ds_parse(s, now))
+                    if (r.pid != x0::my_pid()) got.push_back(std::move(r));
+            }
+            double keep = fnum("dskeep", 30);
+            std::map<std::string, double> first;
+            for (DsRec& r : got)
+                for (DsPick& p : r.picks)
+                {
+                    std::string k = ds_key(r, p);
+                    auto it = ds_first.find(k);
+                    p.at = it != ds_first.end() ? it->second : p.at;
+                    first[k] = p.at;
+                }
+            ds_first = std::move(first);
+            for (auto it = ds_used.begin(); it != ds_used.end();)
+                it = ds_first.count(*it) ? std::next(it) : ds_used.erase(it);
+            for (auto it = ds_wait.begin(); it != ds_wait.end();)
+                it = ds_first.count(it->first) ? std::next(it) : ds_wait.erase(it);
+            for (DsRec& r : got)
+                r.picks.erase(std::remove_if(r.picks.begin(), r.picks.end(), [&](const DsPick& p) { return now - p.at > keep; }), r.picks.end());
+            ds_peer = std::move(got);
+        }
+
+        void ds_end(Dlg& d, double now, const std::string& msg)
+        {
+            Ref vw = W.dialog_view();
+            int npc = has(vw) ? W.dlg_npc(vw) : -1;
+            bool ok = W.dlg_end();
+            if (ok || ++d.ds_fails >= 3)
+            {
+                d.ds_ended_at = now;
+                d.ds_end_view = vw;
+                d.ds_end_npc = npc;
+            }
+            x0::log(msg + (ok ? "true" : "false"));
+        }
+
+        bool sc_close(Dlg& d, double now)
+        {
+            if (!d.sc || d.ds_ended_at >= 0 || x0::is_host() || fint("qsceneclose", 1) != 1 || fint("dsync", 1) != 1) return false;
+            bool open = false;
+            for (const DsRec& r : ds_peer)
+                if (r.pid == 0 && r.open) open = true;
+            if (open)
+            {
+                d.sc_gone = -1;
+                return false;
+            }
+            if (d.sc_gone < 0) d.sc_gone = now;
+            if (now - d.sc_gone < fnum("dsend", 3) - 1e-6) return false;
+            ds_end(d, now, sf("NOLA cena: a cena do host acabou e o host esta sem dialogo ha %.0f s: a copia do dialogo aqui fecha junto (XClearDialogQueue, qsceneclose) ok=", now - d.sc_gone));
+            return true;
+        }
+
+        // Follower: the leader's answer picks are taken here as soon as the same answer is on screen; a dialog that is not
+        // on the leader's node (pick missing dsjump s) or outlives the leader's dialog (dsend s) is closed.
+        void ds_tick(double now)
+        {
+            if (fint("dsync", 1) != 1)
+            {
+                ds_mine.clear();
+                ds_peer.clear();
+                ds_open = 0;
+                ds_npc = -1;
+                return;
+            }
+            double keep = fnum("dskeep", 30);
+            ds_mine.erase(std::remove_if(ds_mine.begin(), ds_mine.end(), [&](const DsPick& p) { return now - p.at > keep; }), ds_mine.end());
+            Ref vw = W.dialog_view();
+            ds_open = has(vw) ? 1 : 0;
+            ds_npc = has(vw) ? W.dlg_npc(vw) : -1;
+            ds_read(now);
+            if (!dlg || !has(vw)) return;
+            Dlg& d = *dlg;
+            if (d.ds_ended_at >= 0 || (d.mode != "held" && d.mode != "copy" && d.mode != "scene")) return;
+            int lp = ld_owner_pid();
+            if (lp >= 0 && lp != x0::my_pid()) d.ds_lead = lp;
+            if (d.ds_lead < 0) return;
+            const DsRec* R = nullptr;
+            for (const DsRec& r : ds_peer)
+                if (r.pid == d.ds_lead) R = &r;
+            d.ds_sh = d.ds_sh || d.ds_n > 0 || (R && R->open && R->npc >= 0 && R->npc == ds_npc);
+            if (R)
+            {
+                std::vector<DsPick> ps = R->picks;
+                std::sort(ps.begin(), ps.end(), [](const DsPick& a, const DsPick& b) { return a.seq < b.seq; });
+                for (const DsPick& p : ps)
+                {
+                    std::string k = ds_key(*R, p);
+                    if (ds_used.count(k)) continue;
+                    if (p.at < d.t0 - fnum("dsearly", 10))
+                    {
+                        ds_used.insert(k);
+                        continue;
+                    }
+                    if (W.dlg_has(p.ph))
+                    {
+                        ds_used.insert(k);
+                        bool ok = W.dlg_pick(p.ph);
+                        if (ok) ++d.ds_n;
+                        d.ds_sh = d.ds_sh || ok;
+                        x0::log(sf("NOLA dsync: o lider (pid %d) escolheu %s (#%d): a mesma resposta aqui ok=%s", R->pid, p.ph.c_str(), p.seq, ok ? "true" : "false"));
+                        return;
+                    }
+                    if (!d.ds_sh) break;
+                    double w0 = ds_wait.emplace(k, now).first->second;
+                    double lim = fnum("dsjump", 10);
+                    if (now - w0 >= lim - 1e-6)
+                    {
+                        ds_used.insert(k);
+                        ds_end(d, now, sf("NOLA dsync: a resposta %s (#%d) do lider (pid %d) nao apareceu aqui em %.0f s: dialogo fora do no do lider, fechado (XClearDialogQueue) ok=", p.ph.c_str(),
+                                     p.seq, R->pid, lim));
+                        return;
+                    }
+                    break;
+                }
+            }
+            if (d.ds_sh && !(R && R->open && R->npc == ds_npc))
+            {
+                if (d.ds_gone < 0) d.ds_gone = now;
+                else if (now - d.ds_gone >= fnum("dsend", 3) - 1e-6)
+                    ds_end(d, now, sf("NOLA dsync: o dialogo do lider (pid %d) fechou: este dialogo fecha junto (XClearDialogQueue) ok=", d.ds_lead));
+            }
+            else d.ds_gone = -1;
+        }
+
+        // Leader side: an answer committed here (game hook).
+        void ds_pick(const std::string& ph)
+        {
+            if (fint("dsync", 1) != 1 || !ds_sid_ok(ph)) return;
+            DsPick p{++ds_seq, ph, x0::now()};
+            ds_mine.push_back(p);
+            if (ds_mine.size() > 6) ds_mine.erase(ds_mine.begin());
+            x0::log(sf("NOLA dsync: resposta %s escolhida aqui (#%d): enviada aos outros", ph.c_str(), p.seq));
+        }
+
+        std::string ds_rec(int pid, long long ep, int open, int npc, const std::vector<DsPick>& ps, double now)
+        {
+            if (!open && ps.empty()) return {};
+            std::string r = sf("%d,%lld,%d,%d", pid, ep, open, npc);
+            for (const DsPick& p : ps) r += sf(",%d:%s:%d", p.seq, p.ph.c_str(), (int)std::max(0.0, std::floor(now - p.at)));
+            return r;
+        }
+
+        std::string ds_out()
+        {
+            if (fint("dsync", 1) != 1) return {};
+            double now = x0::now();
+            std::vector<std::string> recs;
+            std::string own = ds_rec(x0::my_pid(), ds_ep, ds_open, ds_npc, ds_mine, now);
+            if (!own.empty()) recs.push_back(own);
+            if (x0::is_host())
+                for (const DsRec& r : ds_peer)
+                {
+                    std::string t = ds_rec(r.pid, r.ep, r.open, r.npc, r.picks, now);
+                    if (!t.empty() && recs.size() < 8) recs.push_back(t);
+                }
+            if (recs.empty()) return {};
+            std::string s = "#DS:";
+            for (size_t i = 0; i < recs.size(); ++i) s += std::string(i ? "/" : "") + recs[i];
+            return s;
         }
 
         void ld_blk_free(const std::string& why)
         {
             int n = 0;
+            std::unordered_set<uint64_t> pending;
             for (auto& s : W.humans())
             {
                 if (!off.count(s.addr)) continue;
-                off.erase(s.addr);
-                if (s.comp_ok && !s.active) W.set_active(s.comp, true);
-                ++n;
+                if (s.comp_ok && (s.active || W.set_active(s.comp, true))) ++n;
+                else pending.insert(s.addr);
             }
-            int gone = (int)off.size();
-            off.clear();
-            x0::log(sf("NOLA lead: NPCs de historia liberados (%s): %d com interacao de volta, %d sumiram", why.c_str(), n, gone));
+            int gone = (int)off.size() - n - (int)pending.size();
+            off.swap(pending);
+            x0::log(sf("NOLA lead: NPCs de historia liberados (%s): %d com interacao de volta, %d sumiram", why.c_str(), n, gone) + (off.empty() ? std::string() : sf(", %d pendentes", (int)off.size())));
         }
 
         void ld_blk_tick()
@@ -790,11 +1144,15 @@ namespace s2m_lock
                 if (!s.comp_ok) continue;
                 if (off.count(s.addr))
                 {
-                    if (!s.alive)
+                    s2m_pop::VendHit recognised;
+                    bool vendor = s.vendor || s2m_pop::vendorNear(s.pos.x, s.pos.y, s.pos.z, vr, recognised);
+                    if (!s.alive || vendor)
                     {
-                        W.set_active(s.comp, true);
-                        off.erase(s.addr);
-                        ++back;
+                        if (s.active || W.set_active(s.comp, true))
+                        {
+                            off.erase(s.addr);
+                            ++back;
+                        }
                     }
                     else if (s.active) W.set_active(s.comp, false);
                     continue;
@@ -803,9 +1161,9 @@ namespace s2m_lock
                 double dx = s.pos.x - lp.x, dy = s.pos.y - lp.y;
                 if (dx * dx + dy * dy > r2) continue;
                 s2m_pop::VendHit vh;
-                if (s2m_pop::vendorNear(s.pos.x, s.pos.y, s.pos.z, vr, vh)) continue;
+                if (s.vendor || s2m_pop::vendorNear(s.pos.x, s.pos.y, s.pos.z, vr, vh)) continue;
                 if (!s.active) continue;
-                W.set_active(s.comp, false);
+                if (!W.set_active(s.comp, false)) continue;
                 off.insert(s.addr);
                 ++n;
                 lg_note('N', s.ref);
@@ -1178,10 +1536,11 @@ namespace s2m_lock
                 if (!has(vw))
                 {
                     vt.seen = false;
+                    vt.has_t0 = false;
                     return;
                 }
                 if (vt.has_av) vend_show(vw, "dialogo novo");
-                if (vt.seen) return;
+                if (vt.seen || W.scene_take() || host_copy()) return;
                 if (!vt.has_t0)
                 {
                     vt.has_t0 = true;
@@ -1190,8 +1549,9 @@ namespace s2m_lock
                 Vec3 q;
                 bool got = W.interacted_actor(&q);
                 s2m_pop::VendHit vh;
-                const s2m_pop::VendHit* row = got && s2m_pop::vendorNear(q.x, q.y, q.z, fnum("vendtr", 1500), vh) ? &vh : nullptr;
-                if (!got && now - vt.t0 < 2) return;
+                const s2m_pop::VendHit* row = got && W.interacted_vendor(vh) ? &vh : nullptr;
+                // The actor may exist before vendor identification is ready.
+                if (!row && now - vt.t0 < 2) return;
                 vt.seen = true;
                 vt.has_t0 = false;
                 if (!row) return;
@@ -1212,6 +1572,12 @@ namespace s2m_lock
                     W.set_answers_vis(vw, 1);
                 }
                 bool ok = W.open_trade(vw, tech);
+                if (!ok)
+                {
+                    vend_show(vw, "trade request failed");
+                    x0::log("NOLA vendtrade: trade request failed; dialogue answers restored");
+                    return;
+                }
                 vt.on = true;
                 vt.st = "open";
                 vt.t1 = now;
@@ -1274,10 +1640,13 @@ namespace s2m_lock
         void Engine::lg_tick() { p_->lg_tick(); }
         std::string Engine::ld_out() { return p_->ld_out(); }
         std::string Engine::lo_out() { return p_->lo_out(); }
+        void Engine::ds_pick(const std::string& phrase) { p_->ds_pick(phrase); }
+        std::string Engine::ds_out() { return p_->ds_out(); }
         int Engine::owner_pid() { return p_->ld_owner_pid(); }
         bool Engine::mine() { return p_->ld_mine(); }
         bool Engine::mine_dlg() { return p_->ld_mine() && p_->mine && p_->mine->why == "dlg"; }
         bool Engine::dlg_open() { return p_->dlg.has_value(); }
+        bool Engine::copy_ctx() { return p_->copy_ctx(); }
         bool Engine::peer()
         {
             LockView v;
@@ -1312,8 +1681,21 @@ namespace s2m_lock
     bool lead_mine() { return live() && g_eng->mine(); }
     bool lead_dlg() { return live() && g_eng->mine_dlg(); }
     bool host_dlg_open() { return live() && g_eng->dlg_open(); }
+    bool host_copy() { return live() && g_eng->copy_ctx(); }
     bool peer_leads() { return live() && g_eng->peer(); }
     int lead_owner_pid() { return live() ? g_eng->owner_pid() : -1; }
+
+    void dlg_answer(const std::string& phrase)
+    {
+        if (!live()) return;
+        try
+        {
+            g_eng->ds_pick(phrase);
+        }
+        catch (...)
+        {
+        }
+    }
 
     bool shot_deny(const Ref& npc)
     {
@@ -1414,7 +1796,9 @@ namespace s2m_lock
 }
 
 #ifndef S2M_LOCK_TEST
+#include "s2m_qbranch.h"
 extern "C" bool s2m_solo_scene_take();
+extern "C" bool s2m_solo_scene_recent(double sec);
 namespace s2m_lock
 {
     x0::Ref dialog_on_screen(double ttl_s)
@@ -1429,6 +1813,20 @@ namespace s2m_lock
 extern "C" bool s2m_lock_dialog_shown()
 {
     return static_cast<bool>(s2m_lock::dialog_on_screen(0.5));
+}
+
+// natvendsync 16: a dialog or a trade / upgrade window (InventoryNew and subclasses) is on screen.
+extern "C" bool s2m_lock_vend_ui()
+{
+    if (s2m_lock::dialog_on_screen(0.5)) return true;
+    for (const x0::Ref& w : x0::all_of(L"InventoryNew", 0.5))
+        if (s2m_dlgview::shown(x0::call_b(w, L"IsInViewport", false), x0::call_b(w, L"IsVisible", false))) return true;
+    return false;
+}
+
+extern "C" bool s2m_lock_host_copy()
+{
+    return s2m_lock::host_copy();
 }
 
 extern "C" unsigned long long s2m_lock_dialog_view()
@@ -1495,6 +1893,14 @@ namespace s2m_lock
                 return true;
             }
 
+            bool interacted_vendor(s2m_pop::VendHit& out) override
+            {
+                Ref p = x0::first_of(L"BP_Stalker2Character_C");
+                if (!p) return false;
+                Ref a = x0::call_o(p, L"GetInteractedActor");
+                return a && s2m_pop::vendorInfo(a.address(), out);
+            }
+
             int answers_vis(const Ref& view) override
             {
                 Ref ac;
@@ -1514,7 +1920,25 @@ namespace s2m_lock
             }
 
             bool close_dialog(const Ref& view) override { return x0::call0(view, L"UIDialogClose"); }
+
+            // dsync: answers on screen / replayed here (qbranch hooks), the dialog's NPC uid, and the game's own dialog end.
+            bool dlg_has(const std::string& ph) override { return s2m_qbranch::has(ph); }
+            bool dlg_pick(const std::string& ph) override
+            {
+                std::string err;
+                bool ok = s2m_qbranch::pick(ph, err);
+                if (!ok) x0::log("NOLA dsync: resposta " + ph + " nao escolhida: " + err);
+                return ok;
+            }
+            int dlg_npc(const Ref& view) override { return s2m_qbranch::dlg_npc(view.address()); }
+            // UIDialogClose skips forced dialogs; XClearDialogQueue ends every dialog through the game's normal end (FUN_1430db056).
+            bool dlg_end() override
+            {
+                Ref aa = x0::first_of(L"CustomConsoleManagerAA");
+                return aa && x0::call0(aa, L"XClearDialogQueue");
+            }
             bool scene_take() override { return s2m_solo_scene_take(); }
+            bool scene_recent(double sec) override { return s2m_solo_scene_recent(sec); }
 
             bool open_trade(const Ref& view, bool upgrade) override { return x0::call0(view, upgrade ? L"UIDialogOpenUpgrade" : L"UIDialogOpenTrade"); }
 
@@ -1541,6 +1965,9 @@ namespace s2m_lock
                     x0::call_v(r, L"K2_GetActorLocation", s.pos);
                     s.is_local = lp && lp.same(r);
                     s.own = x0::is_own_body(r);
+                    // Use the population module's selected vendor actor too;
+                    // a trader may move outside the narrower dialogue radius.
+                    s.vendor = s2m_pop::isVendor(s.addr);
                     Ref c;
                     if (x0::prop<Ref>(r, "NPCComponent", c) && c)
                     {
@@ -1691,6 +2118,7 @@ X0_MODULE(lock)
     x0::every(Mod::lock, "ldSave", Rate::t1000, [] { s2m_lock::g_engine->lg_tick(); });
     x0::own_tag(Mod::lock, "LK", [] { return s2m_lock::g_engine->ld_out(); });
     x0::own_tag(Mod::lock, "LO", [] { return s2m_lock::g_engine->lo_out(); });
+    x0::own_tag(Mod::lock, "DS", [] { return s2m_lock::g_engine->ds_out(); });
     x0::iface().story_locked = [] { return s2m_lock::peer_leads(); };
     x0::iface().lead_owner = [] { return s2m_lock::g_engine->owner(); };
 }

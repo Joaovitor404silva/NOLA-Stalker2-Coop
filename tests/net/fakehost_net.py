@@ -8,7 +8,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOOL = os.path.join(HERE, "out", "net_tool.exe")
 RELAY = os.path.join(HERE, "fixtures", "relay_v2.py")
-TOOLS = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\tools"
+TOOLS = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\tools"
 SCEN = os.path.join(TOOLS, "fakehost_scenarios", "01_catchup_first_join.txt")
 BASE_B = os.path.join(HERE, "fixtures", "B_out.json")
 WORK = os.path.join(HERE, "out", "fakehost")

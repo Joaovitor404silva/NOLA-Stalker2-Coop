@@ -35,6 +35,19 @@ int main()
     sp[3] = true;
     check(!lg::spawn_turn(1, sp, 4) && lg::spawn_turn(3, sp, 4), "one spawn at a time across 4 views");
 
+    // #33: a downed player moved beside a teammate (HOME rescue) and saw 1-2 extra dummy bodies standing there
+    check(lg::orphan_keep(lg::DropWhy::jump, true, true), "jump: a body that existed is destroyed");
+    check(!lg::orphan_keep(lg::DropWhy::load, true, true), "load: the old world is gone, nothing to destroy");
+    check(!lg::orphan_keep(lg::DropWhy::jump, true, false), "jump: no actor, nothing to destroy");
+    check(!lg::orphan_keep(lg::DropWhy::jump, false, true), "tpkill 0: the old behaviour, bodies left untouched");
+    check(lg::spawn_keep(lg::DropWhy::jump, true, true, false), "jump during an asked spawn: the old spot is watched for the late NPC");
+    check(!lg::spawn_keep(lg::DropWhy::jump, true, true, true), "jump during adopt-only: nothing asked, nothing watched");
+    check(!lg::spawn_keep(lg::DropWhy::load, true, true, false), "load: the spawn request dies with the world");
+    check(!lg::spawn_keep(lg::DropWhy::jump, false, true, false), "tpkill 0: old behaviour");
+    check(lg::gone_wait(1, 10.0, 12.0), "destroyed body still valid: gate waits");
+    check(!lg::gone_wait(0, 10.0, 12.0), "destroyed bodies gone: gate opens");
+    check(!lg::gone_wait(1, 12.0, 12.0), "2 s cap: gate opens even if one is still valid");
+
     std::printf("%s (%d failures)\n", fails ? "FAILED" : "ALL PASS", fails);
     return fails ? 1 : 0;
 }

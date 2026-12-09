@@ -1,0 +1,26 @@
+role client
+flag lead 1
+mc 5 4 2
+pawn 1000 442207.0 470552.0 0
+npc n1 5001 442057.0 470452.0 832.0 1 1 1 0 0
+run 300
+view on
+interact 442057.0 470452.0 832.0
+run 500
+out
+lo 2,1,1700000001,dlg,442057.0,470452.0,832.0
+run 300
+state
+ownerpid
+lo 3,7,1700000009,dlg,442057.0,470452.0,832.0
+run 300
+state
+ownerpid
+leaddlg
+lo -
+run 300
+ownerpid
+peer h,5,1700000010,dlg,442057.0,470452.0,832.0
+run 300
+ownerpid
+state

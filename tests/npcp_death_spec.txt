@@ -1,0 +1,6 @@
+spec npcp_death
+note four bandits and five blind dogs spawned 16-20 m around the host under 60 ms delay + 40 ms jitter + 2% loss; they fight each other and the (invincible) players. The plan waits 90 s. Read the natdeath lines: host "natdeath host: uid=N ... wall_ms=", client "natdeath ordem wall_ms=" and "natdeath cliente: host uid=N caiu wall_ms=", plus the client 10 s stats of the human copies in the fight.
+mark
+spawn A GeneralNPC_Bandit_Stormtrooper 4 near A 20
+spawn A Blinddog 5 near A 16
+expect B NOLA natnpc 10 s \(cliente\): host=\d+ copias=\d+ within 25

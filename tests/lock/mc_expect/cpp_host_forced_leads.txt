@@ -1,0 +1,15 @@
+> role host
+> flag lead 1
+> flag ldblk 1
+> flag ldhold 10
+> flag ldown 1
+> pawn 1000 406900 548600 544
+> view on
+> interact none
+> run 2500
+L 2100 NOLA lead: trava #1 tomada (dlg em 0,0,0): este lado lidera, o outro segue
+O 2100 #LK:h,1,1700000002,dlg,0,0,0
+> state
+S mine=1 peer=0 owner=host
+> out
+O #LK:h,1,1700000002,dlg,0,0,0

@@ -12,6 +12,7 @@
 #include "s2x.h"
 
 extern "C" void s2n_save_api_set_folder(const std::wstring* f);
+extern "C" bool s2n_save_api_seed(const std::wstring* normal, const std::wstring* coop, std::string* note);
 
 namespace
 {
@@ -224,6 +225,14 @@ namespace
         St& s = S();
         const std::wstring& from = name_of(s.active);
         const std::wstring& dst = name_of(to);
+        static bool seeded = false;
+        if (to == csx::Store::coop && !seeded && x0::fi("csaveseed", 1) == 1)
+        {
+            seeded = true;
+            std::wstring nf = csx::folder_of(s.normal), cf = csx::folder_of(s.coop);
+            std::string note;
+            if (s2n_save_api_seed(&nf, &cf, &note)) x0::logf("NOLA csave: copia unica dos saves normais para o store co-op: %s", note.c_str());
+        }
         bool c1 = fstr_assign(cm + kCmPath, dst);
         bool c2 = c1 && fstr_assign(slm + kSlmPath, dst);
         if (!c1 || !c2)

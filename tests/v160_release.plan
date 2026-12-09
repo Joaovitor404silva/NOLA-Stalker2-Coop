@@ -1,0 +1,9 @@
+﻿out D:\modding\proofs\20261127_v160_release
+up -Mortal -Set lshostskip=1 -Dll D:\modding\release\v1.6.0\payload\ue4ss\Mods\NolaNative\dlls\main.dll -Pak D:\modding\release\v1.6.0\payload\paks\zzzzzz_Nola_P.pak
+assert alive A
+assert alive B
+assert peer
+wait 20
+assert alive A
+assert alive B
+shot v160_release on=A,B

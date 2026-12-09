@@ -42,6 +42,10 @@ namespace s2r::steam
     constexpr int SIZE_LOBBY_MATCH_LIST = 4;
     constexpr int SIZE_LOBBY_CREATED = 16;
     constexpr int SIZE_IDENTITY = 136;
+    constexpr int CFG_P2P_ICE_ENABLE = 104;  // k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable
+    // SteamNetConnectionInfo_t (pack 8): identity 136, user data 8, listen socket 4, IP addr 18, pad 2, POP remote 4,
+    // POP relay 4, state 4 ... The state read back at OFF_INFO_STATE must match the call's return before the POP is trusted.
+    constexpr int OFF_INFO_POP_RELAY = 172, OFF_INFO_STATE = 176, SIZE_INFO = 1024;
     constexpr int SIZE_FRIEND_GAME = 24;
     constexpr int SEND_UNRELIABLE_NO_NAGLE_AUTORESTART = 33;
     constexpr int LOBBY_FRIENDS_ONLY = 1;
@@ -149,6 +153,9 @@ namespace s2r::steam
         void (*IdClear)(Identity*) = nullptr;
         void* (*NetUtils)() = nullptr;
         void (*InitRelay)(void*) = nullptr;
+        // optional (a missing export does not fail load): steamice / steamroute
+        bool (*SetGlobalInt)(void*, int, int32_t) = nullptr;
+        int (*SessionInfo)(void*, const Identity*, void*, void*) = nullptr;
         bool load(void* module, std::string& missing);
     };
 
@@ -177,6 +184,8 @@ namespace s2r::steam
         double unhook_wait_s = 2;
         int join_ms = 1000;
         double linger_s = 2;
+        int ice = -2;            // steamice: P2P_Transport_ICE_Enable (-2 = leave Steam's default; 7 = relay+private+public, lets Steam go direct)
+        double route_log_s = 10; // steamroute: log each session's route (direct or relayed POP) and ping every N s (0 = off)
     };
 
     struct HostOpts

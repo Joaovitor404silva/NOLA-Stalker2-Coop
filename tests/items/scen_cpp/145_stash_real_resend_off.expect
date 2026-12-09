@@ -1,0 +1,17 @@
+h LOG NOLA stash: livro do host carregado, 0 operacoes
+c1 LOG NOLA stash: copia da caixa preenchida pelo livro do host: 0 itens de 0 tipos
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+c1 LOG NOLA stash: caixa fechada: +Medkitx3
+MARK t=link-down
+h BOOK 
+c1 BOOK Medkitx3
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (7.5 s)
+MARK t=link-back
+h BOOK 
+c1 BOOK Medkitx3
+h INV BP_PlayerStash_C_1 Bandage*5
+c1 INV BP_PlayerStash_C_1 Bandage*5 Medkit*3

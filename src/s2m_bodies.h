@@ -23,6 +23,7 @@ namespace m01
     bool view_live(int view);
     bool is_m1_body(const x0::Ref& r);
     bool is_own_body(const x0::Ref& r);
+    bool is_own_body_except(const x0::Ref& r, const x0::Mod* skip);
     bool body_gate();
     bool far_on();
     bool far_on(int view);
@@ -38,6 +39,7 @@ namespace m01
     std::string puppet_state();
     bool target_parked();
     void ff_flinch(int view, double amount, const std::string& bone);
+    bool nd_flinch(int view, double amount, const std::string& bone, const std::function<bool(x0::Vec3&)>& src);
     bool target_parked(int view);
     void target_note(const char* why, double hp);
     void target_park(const char* why);
@@ -77,6 +79,8 @@ namespace m01
         std::function<bool(const x0::Ref&)> loot_body;
         std::function<void(const x0::Ref&)> loot_reshow;
         std::function<bool(int view)> remote_cine_v;
+        std::function<bool(const x0::Ref& pawn, std::string& worn)> worn;
+        std::function<int(int pid, const x0::Ref& body, const std::string& armor, std::string& info)> pup_look;
     };
     Ext& ext();
 }

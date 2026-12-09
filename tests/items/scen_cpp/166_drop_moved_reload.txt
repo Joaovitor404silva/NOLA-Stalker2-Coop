@@ -1,0 +1,25 @@
+# a dropped item moves 3 m after it was registered (slope, kick): the registry place follows the host's copy, so after a reload the copy in the loaded world is found and bound: no second copy
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv Medkit 1
+@h vis 1
+run 1
+@h dropitem drop1 Medkit 1 5100 100 0
+run 3.5
+mark mirrored
+@h vis 0
+run 20
+@h moveto drop1 5400 100 0
+@c1 moveto BP_StaticItemContainer_C_s1 5400 100 0
+run 2
+@c1 newworld
+run 8
+mark reloaded
+@c1 dstat
+@c1 ncont Medkit

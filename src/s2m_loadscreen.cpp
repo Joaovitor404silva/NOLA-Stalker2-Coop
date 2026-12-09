@@ -50,6 +50,7 @@ namespace
     x0::Flag F_lsskip("lsskip");
     x0::Flag F_lsgate("lsgate");
     x0::Flag F_lshostskip("lshostskip");
+    x0::Flag F_lsrad("lsrad");
     uint64_t g_tramp = 0, g_pressTramp = 0;
     PLH::x64Detour* g_det = nullptr;
     PLH::x64Detour* g_pressDet = nullptr;
@@ -69,6 +70,7 @@ namespace
         uint64_t rx = 0;
         lsx::Hw host = lsx::Hw::none;
         lsx::Up up;
+        lsx::Dose dose;
         lsx::Hold last = lsx::Hold::off;
         std::string shown;
         int keys = 0;
@@ -161,6 +163,8 @@ namespace
         }
         bool ok = press(h.w);
         g_last = why;
+        if (h.dose.on)
+            x0::logf("NOLA LS gate: carga #%d: radiation %.2f while the screen was held, %.2f at release (rise put back %d times)", g_n, h.dose.at, h.dose.last, h.dose.held);
         x0::logf("NOLA LS gate: carga #%d liberada apos %.1f s (%s; teclas engolidas %d; exe+0x3551ba6 ok=%s, t=%lld ms)", g_n, x0::now() - h.t0, why, h.keys, ok ? "true" : "false",
                  (long long)x0::wall_ms());
     }
@@ -203,11 +207,25 @@ namespace
         }
     }
 
+    void dose_tick()
+    {
+        if (F_lsrad.i() != 1) return;
+        x0::Ref pw = x0::first_of(L"BP_Stalker2Character_C");
+        if (!pw.valid()) return;
+        double v = x0::call_d(pw, L"GetRadiation", -1);
+        double was = g_h.dose.at;
+        if (!lsx::dose_step(g_h.dose, true, v >= 0, v)) return;
+        bool ok = x0::Call(pw, L"ForceSetRadiation").f(L"Radiation", (float)was).run();
+        if (g_h.dose.held <= 3)
+            x0::logf("NOLA LS gate: carga #%d: radiation rose under the held loading screen (%.2f -> %.2f): put back (ForceSetRadiation ok=%s)", g_n, was, v, ok ? "true" : "false");
+    }
+
     void client_tick()
     {
         if (!g_h.on) return;
         double t = x0::now();
         if (!g_h.wr.valid()) { release("widget gone"); return; }
+        dose_tick();
         uint64_t rx = 0;
         if (relay_rx(rx) && rx != g_h.rx) { g_h.rx = rx; g_h.rxAt = t; }
         uint32_t ep = 0;

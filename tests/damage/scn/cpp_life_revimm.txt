@@ -1,0 +1,110 @@
+role client
+flag downsecs 30
+flag revwait 0
+flag lifeguard 1
+flag downfreeze 1
+flag downgod 1
+flag downdie 1
+flag reviveitem 1
+flag reviveheal 1
+flag bothdie 1
+flag lifegod 1
+flag downdot 1
+flag revimm 5.2
+me 100 1 0 0 0
+set me uid 0
+x1 RV 0,0
+x1 L a,100,100
+remote 100 0 0 0
+t 0
+do lifeGuard
+haz me 3 25 30 anomaly
+haz me 3 25 30 anomaly
+haz me 3 25 30 anomaly
+haz me 3 25 30 anomaly
+t 1
+do lifeGuard
+haz me 3 25 30 anomaly
+t 2
+do lifeGuard
+remote 100 0 0 2
+x1 RV 1,0,1
+t 3
+do lifeGuard
+hp me
+haz me 3 25 30 anomaly
+haz me 3 34 25 anomaly
+haz me 1 13 60 anomaly
+haz me 1 13 12 self
+haz me 12 55 60 anomaly
+haz me 4 17 9000 self
+haz me 4 0 38.67 self
+haz me 5 18 2 self
+haz me 10 19 2 self
+haz me 6 30 100 anomaly
+set me rad 95
+set me psy 90
+set me bleed 40
+t 3.1
+do lifeGuard
+vit me
+hp me
+set me hp 86
+t 4
+haz me 6 2 20 self
+haz me 6 4 10 self
+haz me 6 5 10 npc
+haz me 5 18 6 npc
+haz me 1 13 5 npc
+haz me 7 45 4 self
+haz me 9 20 1 self
+haz me 3 25 30 anomaly
+do lifeGuard
+hp me
+t 8.1
+set me rad 50
+do lifeGuard
+haz me 3 25 30 anomaly
+t 8.25
+haz me 3 25 10 anomaly
+set me rad 40
+t 8.3
+do lifeGuard
+vit me
+hp me
+set me rad 30
+t 8.4
+do lifeGuard
+vit me
+set me hp 100
+set me rad 0
+t 20
+haz me 6 2 90 self
+do lifeGuard
+remote 100 0 0 21
+x1 RV 2,0,1
+t 22
+do lifeGuard
+haz me 3 25 30 anomaly
+haz me 6 2 10 self
+t 22.1
+do lifeGuard
+haz me 3 25 30 anomaly
+flag revimm 0
+remote 100 0 0 23
+x1 RV 3,0,1
+t 24
+do lifeGuard
+hp me
+haz me 3 25 30 anomaly
+t 24.1
+do lifeGuard
+flag revimm 5.2
+sihook 0
+remote 100 0 0 25
+x1 RV 4,0,1
+t 26
+do lifeGuard
+haz me 3 25 30 anomaly
+t 26.1
+do lifeGuard

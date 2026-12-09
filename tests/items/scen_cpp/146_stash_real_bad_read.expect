@@ -1,0 +1,26 @@
+h LOG NOLA stash: livro do host carregado, 0 operacoes
+h LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+h LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA stash: caixa aberta; inventario anotado
+h LOG NOLA stash: caixa real lida=true: 9 itens de 2 tipos; janela lida=true igual=false
+h LOG NOLA stash: a caixa real lida nao e a da janela: leitura real desligada
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 0 (primeiro a pedir)
+h LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA stash: caixa fechada: nada mudou
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 0 (1.0 s)
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA stash: caixa real lida=true: 9 itens de 2 tipos; janela lida=true igual=false
+c1 LOG NOLA stash: a caixa real lida nao e a da janela: leitura real desligada
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (1.5 s)
+c1 LOG NOLA stash: caixa fechada: nada mudou
+c1 LOG NOLA stash: tirados da caixa e fora do livro, ficam com o jogador: A762SniperSx1
+MARK t=after
+h BOOK 
+c1 BOOK 
+c1 MINE A762SniperS*1
+h INV BP_PlayerStash_C_1 A762SniperS*2
+c1 INV BP_PlayerStash_C_1 A762SniperS*1

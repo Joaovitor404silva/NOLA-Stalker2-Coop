@@ -1,0 +1,22 @@
+role client
+flag lead 1
+flag ldblk 1
+flag vendtrade 1
+flag ldhold 10
+flag ldown 1
+pawn 1000 406900 548600 544
+peer h,20,1700000002,dlg,406996,548641,544
+view on
+interact none
+run 2500
+state
+peer -
+run 1000
+state
+out
+leaddlg
+peer h,21,1700000030,dlg,406996,548641,544
+run 300
+state
+view off
+run 300

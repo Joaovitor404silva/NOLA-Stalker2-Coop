@@ -8,6 +8,7 @@ HC	session	host	host	0	follow_host
 @W	bodies	both	peer	1	puppet_per_peer
 MV	bodies	both	peer	1	puppet_per_peer
 FH	bodies	both	peer	1	puppet_per_peer
+PG	bodies	both	peer	1	puppet_per_peer
 D	damage	host	personal	0	per_client_target
 L	damage	both	peer	1	all_down_host_decides
 RV	damage	both	peer	1	revive_names_target_pid
@@ -64,3 +65,4 @@ MD	damage	client	host	0	host_applies_melee_explosive_per_client
 IDR	items	client	host	0	claim_register_to_host
 IDU	items	client	host	0	take_claim_to_host
 IDS	items	host	host	0	host_registry_snapshot
+WP	bodies	both	peer	1	player_map_pin

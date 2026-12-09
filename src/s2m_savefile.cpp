@@ -444,7 +444,12 @@ namespace s2m_savefile
             }
             r.arr([&] { r.u32(); });
             r.u32();
-            for (int k = 0; k < 14; ++k) r.u32();
+            if (u) u->atNeeds = r.p;
+            for (int k = 0; k < kNeeds; ++k)
+            {
+                uint32_t v = r.u32();
+                if (u) u->needs[k] = v;
+            }
             r.u8();
             r.u8();
             r.u8();
@@ -859,6 +864,7 @@ namespace s2m_savefile
         const Unit& u = P.unit;
         std::memcpy(c.pos, &raw[u.atPos], 12);
         std::memcpy(c.u148, u.u148, sizeof c.u148);
+        std::memcpy(c.needs, u.needs, sizeof c.needs);
         c.inv = u.inv;
         c.hand = u.hand[0];
         const Cont* cont = nullptr;
@@ -1100,6 +1106,8 @@ namespace s2m_savefile
         std::string ub = hb.substr(hu.at, hu.end - hu.at);
         if (o.vitals)
             for (int k = 0; k < 8; ++k) put32(ub, hu.atU148 - hu.at + 4 * k, du.u148[k]);
+        for (int k = 0; k < kNeeds; ++k)
+            if (need_own(o, k)) put32(ub, hu.atNeeds - hu.at + 4 * k, du.needs[k]);
         if (!o.keepPos) ub.replace(hu.atPos - hu.at, 12, db, du.atPos, 12);
         std::string nu;
         size_t a = hu.at, cur = hu.at;
@@ -1132,6 +1140,32 @@ namespace s2m_savefile
         rep.namesAdded = hn.added;
         rep.dropped.assign(drop.begin(), drop.end());
         return out;
+    }
+
+    auto carry_dose(std::string& host, const std::string& own) -> std::string
+    {
+        Parsed hP = parse(host);
+        float was = 0, now = 0;
+        std::memcpy(&was, &hP.unit.needs[kNeedDose], 4);
+        uint32_t v = 0;
+        std::string src = "own save unreadable";
+        try
+        {
+            if (own.size() >= 16)
+            {
+                Parsed dP = parse(own);
+                v = dP.unit.needs[kNeedDose];
+                src = "own save";
+            }
+        }
+        catch (const std::exception&)
+        {
+        }
+        std::memcpy(&now, &v, 4);
+        put32(host, hP.unit.atNeeds + 4 * kNeedDose, v);
+        char b[96];
+        std::snprintf(b, sizeof b, "radiation %.2f -> %.2f (%s)", was, now, src.c_str());
+        return b;
     }
 
     auto file_split(const std::string& file, uint32_t& rawSize, std::string& stream, std::string& err) -> bool

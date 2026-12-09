@@ -1,0 +1,10 @@
+out D:\modding\proofs\npcp_lag
+up -Calm -Cold -Dll D:\modding\cpp\wt\npcspawn\cppbuild\OutFast\NolaNative\NolaNative.dll -Save D:\modding\s2harness\testsave\usercity_20261029_host -Set netdelay=60,netjitter=40,netloss=0.02,netfrag=1,natkinauto=1,natfeedall=1
+setflag A devcmd 1
+setflag B devcmd 1
+assert alive A
+assert alive B
+assert peer
+wait 50
+run D:\modding\cpp\wt\npcspawn\tests\npcp_lagfight_spec.txt
+wait 60

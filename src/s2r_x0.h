@@ -1,6 +1,8 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace s2r
 {
@@ -21,8 +23,13 @@ namespace s2r
     void x0_pre_exit();
     bool x0_take_bye(uint64_t& seen, std::string& sid);
     bool x0_in_view(int view, std::string& text);
+    // netring: snapshots for a view since `seen`, oldest first, with arrival times on the net clock (x0_clock)
+    bool x0_ring(int view, uint64_t& seen, std::vector<std::pair<std::string, double>>& out);
+    double x0_clock();
     bool x0_take_bye_view(int view, uint64_t& seen, std::string& sid);
     bool x0_roster(Roster& r);
+    std::string x0_build_id();
+    std::string x0_ver_bad();
     bool x0_session(int mode, const std::string& peer, int port, std::string& why);
     int x0_session_mode();
     std::string x0_session_peer();

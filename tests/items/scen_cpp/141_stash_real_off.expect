@@ -1,0 +1,54 @@
+h LOG NOLA stash: livro do host carregado, 0 operacoes
+c1 LOG NOLA stash: copia da caixa preenchida pelo livro do host: 0 itens de 0 tipos
+MARK t=based
+h BOOK 
+c1 BOOK 
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (1.5 s)
+c1 LOG NOLA itake: local P A762SniperS 2 nil -> true (1 nos na fila)
+c1 LOG NOLA stash: caixa fechada: nada mudou | 2 itens fantasma tirados de mim
+c1 STUB node S2U_P_A762SniperS_2
+c1 LOG NOLA itake: fila vazia
+MARK t=joiner-took
+h BOOK 
+c1 BOOK 
+h INV BP_PlayerStash_C_1 A762SniperS*2 Bandage*5 CArtifactKryptonite*2
+c1 INV BP_PlayerStash_C_1 Bandage*5 CArtifactKryptonite*2
+c1 MINE
+h LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+h LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA stash: caixa aberta; inventario anotado
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 0 (primeiro a pedir)
+h LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA itake: local P CArtifactKryptonite 2 nil -> true (1 nos na fila)
+h LOG NOLA stash: caixa fechada: nada mudou | 2 itens fantasma tirados de mim
+h STUB node S2U_P_CArtifactKryptonite_2
+h LOG NOLA itake: fila vazia
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 0 (1.5 s)
+MARK t=host-took
+h BOOK 
+c1 BOOK 
+h INV BP_PlayerStash_C_1 A762SniperS*2 Bandage*5
+c1 INV BP_PlayerStash_C_1 Bandage*5 CArtifactKryptonite*2
+h MINE
+c1 LOG NOLA LOCK_REQ BP_PlayerStash_C@510,10,0
+c1 LOG NOLA LOCK_GRANT BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 dado ao pid 1 (primeiro a pedir)
+c1 LOG NOLA stash: caixa aberta; inventario anotado
+c1 LOG NOLA LOCK_REL BP_PlayerStash_C@510,10,0
+h LOG NOLA mc bau: BP_PlayerStash_C@510,10,0 solto pelo pid 1 (1.5 s)
+c1 LOG NOLA stash: caixa fechada: +Medkitx3
+h LOG NOLA stash: mexida do pid 1 na caixa (seq 1)
+h LOG NOLA stash: o outro jogador mexeu na caixa: +Medkitx3 (retiradas so no livro)
+h STUB node S2U_SA_Medkit_2
+h STUB node S2U_SA_Medkit_1
+h LOG NOLA itake: fila vazia
+MARK t=joiner-put
+h BOOK Medkitx3
+c1 BOOK Medkitx3
+h INV BP_PlayerStash_C_1 A762SniperS*2 Bandage*5 Medkit*3
+c1 INV BP_PlayerStash_C_1 Bandage*5 CArtifactKryptonite*2 Medkit*3

@@ -97,6 +97,20 @@ int main()
     check(pk && std::string(pk->e->rel) == "ar/combat/locomotion/strafe/stand/AS_tp_ar_strafe_walk_fwd" && pk->st == "awalk", "AN1 pistol aim walk gets the raised-arms strafe clip");
     pk = lg::pa_clip(C, "awalk", "ar", all);
     check(pk && std::string(pk->e->rel) == "ar/combat/locomotion/strafe/stand/AS_tp_ar_strafe_walk_fwd", "rifle aim walk unchanged");
+    const std::string sprintF = "ar/combat/locomotion/base/stand/AS_tp_ar_combat_sprint_fwd";
+    check(lg::pa_pick(C, 820, "f", false, false, false, std::nullopt).first == "sprint", "SP1 eena007 2026-11-14: empty hands at 820 cm/s is the sprint state");
+    for (const char* fam : {"bh", "pt"})
+    {
+        pk = lg::pa_clip(C, "sprint", fam, all);
+        check(pk && pk->st == "sprint" && pk->e->rel == sprintF && pk->e->has_nat, "SP1 sprint with empty hands or a pistol plays the stock sprint clip, not the run clip sped up");
+        check(pk && lg::pa_rate(C, *pk->e, 820) < 2.5 && lg::pa_rate(C, *pk->e, 615) < 1.5, "SP1 the sprint clip follows 615 and 820 cm/s under the rate cap (no foot slide)");
+    }
+    pk = lg::pa_clip(C, "sprint", "ar", all);
+    check(pk && pk->st == "sprint" && pk->e->rel == sprintF, "SP1 rifle sprint unchanged");
+    g_fl["pasprintany"] = 0;
+    pk = lg::pa_clip(C, "sprint", "bh", all);
+    check(pk && pk->st == "run" && std::string(pk->e->rel) == "bh/locomotion/stand/AS_tp_bh_run_fwd" && lg::pa_rate(C, *pk->e, 820) == 2.5, "SP1 pasprintany 0 old behaviour: the run clip at the 2.5 rate cap");
+    g_fl["pasprintany"] = 1;
     const std::string strafeF = "ar/combat/locomotion/strafe/stand/AS_tp_ar_strafe_walk_fwd";
     g_fl["pacwalk"] = 1;
     check(lg::pa_pick(C, 150, "f", true, false, false, std::nullopt) == std::make_pair(std::string("cwalk"), std::string("move")), "AN2 crouch walk fwd state");
@@ -315,6 +329,15 @@ int main()
         check(v.size() == 2 && v[0].seq == 7 && v[0].k == 'g' && v[0].st == 'f' && v[0].vz == 400 && v[0].path == e.path, "TH1 entry round trip");
         check(tl::parse("1,q,f,0,0,0,0,0,0,").empty() && tl::parse("1,b,f,0,0,0,0,0,0,bad path").empty() && tl::parse("0,b,f,0,0,0,0,0,0,").empty(), "TH1 bad entries dropped");
         check(tl::parse("1,b,r,1,2,3,0,0,0,").size() == 1, "TH1 empty path accepted");
+        {
+            tl::Ent x;
+            x.seq = 7, x.k = 'g', x.st = 'x', x.x = 5, x.age = 0.42;
+            std::string s = tl::ent_str(x);
+            auto px = tl::parse(s);
+            x.st = 'f';
+            check(s == "7,g,x,5,0,0,0,0,0,,0.4" && px.size() == 1 && std::fabs(px[0].age - 0.4) < 1e-9 && tl::ent_str(x) == "7,g,f,5,0,0,0,0,0,", "TH5 an ended entry carries its age since the end, a flying one does not");
+            check(tl::parse("7,g,x,5,0,0,0,0,0,")[0].age < 0 && tl::parse("7,g,f,5,0,0,0,0,0,,0.4").empty() && tl::parse("7,g,x,5,0,0,0,0,0,,-1").empty() && tl::parse("7,g,x,5,0,0,0,0,0,,zz").empty(), "TH5 age missing = unknown; age on a flying entry, negative or bad is dropped");
+        }
         double x, y, z;
         tl::fly(e, 0.1, 0.3, x, y, z);
         check(std::fabs(x - 150) < 1e-6 && std::fabs(z - (300 + 40 - 4.9)) < 1e-6, "TH1 ballistic step");
@@ -323,6 +346,10 @@ int main()
         e.st = 'x';
         tl::fly(e, 0.2, 0.3, x, y, z);
         check(x == 100 && z == 300, "TH1 ended object stays put");
+        e.st = 'f';
+        e.vx = e.vy = e.vz = 0;
+        tl::fly(e, 0.2, 0.3, x, y, z);
+        check(x == 100 && z == 300, "TH1 a landed grenade stays at the reported position");
         {
             tl::Ent q;
             q.seq = 1, q.k = 'g', q.st = 'f';
@@ -352,13 +379,30 @@ int main()
         check(o.despawn.size() == 1 && V.cm.empty() && V.done.count(1), "TH2 despawn after thrkeep");
         o = tl::rx_step(V, {ent(1, 'g', 'f', 0)}, 6.6, 6, 3);
         check(o.spawn.empty() && o.boom.empty(), "TH2 a done seq never respawns");
-        o = tl::rx_step(V, {ent(2, 'g', 'x', 5)}, 6.7, 6, 3);
-        check(o.spawn.empty() && o.boom.empty() && V.done.count(2), "TH2 an 'x' without a seen flight plays no FX");
+        auto boom = [&](int s, double x, double age) { tl::Ent a = ent(s, 'g', 'x', x); a.age = age; return a; };
+        o = tl::rx_step(V, {boom(2, 5, 0.2)}, 6.7, 6, 3, 1);
+        check(o.boom.size() == 1 && V.cm[2].e.x == 5, "TH2 a fresh explosion with no flight still plays at that position");
+        o = tl::rx_step(V, {boom(2, 9, 0.3)}, 6.8, 6, 3, 1);
+        check(o.boom.empty() && V.cm[2].e.x == 5, "TH2 that explosion plays once");
+        {
+            tl::RxView J;
+            o = tl::rx_step(J, {boom(5, 1, 2.0), ent(6, 'g', 'x', 2)}, 0, 6, 3, 1);
+            auto o3 = tl::rx_step(J, {boom(5, 1, 2.1), ent(6, 'g', 'x', 2)}, 0.1, 6, 3, 1);
+            check(o.boom.empty() && o3.boom.empty() && J.cm.empty() && J.done.count(5) && J.done.count(6), "TH5 joiner: an explosion older than thrfresh or without its age is marked done, no ghost FX");
+            J.done.clear();
+            o = tl::rx_step(J, {boom(5, 1, 2.2)}, 0.2, 6, 3, 1);
+            check(o.boom.empty() && J.done.count(5), "TH5 a done reset does not replay an old explosion");
+            o = tl::rx_step(J, {boom(8, 3, 1.0)}, 0.3, 6, 3, 1);
+            check(o.boom.size() == 1, "TH5 an explosion right at thrfresh still plays");
+        }
+        tl::RxView G;
+        o = tl::rx_step(G, {ent(4, 'g', 'r', 12)}, 6.9, 6, 3);
+        check(o.land.size() == 1 && o.boom.empty() && G.cm[4].e.x == 12, "TH2 a grenade first seen where it landed is placed there");
         o = tl::rx_step(V, {ent(3, 'b', 'f', 0)}, 7, 6, 3);
         o = tl::rx_step(V, {ent(3, 'b', 'r', 9)}, 8, 6, 3);
         check(o.land.size() == 1 && o.boom.empty(), "TH2 bolt lands, no FX");
         o = tl::rx_step(V, {}, 20.5, 6, 3);
-        check(o.despawn.size() == 1 && V.cm.empty(), "TH2 landed bolt despawned after thrkeep");
+        check(o.despawn.size() == 2 && o.despawn[0] == 2 && o.despawn[1] == 3 && V.cm.empty(), "TH2 the held explosion and the landed bolt despawn after thrkeep");
         o = tl::rx_step(V, {}, 24, 6, 3);
         check(V.done.empty() && V.maxSeq == 0, "TH2 empty TH part for threset clears done (rejoin)");
         o = tl::rx_step(V, {ent(1, 'g', 'f', 0)}, 24.1, 6, 3);

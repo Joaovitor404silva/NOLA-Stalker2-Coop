@@ -9,8 +9,14 @@ from lupa import lua54
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.abspath(os.path.join(HERE, "..", "..", "data"))
-MOD = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork"
-CORE = MOD + r"\s2coop\Mods\S2CoopAlife\Scripts\s2core.lua"
+REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
+CORE_REL = os.path.join("s2coop", "Mods", "S2CoopAlife", "Scripts", "s2core.lua")
+MOD_CANDIDATES = [
+    r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork",
+    os.path.join(REPO, "modwork"),
+]
+MOD = next((p for p in MOD_CANDIDATES if os.path.exists(os.path.join(p, CORE_REL))), MOD_CANDIDATES[-1])
+CORE = os.path.join(MOD, CORE_REL)
 EXE = os.path.join(HERE, "out", "test_damage.exe")
 OUT = os.path.join(HERE, "out")
 
@@ -86,8 +92,11 @@ def run_lua(scn, body):
     return LEGACY_RE.sub(lambda m: LEGACY[m.group(0)], kept)
 
 
-def run_cpp(path):
-    r = subprocess.run([EXE, DATA, path], capture_output=True, text=True, encoding="utf-8", timeout=120)
+TWIN_FLAGS = ["revimm=0"]
+
+
+def run_cpp(path, flags=()):
+    r = subprocess.run([EXE, DATA, path] + list(flags), capture_output=True, text=True, encoding="utf-8", timeout=120)
     if r.returncode != 0:
         return "EXIT %d\n%s%s" % (r.returncode, r.stdout, r.stderr)
     return r.stdout.replace("\r\n", "\n")
@@ -101,7 +110,7 @@ def main():
     bad = 0
     for n in names:
         p = os.path.join(HERE, "scn", n + ".txt")
-        b = run_cpp(p)
+        b = run_cpp(p, () if n.startswith("cpp_") else TWIN_FLAGS)
         if n.startswith("cpp_"):
             g = os.path.join(HERE, "scn", n + ".expect")
             if "--bless" in sys.argv[1:] or not os.path.exists(g):

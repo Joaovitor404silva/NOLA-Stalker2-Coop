@@ -28,6 +28,7 @@ namespace
     std::map<int, std::string> g_vlk;
     std::string g_lo;
     bool g_lo_set = false;
+    std::map<int, std::string> g_vds;
 
     void emit(const std::string& s) { std::cout << s << "\n"; }
 }
@@ -112,6 +113,13 @@ namespace x0
     }
     bool rpart(std::string_view tag, std::string& out)
     {
+        if (tag == "DS")
+        {
+            auto it = g_vds.find(0);
+            if (it == g_vds.end()) return false;
+            out = it->second;
+            return true;
+        }
         if (tag != "LK" || !g_peer_set) return false;
         out = g_peer;
         return true;
@@ -128,6 +136,13 @@ namespace x0
                 return true;
             }
             return rpart(tag, out);
+        }
+        if (tag == "DS")
+        {
+            auto d = g_vds.find(view);
+            if (d == g_vds.end()) return false;
+            out = d->second;
+            return true;
         }
         auto it = g_vlk.find(view);
         if (tag != "LK" || it == g_vlk.end()) return false;
@@ -257,7 +272,7 @@ namespace
         std::string id;
         uint64_t addr = 0;
         double x = 0, y = 0, z = 0;
-        bool alive = true, active = true, compok = true, own = false, local = false;
+        bool alive = true, active = true, compok = true, own = false, local = false, vendor = false;
         long long guid = 0;
         int idx = 0;
     };
@@ -285,6 +300,12 @@ namespace
         std::map<std::string, std::string> ph;
         int beds_total = 0, beds_off = 0;
         int next_idx = 10;
+        int fail_restore = 0;
+        std::string vendor_identity;
+        bool scene = false, scene_rec = false, trade_ok = true;
+        std::vector<std::string> dlg_ans;
+        int npc_uid = -1;
+        bool dlg_end_stuck = false;
 
         Ref view_ref() { return mk(1, 0x1000); }
 
@@ -303,6 +324,31 @@ namespace
             if (pos) *pos = q;
             return true;
         }
+        bool scene_take() override { return scene; }
+        bool dlg_has(const std::string& ph) override { return std::find(dlg_ans.begin(), dlg_ans.end(), ph) != dlg_ans.end(); }
+        bool dlg_pick(const std::string& ph) override
+        {
+            emit("A pick " + ph);
+            if (!dlg_has(ph)) return false;
+            dlg_ans.clear();
+            return true;
+        }
+        int dlg_npc(const Ref&) override { return npc_uid; }
+        bool dlg_end() override
+        {
+            emit("A end");
+            if (dlg_end_stuck) return true;
+            view_on = false;
+            dlg_ans.clear();
+            return true;
+        }
+        bool scene_recent(double) override { return scene || scene_rec; }
+        bool interacted_vendor(s2m_pop::VendHit& out) override
+        {
+            if (!has_q) return false;
+            if (!vendor_identity.empty()) { out = {vendor_identity, "identified_actor", 2000}; return true; }
+            return s2m_pop::vendorNear(q.x, q.y, q.z, 300, out);
+        }
         int answers_vis(const Ref&) override { return vis; }
         bool set_answers_vis(const Ref&, int v) override
         {
@@ -318,7 +364,7 @@ namespace
         bool open_trade(const Ref&, bool up) override
         {
             emit(std::string("A open ") + (up ? "Upgrade" : "Trade"));
-            return true;
+            return trade_ok;
         }
         int trade_hint_vis(const Ref&) override { return hint; }
         std::vector<NpcSnap> humans() override
@@ -336,6 +382,7 @@ namespace
                 s.own = n.own;
                 s.comp_ok = n.compok;
                 s.active = n.active;
+                s.vendor = n.vendor;
                 s.pos = Vec3{n.x, n.y, n.z};
                 out.push_back(s);
             }
@@ -357,6 +404,12 @@ namespace
         {
             if (FNpc* n = by_comp(comp))
             {
+                if (on && fail_restore > 0)
+                {
+                    --fail_restore;
+                    emit("A npc " + n->id + " restore failed");
+                    return false;
+                }
                 emit("A npc " + n->id + " active " + (on ? "1" : "0"));
                 n->active = on;
                 return true;
@@ -541,7 +594,7 @@ int main(int argc, char** argv)
         return 2;
     }
     std::string dd = argv[1];
-    if (!dd.empty() && dd.back() != '\\' && dd.back() != '/') dd += "\\";
+    if (!dd.empty() && dd.back() != '\\' && dd.back() != '/') dd += "/";
     g_data = std::wstring(dd.begin(), dd.end());
     PopEnv popEnv;
     s2m_pop::init(&popEnv);
@@ -577,6 +630,14 @@ int main(int argc, char** argv)
         const std::string& c = w[0];
         emit("> " + line);
         if (c == "role") g_host = w[1] == "host";
+        else if (c == "vendoridentity") world.vendor_identity = w[1] == "none" ? "" : w[1];
+        else if (c == "scene")
+        {
+            world.scene = w[1] == "on";
+            world.scene_rec = w[1] == "recent";
+        }
+        else if (c == "tradefail") world.trade_ok = w[1] != "on";
+        else if (c == "failrestore") world.fail_restore = std::atoi(w[1].c_str());
         else if (c == "flag") g_flags[w[1]] = parse_val(w[2]);
         else if (c == "time") g_ms = std::atoll(w[1].c_str());
         else if (c == "run")
@@ -606,6 +667,7 @@ int main(int argc, char** argv)
         }
         else if (c == "nopawn") world.pawn_ok = false;
         else if (c == "view") world.view_on = w[1] == "on";
+        else if (c == "dlg_end_stuck") world.dlg_end_stuck = w[1] == "on";
         else if (c == "interact")
         {
             if (w[1] == "none") world.has_q = false;
@@ -639,6 +701,7 @@ int main(int argc, char** argv)
             bool v = w[3] == "1";
             if (w[2] == "alive") n.alive = v;
             else if (w[2] == "active") n.active = v;
+            else if (w[2] == "vendor") n.vendor = v;
         }
         else if (c == "guid") world.npcs[w[1]].guid = std::atoll(w[2].c_str());
         else if (c == "ph") world.ph[w[1]] = w[2];
@@ -707,7 +770,18 @@ int main(int argc, char** argv)
             g_lo = g_lo_set ? w[1] : std::string();
         }
         else if (c == "out") emit("O " + eng.ld_out() + eng.lo_out());
+        else if (c == "dlg") world.dlg_ans.assign(w.begin() + 1, w.end());
+        else if (c == "dlgnpc") world.npc_uid = std::atoi(w[1].c_str());
+        else if (c == "dspick") eng.ds_pick(w[1]);
+        else if (c == "dspeer")
+        {
+            int v = w.size() > 2 ? std::atoi(w[2].c_str()) : 0;
+            if (w[1] == "-") g_vds.erase(v);
+            else g_vds[v] = w[1];
+        }
+        else if (c == "dsout") emit("D " + eng.ds_out());
         else if (c == "ownerpid") emit("R ownerpid " + std::to_string(eng.owner_pid()));
+        else if (c == "copyctx") emit(std::string("R copyctx ") + (eng.copy_ctx() ? "1" : "0"));
         else if (c == "state")
         {
             bool sm = eng.mine();

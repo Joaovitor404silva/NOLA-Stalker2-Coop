@@ -5,6 +5,7 @@
 #include "s2n_peframe.h"
 #include "s2m_wpkg.h"
 #include "s2x_fr.h"
+#include "s2x_slog.h"
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -70,6 +71,7 @@ namespace s2n_join
         g_last = s;
         S2FR(x0::fr::on_log("S2SX " + s));
 #ifndef S2N_JOIN_TEST
+        x0::slog::line("S2SX: " + s);
         Output::send<LogLevel::Default>(STR("[NolaNative] S2SX: {}\n"), widen(s));
 #else
         std::printf("S2SX: %s\n", s.c_str());
@@ -348,6 +350,19 @@ namespace s2n_join
         std::string old;
         if (!read_file(tgt, old) || old.size() < 1024) { err = "save do cliente " + guid + " ilegivel"; return false; }
         if (!write_atomic(bak, old)) { err = "backup nao gravou"; return false; }
+#ifndef S2N_JOIN_TEST
+        if (s2m_savefile::g_needs)
+        {
+            std::string f, how, e;
+            if (s2m_oodle::ready(e) && s2m_wsplice::clone(old, k.data, s2m_oodle::codec(), f, how, e))
+            {
+                k.data = std::move(f);
+                note("save do host " + k.guid.substr(0, 8) + ": " + how);
+            }
+            else
+                note("save do host " + k.guid.substr(0, 8) + ": radiation of the host kept (" + e + ")");
+        }
+#endif
         if (!write_atomic(tgt, k.data))
         {
             write_atomic(tgt, old);
@@ -997,6 +1012,7 @@ namespace s2n_join_wsp
             o.keepPos = !own;
             o.vitals = true;
             o.strip = strip;
+            o.needs = s2m_savefile::g_needs;
             s2m_wsplice::Out out;
             if (!s2m_wsplice::run(cf, k.data, s2m_oodle::codec(), o, out, e)) { set("fail", e); return; }
             std::string now;
@@ -1010,10 +1026,11 @@ namespace s2n_join_wsp
                 set("fail", "spliced save not written or read back wrong: original put back");
                 return;
             }
+            if (!s2m_wpkg::write_atomic(br + L"wsp_ap.txt", k.ap)) DeleteFileW((br + L"wsp_ap.txt").c_str());
             long long ms = (long long)std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count();
             char d[500];
-            std::snprintf(d, sizeof d, "world %zu B + own character %zu items, money %u -> %zu B raw, %zu B file, %zu names added, %s position, %s, %lld ms", out.worldRaw, out.items, out.money,
-                out.outRaw, out.file.size(), out.rep.namesAdded.size(), own ? "own" : "host", out.strip.empty() ? "not stripped" : out.strip.c_str(), ms);
+            std::snprintf(d, sizeof d, "world %zu B + own character %zu items, money %u -> %zu B raw, %zu B file, %zu names added, %s position, %s radiation and needs, %s, %lld ms", out.worldRaw,
+                out.items, out.money, out.outRaw, out.file.size(), out.rep.namesAdded.size(), own ? "own" : "host", o.needs ? "own" : "host", out.strip.empty() ? "not stripped" : out.strip.c_str(), ms);
             set("done", d);
         }
         catch (const std::exception& x) { set("fail", std::string("exception: ") + x.what()); }

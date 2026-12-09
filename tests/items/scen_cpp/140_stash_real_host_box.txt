@@ -1,0 +1,56 @@
+# HL #42 (The Dude 2026-11-13): the joiner loads the host world, so both boxes hold what the host stored; the host book does not know those items. Old rule: host and joiner lose what they take out ("itens fantasma"). ssreal: the host book is made equal to the real box, takes are kept and mirrored in the other box.
+nodes 2
+@all flag sstash 1
+@all flag ssbox 1
+@all flag ssstrict 1
+@all flag ssreal 1
+@all flag csave 1
+@all flag locks 1
+@all flag itake 1
+@all flag ground 0
+@all look 1
+@all nodeapply 1
+@all me 5000 100 0
+@all cont BP_PlayerStash_C 1 5100 100 0
+@all ainv BP_PlayerStash_C_1 A762SniperS 2
+@all ainv BP_PlayerStash_C_1 CArtifactKryptonite 2
+@all ainv BP_PlayerStash_C_1 Bandage 5
+run 30
+mark based
+@all book
+@c1 open BP_PlayerStash_C_1
+@c1 vis 1
+run 1
+@c1 take BP_PlayerStash_C_1 A762SniperS 2
+run 0.5
+@c1 vis 0
+@c1 open -
+run 3
+mark joiner-took
+@all book
+@all inv BP_PlayerStash_C_1
+@c1 mine
+@h open BP_PlayerStash_C_1
+@h vis 1
+run 1
+@h take BP_PlayerStash_C_1 CArtifactKryptonite 2
+run 0.5
+@h vis 0
+@h open -
+run 3
+mark host-took
+@all book
+@all inv BP_PlayerStash_C_1
+@h mine
+@c1 myinv Medkit 3
+@c1 open BP_PlayerStash_C_1
+@c1 vis 1
+run 1
+@c1 put BP_PlayerStash_C_1 Medkit 3
+run 0.5
+@c1 vis 0
+@c1 open -
+run 12
+mark joiner-put
+@all book
+@all inv BP_PlayerStash_C_1

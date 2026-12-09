@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 void s2n_nat_install();
@@ -34,16 +35,27 @@ namespace s2nat
     std::string ff_status(bool& any);
     struct MdHit { int32_t uid = 0; float f[5] = {}; uint8_t ty = 0, src = 0, b7a = 0, b7b = 0; uint32_t bn = 0; double v[6] = {}; std::string bone; };
     void md_cfg(int on);
+    void sc_cfg(int on);
     std::vector<MdHit> md_take();
     uint64_t md_find(int32_t uid);
     int md_apply(uint64_t actor, const MdHit& h, int64_t atk);
     std::string md_status(bool& any);
     void cfg_dmg(int on);
     int nd_on();
+    struct NdHit { int view = 0; float dmg = 0; uint32_t atk = 0; std::string bone; };
+    std::vector<NdHit> nd_take();
     int last_cause(double& age);
+    struct SiStat { long held = 0; double dmg = 0; std::string by; };
+    int si_arm(double secs, const std::vector<std::pair<int, int>>& pairs);
+    SiStat si_end();
     void cfg_m1(int mut, int adoptKept, int offanim, int offvb);
     void cfg_vis(int on);
     void cfg_qg(int on);
+    void cfg_spawnwait(int on);
+    void cfg_idxlive(int on);
+    void cfg_clock(int on);
+    int spawnwait_skips();
+    std::string spawnwait_last();
     void cfg_fd(int on);
     void cfg_deadall(int on);
     void cfg_hotkeep(int on);
@@ -53,11 +65,20 @@ namespace s2nat
     void cfg_wide(int on);
     void cfg_rhost(int on);
     void cfg_far(int on, double deadR);
+    void cfg_playout(int on, double maxMs);
+    void cfg_softkin(int on);
+    void cfg_vendsync(int on);
+    void cfg_pidchk(int on);
+    void cfg_vendnpc(int on);
+    void dev_aim(double sec);
+    void dev_aim_tick();
+    std::string dev_hitpoke(unsigned long long actor, float dir);
     void cfg_wpn(int sid, int arm);
     void cfg_cpd(int on, int hp);
     void cfg_cover(int on);
     void cfg_msec(int on);
     void cfg_mre(int on);
+    void cfg_hit(int on);
     void cfg_genmre(int on);
     void cfg_mloop(int on);
     void cfg_msecq(int on);
@@ -88,9 +109,16 @@ namespace s2nat
     void cfg_loco_sf(int on);
     void cfg_traj_own(int on);
     void cfg_cp_vel(int on);
+    void cfg_cp_dly(int on);
+    void cfg_kin_delay(double ms);
     void cfg_props(int on);
     void cfg_dupfix(int on);
+    void cfg_clsbind(int on);
+    int pup_look(int pid, uint64_t actor, const std::string& armor, std::string& info);
+    std::string pup_look_status();
     void cfg_inert(int on, int dsrc, uint64_t me, uint64_t pup, uint64_t tgt);
+    int ds_src_stat(int src, long long* n, double* sum);
+    int pl_gate(uint32_t* f260, uint32_t* f13c);
     bool inert(uint64_t a, int32_t uid, int on);
     struct ClsRow { std::string cls, kind, sid; double hpmax = 0, walk = 0, run = 0, sprint = 0, invis = 0; };
     void classes(const std::vector<ClsRow>& rows);
@@ -98,6 +126,7 @@ namespace s2nat
     int lk_off(uint64_t a, int on, double lease);
     bool cl_swap(const std::string& hid, uint64_t loot, uint64_t src, int& mism);
     int cl_swap_tick();
+    inline constexpr int kBodyRestoring = -1;
     uint64_t body(const std::string& hid, int& st);
     void cl_own(uint64_t a, int on);
     bool qi_npcadd(const std::string& sid);

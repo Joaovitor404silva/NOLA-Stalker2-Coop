@@ -1,0 +1,9 @@
+spec npcp_report
+note the report command (same code as Ctrl+F10) on the client and on the host; the on-screen line is captured on the client.
+mark
+dev B report => report: done
+expect B NOLA report: written to reports\\NOLA_report_\d+_\d+\.txt within 5
+shot B report_msg
+dev A report => report: done
+expect A NOLA report: written to reports\\NOLA_report_\d+_\d+\.txt within 5
+wait 23

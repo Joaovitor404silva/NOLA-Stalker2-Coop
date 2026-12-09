@@ -4,7 +4,7 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAMEDATA = r"D:\modding\zk_keep\Stalker2\Content\GameLite\GameData\QuestNodePrototypes"
-PICK = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\paksrc\QuestPick\QuestNodePrototypes"
+PICK = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\paksrc\QuestPick\QuestNodePrototypes"
 OUT = os.path.join(ROOT, "data", "s2u_qcatch.tsv")
 DEPTH = 3
 

@@ -16,15 +16,18 @@
 #include "s2x_hot.h"
 
 #include "s2m_bodies.h"
+#include "s2m_qnote_logic.h"
 #include "s2m_solo_logic.h"
 #include "s2x.h"
 
 extern "C" bool s2m_lock_dialog_shown();
 extern "C" unsigned long long s2m_lock_dialog_view();
 extern "C" void s2m_pcompass_before_save();
+extern "C" void s2m_wpshare_before_save();
 extern "C" bool s2m_lockbehind_hold(const wchar_t* nodeLower);
 extern "C" bool s2m_lockbehind_on();
 extern "C" void s2m_lockbehind_before_save();
+extern "C" void s2m_quest_note(const char* sid);
 bool s2m_travel_cine_on();
 
 namespace
@@ -174,6 +177,7 @@ namespace
         if (r)
         {
             s2m_pcompass_before_save();
+            s2m_wpshare_before_save();
             s2m_lockbehind_before_save();
         }
         if (!r && g_pol != polStock) InterlockedIncrement(&g_csNo);
@@ -230,6 +234,10 @@ namespace
     std::vector<std::wstring> g_scEv;
     bool g_snLogged = false;
     volatile LONG g_scHost = 0, g_scActive = 0, g_scHostOpen = 0, g_snSeen = 0;
+    volatile LONGLONG g_scEndMs = 0; // when a followed (non-video) host scene last ended, x0::now() ms
+    std::unordered_map<std::wstring, std::string> g_nt;
+    std::vector<std::string> g_ntEv;
+    volatile LONG g_ntHost = 0;
 
     bool report_node(const std::wstring& s)
     {
@@ -303,7 +311,7 @@ namespace
                 return;
             }
         }
-        if ((g_mute || g_scHost) && n)
+        if ((g_mute || g_scHost || g_ntHost) && n)
         {
             std::wstring s, qs;
             bool hit = false, byQ = false;
@@ -316,6 +324,16 @@ namespace
                 {
                     AcquireSRWLockExclusive(&g_mlk);
                     if (g_scEv.size() < 16) g_scEv.push_back(sc->second.name);
+                    ReleaseSRWLockExclusive(&g_mlk);
+                }
+            }
+            if (sidOk && g_ntHost)
+            {
+                auto nt = g_nt.find(s);
+                if (nt != g_nt.end())
+                {
+                    AcquireSRWLockExclusive(&g_mlk);
+                    s2m_qnote::push(g_ntEv, nt->second, g_nt.size());
                     ReleaseSRWLockExclusive(&g_mlk);
                 }
             }
@@ -557,6 +575,13 @@ namespace
         g.saveOk = cs;
         x0::logf("NOLA solo: ganchos de save CanSaveNow=%s tipos=%s/%s intervalo do autosave=%s", cs ? "ok" : "FALHOU", w1 ? "ok" : "FALHOU", w2 ? "ok" : "FALHOU", iv ? "ok" : "FALHOU");
         bool data = load_muted();
+        std::string nt;
+        if (x0::data("s2u_qnote.tsv", nt))
+        {
+            s2m_qnote::Table T;
+            T.load(nt);
+            for (auto& kv : T.rows) g_nt[lower_w(kv.first)] = kv.second.sid;
+        }
         bool rel = eq_seh(exe() + kSidRelease, kRelPro, sizeof kRelPro);
         bool sn = data && rel && hook(g_hSn);
         g.muteOk = sn;
@@ -613,7 +638,7 @@ namespace
         }
         g_sc.node.clear();
         g_sc.sawOpen = false;
-        InterlockedExchange(&g_scActive, 0);
+        if (InterlockedExchange(&g_scActive, 0)) InterlockedExchange64(&g_scEndMs, (LONGLONG)(x0::now() * 1000));
     }
 
     void scene_tick()
@@ -790,10 +815,23 @@ namespace
         return b;
     }
 
+    void note_tick()
+    {
+        const LONG on = x0::coop() && x0::is_host() && g.muteOk && !g_nt.empty() && x0::fi("qnote", 0) == 1 ? 1 : 0;
+        if (InterlockedExchange(&g_ntHost, on) != on)
+            x0::logf("NOLA solo: qnote %s: o host relata o inicio de %d nos AddNote de missoes so do host (s2u_qnote.tsv), os clientes rodam a copia _S2C", on ? "LIGADO" : "desligado", (int)g_nt.size());
+        std::vector<std::string> ev;
+        AcquireSRWLockExclusive(&g_mlk);
+        ev.swap(g_ntEv);
+        ReleaseSRWLockExclusive(&g_mlk);
+        for (auto& sid : ev) s2m_quest_note(sid.c_str());
+    }
+
     void tick()
     {
         if (!g.tried) install();
         scene_tick();
+        note_tick();
         if (g_snSeen > 0 && !g_snLogged)
         {
             g_snLogged = true;
@@ -887,6 +925,14 @@ extern "C" bool s2m_solo_quest_hostonly(const char* quest)
 extern "C" bool s2m_solo_scene_take()
 {
     return g_scActive != 0;
+}
+
+// A dialog that opens while a followed host scene runs or within sec after it ended is the host's copy.
+extern "C" bool s2m_solo_scene_recent(double sec)
+{
+    if (g_scActive) return true;
+    const LONGLONG e = InterlockedCompareExchange64(&g_scEndMs, 0, 0);
+    return e > 0 && x0::now() * 1000 - (double)e < sec * 1000;
 }
 
 extern "C" bool s2m_solo_join_pass(int on, int* asked, int* allowed, unsigned* mask)

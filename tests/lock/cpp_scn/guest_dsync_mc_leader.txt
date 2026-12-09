@@ -1,0 +1,14 @@
+role client
+flag lead 1
+flag ldhold 10
+flag ldown 1
+mc 4 1 2
+pawn 1000 406900 548600 544
+lo 1,7,1700000009,dlg,406996,548641,544
+view on
+interact none
+dlgnpc 632
+dlg E02_A1 E02_A2
+dspeer 0,1700000000,1,632,1:E02_A1:0/1,1700000003,1,632,1:E02_A2:0
+run 2500
+dsout

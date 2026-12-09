@@ -2,6 +2,50 @@
 
 [← Back to the overview](README.md)
 
+## v1.6.1 (2026-12-09)
+
+For STALKER 2 patch 2.1 (Steam build 26123434). Every player in the session must use this version: v1.6.0 and v1.6.1 cannot play together (the save and sync formats changed).
+
+Previous version: v1.6.0.
+
+### New
+- **Joiners take damage:** NPCs and mutants now hurt joiners, with the game's own armor, bleeding and bone multipliers, for every joiner in a 3-4 player session ([issue #104](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/104)). Friendly NPCs fighting beside a joiner do not hit them. Set `natdmg=0` in `flags.txt` to turn it off.
+- **Anomaly and grenade sync:** anomaly discharges set off by a bolt, a grenade or a player walking in now play for every player, and grenades thrown by one player explode for the others ([issue #112](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/112)).
+- **Team marks:** each co-op player wears a colored arm band and head band so you can tell players from NPCs at a glance ([issue #85](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/85)). Thanks to MaksimsKu. Each player can opt out.
+- **Lower partner lag:** the other player is drawn about twice as close to real time while walking (about 110 ms instead of 200-290 ms in our tests), with smaller position errors and no snapping ([issue #107](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/107)).
+
+### Fixed
+- **Icarus vendors:** guests can talk to and trade with the Icarus vendors, including vendors that only exist in the host's world ([issue #124](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/124)). Thanks to Eena07.
+- **Vendors on the joiner:** vendors such as Sidorovich are the same NPC for both players, sit in their chair instead of floating over it, and no longer snap back and forth.
+- **Looted containers after loading a save:** loading a save restores which containers were looted at that point, so a container looted after the save is full again ([issue #106](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/106)).
+- **Shared stash opened by the joiner first:** the stash stays shared, and what the joiner takes is gone for the host too.
+- **Host crash on load:** fixed a host crash (stack overflow) while loading some saves.
+
+### Known issues
+- Vendor trades are local: each player buys and sells with their own money against their own copy of the vendor stock.
+- Not tested live yet: the team mark opt-out, both players at one vendor at the same time, and 3-4 player sessions (covered by offline tests only).
+
+## v1.6.0 (2026-11-27)
+
+For STALKER 2 patch 2.1 (Steam build 26123434). Every player in the session must use this version.
+
+Previous version: v1.5.2.
+
+### New
+- **Shared map pins:** player map markers placed on one PC now appear on the other players' maps ([issue #90](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/90)). Thanks to hmaiviet.
+- **NPC sync overhaul:** story NPC and vendor copies now match the host look without local-only duplicate corpses, plus synced combat stances, hit reactions, short montage holds, hand-socket held props, 30/60 Hz bridge IO, and an O(1) object check to remove frame stalls.
+
+### Fixed
+- **Joiner hitboxes:** joiner shots now trace against the NPC's actual mesh and bones instead of a 45 cm cylinder, eliminating hits when aiming beside an NPC and applying accurate head/limb damage multipliers.
+- **Quest pickups:** protected Warlock's rifle and the Emitter for native quest pickup ([issue #92](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/92)), and made relayed quest pickups wait for host item grants before advancing. Thanks to dreadnaughtgaming.
+- **Dialogues:** kept the Varta Bravo Team Commander dialogue on the host ([issue #74](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/74)) and recovered guest dialogue answers if the follower view stays open. Thanks to dreadnaughtgaming.
+- **Corpses & mutants:** stopped lingering aggro audio on dead mutant copies ([issue #72](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/72)) and restored synced corpses cleanly when guests leave and return to the area. Thanks to dreadnaughtgaming.
+- **Chest throw duplication:** throwing an item out of a shared chest no longer duplicates it back into the chest on the next open ([issue #70](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/70)). Thanks to hmaiviet.
+- **Distant player avatars:** preserved mesh visibility on distant player avatars so far-away joiners no longer show a grey dummy head ([issue #75](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/75)). Thanks to dreadnaughtgaming.
+- **Solo play:** paused co-op item synchronization during solo play so single-player stashes and world items are untouched ([issue #83](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/83)). Thanks to dreadnaughtgaming.
+- **Host loading screen & music loop:** kept the host loading-screen confirmation prompt by default, fixing the main menu music looping during gameplay ([issue #86](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/86)). Thanks to dreadnaughtgaming.
+- **Installer:** avoided restoring an older NOLA install during uninstall ([issue #82](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/82)). Thanks to dreadnaughtgaming.
+
 ## v1.5.2 (2026-11-21)
 
 Revive and sync fixes. Same game build as v1.5.1 (Update 2.1, Steam build 26123434). Every player must install the same version: v1.5.2 does not connect to older versions.

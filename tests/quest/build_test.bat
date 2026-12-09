@@ -6,4 +6,8 @@ if not exist out mkdir out
 cl /nologo /std:c++20 /EHsc /W4 /O2 /DS2M_QUEST_STANDALONE /I..\..\src /Foout\ /Feout\test_quest.exe test_quest.cpp ..\..\src\s2m_quest.cpp
 if errorlevel 1 exit /b 1
 cl /nologo /std:c++20 /EHsc /W4 /DWIN32_LEAN_AND_MEAN /DNOMINMAX /I..\..\src /c ..\..\src\s2m_quest.cpp /Foout\s2m_quest_x0.obj
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++20 /EHsc /W4 /I..\..\src /Foout\ /Feout\test_qnote.exe test_qnote.cpp
+if errorlevel 1 exit /b 1
+out\test_qnote.exe ..\..\data\s2u_qnote.tsv ..\..\data\qmute_client.txt
 exit /b %errorlevel%

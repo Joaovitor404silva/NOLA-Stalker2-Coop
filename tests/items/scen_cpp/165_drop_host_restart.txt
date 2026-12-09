@@ -1,0 +1,32 @@
+# the host closes the game and starts again (its registry is gone, its dropped item is a plain ground item now): the client forgets the old registry instead of keeping mirrors of entries the new host session does not know
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv Medkit 1
+@h vis 1
+run 1
+@h dropitem drop1 Medkit 1 5100 100 0
+run 3.5
+mark mirrored
+@c1 moveto BP_StaticItemContainer_C_s1 5100 100 0
+@h vis 0
+restart h
+run 3
+mark restarted
+@c1 dstat
+@c1 open BP_StaticItemContainer_C_s1
+run 0.5
+@c1 pick BP_StaticItemContainer_C_s1
+@c1 myinv Medkit 1
+@c1 open -
+run 6
+mark picked
+@h dstat
+@c1 dstat
+@h ncont Medkit
+@h hidden drop1

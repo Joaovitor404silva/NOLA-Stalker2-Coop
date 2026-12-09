@@ -62,6 +62,7 @@ namespace s2m_wsplice
         {
             if (fresh)
             {
+                if (o.needs) out.dose = carry_dose(rw, rc);
                 Parsed wP = parse(rw);
                 Char wc = character(rw, wP);
                 out.items = wc.items.size();
@@ -76,6 +77,8 @@ namespace s2m_wsplice
                 if (!o.vitals) std::copy(std::begin(dc.u148), std::end(dc.u148), oc.u148);
                 std::string why;
                 if (!same_char(oc, dc, why)) { err = "spliced character differs from the client's: " + why; return false; }
+                for (int k = 0; k < kNeeds; ++k)
+                    if (need_own(o, k) && oc.needs[k] != dc.needs[k]) { err = "spliced character differs from the client's: needs differ"; return false; }
                 out.items = oc.items.size();
                 out.money = oc.money;
             }
@@ -95,6 +98,24 @@ namespace s2m_wsplice
         if (!decode(clientFile, c, rc, e)) { err = "client save: " + e; return false; }
         if (!run_raw(rc, worldFile, c, o, false, out, raw, err)) return false;
         if (!encode(raw, c, out.file, e)) { err = "encode: " + e; return false; }
+        return true;
+    }
+
+    auto clone(const std::string& ownFile, const std::string& hostFile, const Codec& c, std::string& file, std::string& how, std::string& err) -> bool
+    {
+        std::string rh, ro, e;
+        if (!decode(hostFile, c, rh, e)) { err = "host save: " + e; return false; }
+        if (!decode(ownFile, c, ro, e)) ro.clear();
+        try
+        {
+            how = carry_dose(rh, ro);
+        }
+        catch (const std::exception& x)
+        {
+            err = std::string("host save: ") + x.what();
+            return false;
+        }
+        if (!encode(rh, c, file, e)) { err = "encode: " + e; return false; }
         return true;
     }
 }

@@ -1,0 +1,22 @@
+# artifact form of 138: the client's artifact mirror vanishes next to the client with no count rise: no claim, the artifact left-the-world path (bound again when the game brings it back)
+nodes 2
+@all flag idrop 1
+@all flag idropart 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv GArtifactTrunk 1
+@h vis 1
+run 1
+@h dropart art1 GArtifactTrunk 1 5100 100 0
+run 3
+mark mirrored
+@c1 pick BP_GArtifactTrunk_C_s1
+run 5
+mark after
+@h dstat
+@c1 dstat
+@h hidden art1

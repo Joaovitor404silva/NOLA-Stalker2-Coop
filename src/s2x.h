@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <deque>
 #include <functional>
 #include <initializer_list>
 #include <string>
@@ -46,6 +47,15 @@ namespace x0
     std::wstring bridge_file(std::wstring_view name);
 
     void log(std::string_view text);
+    // A private name (another PC's host name, a typed peer address, a player name) that is about to appear in log lines: the
+    // session log masks it from now on. It travels as a marked log call, which the log sink takes out; nothing is printed.
+    inline void log_secret(std::string_view name)
+    {
+        if (name.size() < 2) return;
+        std::string t("\x1f" "secret:");
+        t += name;
+        log(t);
+    }
     void logf(const char* fmt, ...);
     void log_every(std::string_view key, double secs, std::string_view text);
     bool log_n(int& counter, int max, std::string_view text);
@@ -192,6 +202,10 @@ namespace x0
     };
     const Snap& remote();
     bool rpart(std::string_view tag, std::string& out);
+    // netring: every position snapshot received from a view, oldest first (at most 16), with its arrival time on now().
+    // n counts up per record; the avatar path feeds each one instead of only the newest per io tick.
+    struct PosRec { uint64_t n = 0; double t = 0, recv = 0, x = 0, y = 0, z = 0, vx = 0, vy = 0, yaw = 0; std::string mv; };
+    const std::deque<PosRec>& remote_hist(int view);
     struct Peer
     {
         enum State : uint8_t { none = 0, up, silent } state = none;

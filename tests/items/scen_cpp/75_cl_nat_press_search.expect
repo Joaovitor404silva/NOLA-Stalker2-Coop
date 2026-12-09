@@ -16,6 +16,8 @@ PRESS BP_AI_Human_C_8 search
 STUB inter BP_AI_Human_C_8 0
 STUB create NegodaPDA 801 1
 LOG NOLA cloot: corpo nativo de BP_AI_Human_C_7 acompanha a lista nova do host: tirados=0 criados=1 lista=EcoMedkit*1.NegodaPDA*1
+STUB lootmark BP_AI_Human_C_8 1
+LOG NOLA cloot: marca de saque de BP_AI_Human_C_7 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=EcoMedkit*1.NegodaPDA*1
 STUB inter BP_AI_Human_C_8 0
 STUB inter BP_AI_Human_C_8 0
 LOG NOLA cloot: corpo nativo de BP_AI_Human_C_7 pronto (BP_AI_Human_C_8) lista=EcoMedkit*1.NegodaPDA*1
@@ -38,6 +40,8 @@ STUB inter BP_AI_Human_C_8 0
 STUB remove EcoMedkit BP_AI_Human_C_8 1
 STUB remove NegodaPDA BP_AI_Human_C_8 1
 LOG NOLA cloot: corpo nativo de BP_AI_Human_C_7 esvaziado como no host: fica no mundo sem interacao
+STUB lootmark BP_AI_Human_C_8 0
+LOG NOLA cloot: marca de saque de BP_AI_Human_C_7 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=-
 STUB inter BP_AI_Human_C_8 0
 STUB inter BP_AI_Human_C_8 0
 MARK t=emptied

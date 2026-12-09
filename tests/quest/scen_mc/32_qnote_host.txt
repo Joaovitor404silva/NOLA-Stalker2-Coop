@@ -1,0 +1,10 @@
+# qnote host side: the reported AddNote start goes into the host event stream as an X event
+role host
+pawn 1
+t 5
+pos 0 0 0
+flag qsync 1
+peer up 1
+s2q X EQ52_P_AddNote_PuzirPDANote
+run 1
+out

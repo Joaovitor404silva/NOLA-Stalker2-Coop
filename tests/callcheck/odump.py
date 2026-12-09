@@ -1,5 +1,5 @@
 import re,sys,os,pickle
-DUMP=r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\ue4ss\UE4SS_ObjectDump.txt"
+DUMP=r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\Stalker2\Binaries\Win64\ue4ss\UE4SS_ObjectDump.txt"
 CACHE=os.path.join(os.path.dirname(os.path.abspath(__file__)),"odump.pkl")
 line_re=re.compile(r"^\[([0-9A-F]+)\] (\w+) (\S+)(.*)$")
 def load():

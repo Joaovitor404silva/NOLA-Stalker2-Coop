@@ -12,6 +12,10 @@ namespace s2m_savefile
     constexpr uint32_t kVersion6b8Arr = 0xBC;
     inline bool g_acceptU21 = true;
     inline bool known_version(uint32_t v) { return v == kVersion || (g_acceptU21 && v == kVersionU21); }
+    constexpr int kNeeds = 14;
+    constexpr int kNeedDose = 1;
+    constexpr int kNeedEnv = 2;
+    inline bool g_needs = true;
     constexpr uint32_t kNone = 0xffffffffu;
     constexpr uint32_t kItem = 0x30000000u;
     constexpr uint32_t kCont = 0x38000000u;
@@ -69,12 +73,13 @@ namespace s2m_savefile
 
     struct Unit
     {
-        size_t at = 0, end = 0, atPos = 0, atU148 = 0;
+        size_t at = 0, end = 0, atPos = 0, atU148 = 0, atNeeds = 0;
         size_t s668 = 0, e668 = 0, s678 = 0, e678 = 0, s6a8 = 0, e6a8 = 0;
         size_t atHand = 0, atInv = 0, atSlots = 0;
         uint8_t sidT = 0;
         uint16_t sidI = 0;
         uint32_t u148[8] = {};
+        uint32_t needs[kNeeds] = {};
         uint32_t hand[4] = {};
         uint32_t inv = kNone;
         uint8_t slotK[17] = {};
@@ -119,6 +124,7 @@ namespace s2m_savefile
     {
         float pos[3] = {};
         uint32_t u148[8] = {};
+        uint32_t needs[kNeeds] = {};
         uint32_t inv = kNone;
         uint32_t money = 0;
         uint32_t hand = kNone;
@@ -136,7 +142,10 @@ namespace s2m_savefile
         bool keepPos = true;
         bool vitals = true;
         bool strip = true;
+        bool needs = true;
     };
+
+    inline bool need_own(const Opt& o, int k) { return o.vitals && o.needs && !(k == kNeedEnv && o.keepPos); }
 
     struct Report
     {
@@ -154,6 +163,7 @@ namespace s2m_savefile
     auto character(const std::string& raw, const Parsed& P) -> Char;
     auto splice(const std::string& host, const std::string& donor, const Opt& o, Report& rep) -> std::string;
     auto same_char(const Char& a, const Char& b, std::string& why) -> bool;
+    auto carry_dose(std::string& host, const std::string& own) -> std::string;
 
     auto file_split(const std::string& file, uint32_t& rawSize, std::string& stream, std::string& err) -> bool;
     auto file_wrap(const std::string& stream, uint32_t rawSize) -> std::string;

@@ -17,6 +17,26 @@ namespace s2m_save
 {
     namespace
     {
+        void (*g_takenHook)(const TakenEvt&) = nullptr;
+
+        bool guid32(const std::string& g)
+        {
+            if (g.size() != 32) return false;
+            for (char c : g)
+                if (!std::isxdigit((unsigned char)c)) return false;
+            return true;
+        }
+        void takenNotify(TakenWhen when, const std::string& guid, double age = 0, const std::vector<std::string>& live = {})
+        {
+            if (!g_takenHook || !guid32(guid)) return;
+            TakenEvt e;
+            e.when = when;
+            e.guid = guid;
+            e.age = age;
+            e.live = live;
+            g_takenHook(e);
+        }
+
         struct Row
         {
             int seq = 0;
@@ -27,6 +47,7 @@ namespace s2m_save
             std::optional<std::string> wc;
             std::optional<double> clk;
             std::string wp = "-";
+            std::string hg = "-";
         };
         struct Sv
         {
@@ -48,6 +69,7 @@ namespace s2m_save
             std::optional<std::set<std::string>> qt;
             std::optional<std::string> sxId;
             bool fresh = false;
+            bool exact = false;
             std::optional<s2m_worn::Worn> worn;
             bool wornDone = false;
             std::vector<std::pair<int, std::string>> reEq;
@@ -99,6 +121,8 @@ namespace s2m_save
             int n = 0, kh = -1;
             std::string guid;
             double at = 0;
+            bool exact = false;
+            std::string tok;
         };
         struct Wsp
         {
@@ -158,6 +182,13 @@ namespace s2m_save
             bool wspWarned = false;
             double hsvAt = -1;
             int hsvN = 0;
+            std::optional<std::map<std::string, std::string>> hgBase;
+            int hgHs = 0;
+            std::string hgTok = "none";
+            std::string hldTok = "none";
+            bool svExact = false;
+            std::string svTok;
+            std::optional<std::string> loadTok;
         };
         struct Join
         {
@@ -601,6 +632,7 @@ namespace s2m_save
                     Row r;
                     r.seq = (int)sq; r.guid = t[2]; r.tot = (int)tot; r.sig = t[4]; r.cid = t[5];
                     if (t.size() > 6 && !t[6].empty() && t[6] != "-") r.wc = t[6];
+                    if (t.size() > 7 && !t[7].empty()) r.hg = t[7];
                     v.rows.push_back(r);
                     v.seq = std::max(v.seq, (int)sq);
                 }
@@ -620,7 +652,9 @@ namespace s2m_save
         void svSave(Sv& v)
         {
             std::string o = "#N7SV 1";
-            for (auto& r : v.rows) o += "\n" + F("R\t%d\t%s\t%d\t%s\t%s\t%s", r.seq, r.guid.c_str(), r.tot, r.sig.c_str(), r.cid.empty() ? "-" : r.cid.c_str(), r.wc ? r.wc->c_str() : "-");
+            for (auto& r : v.rows)
+                o += "\n" + F("R\t%d\t%s\t%d\t%s\t%s\t%s", r.seq, r.guid.c_str(), r.tot, r.sig.c_str(), r.cid.empty() ? "-" : r.cid.c_str(), r.wc ? r.wc->c_str() : "-") +
+                     (r.hg == "-" || r.hg.empty() ? std::string() : "\t" + r.hg);
             if (v.base) for (auto& kv : *v.base) o += "\nB\t" + kv.first + "\t" + kv.second;
             o += std::string("\nD\t") + (v.dirty ? "1" : "0");
             E->writeBin("n7sv_pares.txt", o + "\n");
@@ -672,7 +706,42 @@ namespace s2m_save
             if (valid(pw) && E->location(pw, l)) return F(" em %.0f,%.0f,%.0f", l.x, l.y, l.z);
             return "";
         }
-        void svRec(int n, const std::string& wp = "-")
+        bool hgOn() { return fl("n7hsv", 1) == 1; }
+        std::string hgMake(const std::string& guid, const std::string& sig)
+        {
+            std::string t = guid.substr(0, 16) + "s";
+            for (char c : sig) t += c == ':' ? 'h' : c;
+            return t;
+        }
+        std::string hgOf(const std::string& guid)
+        {
+            auto dir = svDir();
+            if (!dir || guid.size() != 32) return "none";
+            auto s = svSig(*dir + guid + ".sav");
+            return s ? hgMake(guid, *s) : std::string("none");
+        }
+        std::optional<std::string> hsvTok(int hs)
+        {
+            if (!hgOn()) return std::nullopt;
+            auto p = part("HSV");
+            if (!p) return std::nullopt;
+            Cur c{*p};
+            std::string shs, tok;
+            if (!(c.digits(&shs) && c.ch(',') && c.word(&tok)) || std::atoi(shs.c_str()) != hs || tok == "none") return std::nullopt;
+            return tok;
+        }
+        std::optional<std::string> hldTok()
+        {
+            if (!hgOn()) return std::nullopt;
+            auto p = part("HLD");
+            if (!p) return std::nullopt;
+            Cur c{*p};
+            std::string tok;
+            if (!(c.digits() && c.ch(',') && c.digits(nullptr, true) && c.ch(',') && c.word() && c.ch(',') && c.word(&tok)) || tok == "none") return std::nullopt;
+            return tok;
+        }
+
+        void svRec(int n, const std::string& wp = "-", const std::string& hg = "-")
         {
             if (fl("n7sv") != 1 || !client()) return;
             Sv& v = svSt();
@@ -699,6 +768,7 @@ namespace s2m_save
                 v.seq += 1;
                 Row r;
                 r.seq = v.seq; r.guid = g; r.tot = n; r.sig = cur[g]; r.cid = Q.apCid ? *Q.apCid : "-"; r.clk = now(); r.wc = Q.apW; r.wp = wp.empty() ? "-" : wp;
+                r.hg = hg.empty() ? "-" : hg;
                 v.rows.push_back(r);
                 std::string ap;
                 if (!E->readText("client_applied.txt", ap)) ap.clear();
@@ -706,6 +776,7 @@ namespace s2m_save
                 v.dirty = false;
                 std::string pos = lastPos();
                 L(F("NOLA n7sv: save do cliente %s guarda %d passos do host (par #%d, %d guardados)%s", sub8(g).c_str(), n, v.seq, (int)v.rows.size(), pos.c_str()));
+                if (r.hg != "-") L(F("NOLA n7sv: pair #%d is the client's state at host save %s: a host load of that save brings this inventory back", v.seq, sub8(r.hg).c_str()));
             }
             else
             {
@@ -762,25 +833,34 @@ namespace s2m_save
             return nw;
         }
 
-        std::optional<Row> svPair(const std::optional<int>& K, const std::optional<std::string>& cid)
+        std::optional<Row> svPair(const std::optional<int>& K, const std::optional<std::string>& cid, const std::optional<std::string>& hg = std::nullopt, bool* exact = nullptr)
         {
             Sv& v = svSt();
             auto dir = svDir();
+            if (exact) *exact = false;
             if (!dir || !K || *K < 0) { L("NOLA n7sv: sem kh do host ou sem pasta de saves: XLoadLastSave normal"); return std::nullopt; }
             int k = *K;
             const Row* nwp = newestRow(v);
             std::optional<Row> newest;
             if (nwp) newest = *nwp;
             std::optional<Row> pick;
-            for (auto& r : v.rows)
-            {
+            auto good = [&](const Row& r) {
                 bool cidOk = r.cid == "-" || !cid || r.cid == *cid;
                 bool wcOk = fl("cswc", 1) != 1 || (r.wc && (!cid || *r.wc == *cid));
-                if (r.tot <= k && cidOk && wcOk && svSig(*dir + r.guid + ".sav") == std::optional<std::string>(r.sig))
-                {
-                    if (!pick || r.tot > pick->tot || (r.tot == pick->tot && r.seq > pick->seq)) pick = r;
-                }
+                return cidOk && wcOk && svSig(*dir + r.guid + ".sav") == std::optional<std::string>(r.sig);
+            };
+            bool ex = false;
+            if (hg && *hg != "-")
+                for (auto& r : v.rows)
+                    if (r.hg == *hg && good(r) && (!pick || r.seq > pick->seq)) pick = r;
+            if (pick)
+            {
+                ex = true;
+                k = pick->tot;
             }
+            else
+                for (auto& r : v.rows)
+                    if (r.tot <= k && good(r) && (!pick || r.tot > pick->tot || (r.tot == pick->tot && r.seq > pick->seq))) pick = r;
             int gone = svDrop(v, [&](const Row& r) { return r.tot > k; });
             if (v.dirty || !newest || svSig(*dir + newest->guid + ".sav") != std::optional<std::string>(newest->sig))
             {
@@ -795,9 +875,11 @@ namespace s2m_save
                 svSave(v);
                 return std::nullopt;
             }
+            if (exact) *exact = ex;
             if (pick->guid == newest->guid)
             {
-                L(F("NOLA n7sv: host voltou ao save com %d passos: o save mais novo do cliente %s (%d passos) ja e o pareado", k, sub8(pick->guid).c_str(), pick->tot));
+                if (ex) L(F("NOLA n7sv: host loads its save %s: the client's newest save %s (pair #%d, %d host steps) is the pair made for that save", sub8(*hg).c_str(), sub8(pick->guid).c_str(), pick->seq, pick->tot));
+                else L(F("NOLA n7sv: host voltou ao save com %d passos: o save mais novo do cliente %s (%d passos) ja e o pareado", k, sub8(pick->guid).c_str(), pick->tot));
                 svSave(v);
                 return pick;
             }
@@ -808,6 +890,7 @@ namespace s2m_save
             if (!(okAp && okD && okO && !ap.empty()))
             {
                 L("NOLA n7sv: copia do save pareado " + sub8(pick->guid) + " ou do seu registro ilegivel: XLoadLastSave normal (antigo)");
+                if (exact) *exact = false;
                 svSave(v);
                 return std::nullopt;
             }
@@ -817,28 +900,45 @@ namespace s2m_save
             {
                 E->writeAbs(*dir + newest->guid + ".sav", old);
                 L("NOLA n7sv: a copia por cima de " + sub8(newest->guid) + " nao conferiu: original devolvido; XLoadLastSave normal (antigo)");
+                if (exact) *exact = false;
                 svSave(v);
                 return std::nullopt;
             }
             E->writeBin("n7ap_" + newest->guid + ".txt", ap);
             E->writeBin("client_applied.txt", ap);
             int was = newest->tot;
+            bool kept = false;
             for (auto& r : v.rows)
                 if (r.seq == newest->seq && r.guid == newest->guid)
                 {
-                    r.tot = pick->tot; r.sig = pick->sig; r.cid = pick->cid; r.clk = pick->clk;
+                    r.tot = pick->tot; r.sig = pick->sig; r.cid = pick->cid; r.clk = pick->clk; r.hg = pick->hg;
+                    if (ex) r.wp = "-";
+                    kept = true;
                 }
+            if (!kept && ex)
+            {
+                Row r = *pick;
+                v.seq += 1;
+                r.seq = v.seq; r.guid = newest->guid; r.wp = "-";
+                v.rows.push_back(r);
+            }
             if (!v.base) v.base.emplace();
             (*v.base)[newest->guid] = pick->sig;
             svSave(v);
-            L(F("NOLA n7sv: host voltou ao save com %d passos -> save pareado do cliente %s (%d passos, par #%d) copiado por cima do mais novo %s (%d passos; copia em n7sv_backup.sav; %d pares do ramo abandonado largados); XLoadLastSave carrega o pareado",
-                k, sub8(pick->guid).c_str(), pick->tot, pick->seq, sub8(newest->guid).c_str(), was, gone));
+            if (ex)
+                L(F("NOLA n7sv: host loads its save %s -> the client's pair made for that save, %s (pair #%d, %d host steps), copied over the newest %s (%d host steps; copy kept in n7sv_backup.sav; %d pairs of the abandoned branch dropped); XLoadLastSave loads the pair",
+                    sub8(*hg).c_str(), sub8(pick->guid).c_str(), pick->seq, pick->tot, sub8(newest->guid).c_str(), was, gone));
+            else
+                L(F("NOLA n7sv: host voltou ao save com %d passos -> save pareado do cliente %s (%d passos, par #%d) copiado por cima do mais novo %s (%d passos; copia em n7sv_backup.sav; %d pares do ramo abandonado largados); XLoadLastSave carrega o pareado",
+                    k, sub8(pick->guid).c_str(), pick->tot, pick->seq, sub8(newest->guid).c_str(), was, gone));
             return pick;
         }
 
         bool svPre()
         {
-            if (fl("n7sv") != 1 || !client()) return false;
+            N.svExact = false;
+            N.svTok.clear();
+            if (fl("n7sv") != 1 || !client()) { N.loadTok.reset(); return false; }
             if (N.svGo) N.svGo = false;
             else if (Q.csWait)
             {
@@ -847,8 +947,13 @@ namespace s2m_save
             }
             N.svPend.reset();
             auto b = part("B");
-            auto r = svPair(N.kh, bCid(b ? *b : std::string()));
+            std::optional<std::string> hg = N.loadTok;
+            N.loadTok.reset();
+            bool ex = false;
+            auto r = svPair(N.kh, bCid(b ? *b : std::string()), hg, &ex);
             if (r) Q.n7SavedAt = r->clk ? *r->clk : -1e9;
+            N.svExact = r && ex;
+            N.svTok = N.svExact ? *hg : std::string();
             return false;
         }
 
@@ -869,6 +974,20 @@ namespace s2m_save
             }
             if (pick && pick->guid == nw->guid) return std::nullopt;
             return pick;
+        }
+
+        std::optional<Row> svOwnPair(int k, const std::string& cid)
+        {
+            Sv& v = svSt();
+            auto dir = svDir();
+            if (!dir || v.dirty) return std::nullopt;
+            const Row* nw = newestRow(v);
+            if (!nw || nw->tot > k || nw->cid != cid) return std::nullopt;
+            if (fl("cswc", 1) == 1 && !(nw->wc && *nw->wc == cid)) return std::nullopt;
+            if (svSig(*dir + nw->guid + ".sav") != std::optional<std::string>(nw->sig)) return std::nullopt;
+            std::string a, b;
+            if (!E->readText("n7ap_" + nw->guid + ".txt", a) || !E->readText("client_applied.txt", b) || a.empty() || a != b) return std::nullopt;
+            return *nw;
         }
 
         void beginRb(Id addr)
@@ -896,12 +1015,25 @@ namespace s2m_save
                     if (T(it->first)) { it = items.erase(it); ++nq; }
                     else ++it;
                 }
+            const bool exact = N.svExact;
+            const std::string tok = N.svTok;
+            N.svExact = false;
+            if (N.early) { N.early->exact = exact; N.early->tok = tok; }
             Snapshot S;
-            S.items = items; S.money = inv.second; S.addr = pw; S.at = now();
+            S.items = items; S.money = inv.second; S.addr = pw; S.at = now(); S.exact = exact;
             N.snap = S;
             N.keep.clear();
             double since = Q.n7SavedAt ? *Q.n7SavedAt : -1e9;
-            for (auto& kv : N.rw) if (kv.second > since) N.keep.insert(kv.first);
+            if (exact)
+            {
+                for (auto it = N.rw.begin(); it != N.rw.end();)
+                {
+                    if (it->second > since) it = N.rw.erase(it);
+                    else ++it;
+                }
+            }
+            else
+                for (auto& kv : N.rw) if (kv.second > since) N.keep.insert(kv.first);
             int ni = sum(items);
             Q.cuDone = false;
             if (fl("qnohold") == 1) Q.seen.clear();
@@ -910,9 +1042,13 @@ namespace s2m_save
             beginRb(S.addr);
             std::string e;
             bool ok = E->loadLastSave(e);
-            L(F("NOLA n7: host voltou no tempo -> retrato do cliente: %d itens, dinheiro %d%s; XLoadLastSave ok=%s %s", ni, (int)N.snap->money,
-                nq > 0 ? F(" (%d itens de missao ficam com as regras qitem/lead)", nq).c_str() : "", tb(ok).c_str(), ok ? "" : e.c_str()));
-            if (!ok) { E->rbDone("n7: XLoadLastSave falhou"); N.snap.reset(); return; }
+            if (exact)
+                L(F("NOLA n7: host went back to its save %s -> the client loads the pair made for that save and keeps the inventory saved in it (no item restore; now %d items, money %d); XLoadLastSave ok=%s %s",
+                    sub8(tok).c_str(), ni, (int)N.snap->money, tb(ok).c_str(), ok ? "" : e.c_str()));
+            else
+                L(F("NOLA n7: host voltou no tempo -> retrato do cliente: %d itens, dinheiro %d%s; XLoadLastSave ok=%s %s", ni, (int)N.snap->money,
+                    nq > 0 ? F(" (%d itens de missao ficam com as regras qitem/lead)", nq).c_str() : "", tb(ok).c_str(), ok ? "" : e.c_str()));
+            if (!ok) { E->rbDone("n7: XLoadLastSave falhou"); N.snap.reset(); if (N.early) N.early->exact = false; return; }
             N.stage = "load";
             N.qiReset = false;
         }
@@ -1034,7 +1170,18 @@ namespace s2m_save
         {
             if (fl("sxjoin") != 1 || !client()) return false;
             bool other = isOther(R, cid);
-            bool mism = other || R.n > kh || !R.cid;
+            bool ahead = R.n > kh;
+            if (ahead && !other && R.cid && fl("sxpair", 1) == 1 && fl("n7sv") == 1)
+            {
+                auto own = svOwnPair(kh, cid);
+                if (own)
+                {
+                    ahead = false;
+                    L(F("NOLA sxjoin: the loaded client save %s is the registered pair of the host's save (pair #%d, made at %d host steps, host now %d); its record holds %d steps: the client keeps its own save, the host's save is not taken",
+                        sub8(own->guid).c_str(), own->seq, own->tot, kh, R.n));
+                }
+            }
+            bool mism = other || ahead || !R.cid;
             std::string id, items, qs, hand, w;
             double money = 0;
             std::string st = E->sxGet(id, money, items, qs, hand, w);
@@ -1191,6 +1338,16 @@ namespace s2m_save
                     return;
                 }
                 if (S.skip) { L("NOLA n7boot: save pareado carregado; os itens do save da outra campanha NAO sao restaurados"); N.stage = "idle"; N.snap.reset(); N.qiReset = false; return; }
+                if (S.exact)
+                {
+                    auto inv = invSnap(pw);
+                    L(F("NOLA n7: pair of the host's loaded save is in: the client has the inventory of that save (%d items, money %d; before the load %d items, money %d); nothing restored", sum(inv.first), (int)inv.second,
+                        sum(S.items), (int)S.money));
+                    N.stage = "idle";
+                    N.snap.reset();
+                    N.qiReset = false;
+                    return;
+                }
                 N.qiReset = false;
                 N.heldAt.reset();
                 N.stage = "settle";
@@ -1375,6 +1532,7 @@ namespace s2m_save
             }
             L(F("NOLA n7boot: o save carregado do cliente %s -> carrego o save pareado %s (%d passos do host, campanha %s)", why.c_str(), sub8(pick->guid).c_str(), pick->tot, cid.c_str()));
             N.bootGo = true;
+            N.loadTok.reset();
             n7FollowImpl();
             if (N.snap && other) N.snap->skip = true;
             if (N.stage == "idle") N.bootGo = false;
@@ -1428,6 +1586,7 @@ namespace s2m_save
             Early e;
             e.n = n; e.kh = kh; e.guid = guid; e.at = t;
             N.early = e;
+            N.loadTok = hldTok();
             n7FollowImpl();
             if (N.stage == "idle" && !N.svPend)
             {
@@ -1512,6 +1671,42 @@ namespace s2m_save
             svSave(v);
         }
 
+        void wspRec(const Wsp& W)
+        {
+            if (fl("wsprec", 1) != 1) return;
+            std::string ap;
+            if (!E->readText("wsp_ap.txt", ap) || ap.compare(0, std::strlen(CSFMT), CSFMT) != 0)
+            {
+                L(F("NOLA wsplice: no host step record came with the spliced world of save #%d: client save %s keeps the client's own record", W.hs, sub8(W.guid).c_str()));
+                return;
+            }
+            auto count = [](const std::string& d) {
+                int c = 0;
+                for (auto& ln : lines(d))
+                {
+                    size_t p = 0;
+                    while (p < ln.size() && isd(ln[p])) ++p;
+                    if (p > 0 && p + 1 < ln.size() && ln[p] == '\t') c += std::atoi(ln.substr(0, p).c_str());
+                }
+                return c;
+            };
+            int n = count(ap);
+            if (n != W.kh)
+            {
+                L(F("NOLA wsplice: the host step record next to the spliced world has %d steps, save #%d has kh=%d: client save %s keeps the client's own record", n, W.hs, W.kh, sub8(W.guid).c_str()));
+                return;
+            }
+            std::string old;
+            int was = E->readText("n7ap_" + W.guid + ".txt", old) ? count(old) : -1;
+            E->writeBin("n7ap_" + W.guid + ".txt", ap);
+            Sv& v = svSt();
+            const Row* nw = newestRow(v);
+            bool cur = !v.dirty && nw && nw->guid == W.guid;
+            if (cur) E->writeBin("client_applied.txt", ap);
+            L(F("NOLA wsplice: client save %s holds the host's world of save #%d, so it now carries the host's step record too (%d steps, was %d)%s", sub8(W.guid).c_str(), W.hs, n, was,
+                cur ? "; it is the newest client save, client_applied.txt follows" : ""));
+        }
+
         static std::string wpReq(const std::string& file)
         {
             size_t a = file.rfind("__");
@@ -1544,6 +1739,7 @@ namespace s2m_save
                     wspRow(W);
                     L(F("NOLA wsplice: client save %s (pair #%d) now holds the host world of save #%d (kh=%d) and this client's own character, %.1f s: %s", sub8(W.guid).c_str(), W.seq, W.hs, W.kh,
                         t - W.at, d.c_str()));
+                    wspRec(W);
                 }
                 else
                     L(F("NOLA wsplice: client save %s NOT spliced with the host world of save #%d (%s): %s; the save keeps the client's own world", sub8(W.guid).c_str(), W.hs, st.c_str(), d.c_str()));
@@ -1647,6 +1843,7 @@ namespace s2m_save
                 N.hs = hs;
                 Pair p;
                 p.kind = Pair::table; p.serial = ++pairSerial; p.hs = hs; p.kh = kh; p.cid = cid; p.at = t;
+                if (auto tk = hsvTok(hs)) p.hg = *tk;
                 Q.n7Pair = p;
                 L(F("NOLA csave1: host salvou (#%d, kh=%d, campanha %s): o cliente salva agora%s", hs, kh, cid.c_str(), ok ? "" : " (NAO: mesma pasta de saves, D13)"));
                 Q.n7Pair.wp = wpAsk(hs, kh, cid, ok, t);
@@ -1658,6 +1855,7 @@ namespace s2m_save
             {
                 N.again = false;
                 L("NOLA n7: o retorno cedo acabou num save diferente do que o host carregou: o cliente segue o host de novo agora");
+                N.loadTok = hldTok();
                 n7FollowImpl();
             }
             if (hl > N.hl && N.early)
@@ -1666,9 +1864,12 @@ namespace s2m_save
                 N.early.reset();
                 N.hl = hl;
                 N.g = g;
-                if (kh == e.kh)
+                const bool same = e.exact && hldTok() == std::optional<std::string>(e.tok);
+                if (same)
+                    L(F("NOLA n7: host finished loading its save %s (#%d, kh=%d, %.1f s after it began): the client already loaded the pair made for that save; nothing more to do", sub8(e.tok).c_str(), hl, kh, t - e.at));
+                else if (!e.exact && kh == e.kh)
                     L(F("NOLA n7: host terminou de carregar (#%d, kh=%d, %.1f s depois de comecar): e o save que o cliente ja seguiu cedo; nada mais a fazer", hl, kh, t - e.at));
-                else if (e.kh >= 0 && kh > e.kh && fl("n7samepair", 1) == 1)
+                else if (!e.exact && e.kh >= 0 && kh > e.kh && fl("n7samepair", 1) == 1)
                     L(F("NOLA n7: host terminou de carregar (#%d) com kh=%d, o cliente seguiu cedo kh=%d: os %d passo(s) a mais vieram depois do inicio da carga e os pares acima de kh=%d ja foram largados, o save pareado e o mesmo; nada mais a fazer", hl, kh, e.kh, kh - e.kh, e.kh));
                 else if (N.stage != "idle")
                 {
@@ -1678,6 +1879,7 @@ namespace s2m_save
                 else
                 {
                     L(F("NOLA n7: host terminou de carregar (#%d) com kh=%d, mas o cliente seguiu cedo kh=%d: o cliente segue de novo o save certo", hl, kh, e.kh));
+                    N.loadTok = hldTok();
                     n7FollowImpl();
                 }
             }
@@ -1695,10 +1897,46 @@ namespace s2m_save
                 else if (N.stage != "idle") L(F("NOLA n7: host carregou de novo (#%d) durante o retorno: o catch-up em curso segue o host", hl));
                 else if (!ok) L(F("NOLA n7: host voltou no tempo (carga #%d, geracao %lld) mas a pasta de saves e a MESMA dos dois jogos (D13): o cliente NAO recarrega (n7shared=0)", hl, g));
                 else if (fl("csave") != 1 || fl("qrollback") != 1) L("NOLA n7: host voltou no tempo mas o cliente precisa de csave=1 e qrollback=1: nada feito");
-                else n7FollowImpl();
+                else
+                {
+                    N.loadTok = hldTok();
+                    n7FollowImpl();
+                }
             }
             else if (hl < N.hl) N.hl = hl;
             if (N.stage != "idle") n7Stage();
+        }
+
+        void hgMark(double seenAt)
+        {
+            if (!hgOn()) return;
+            auto cur = svSigs(svSt());
+            std::vector<std::string> ch;
+            if (N.hgBase)
+                for (auto& kv : cur)
+                {
+                    auto it = N.hgBase->find(kv.first);
+                    if (kv.second != "-" && (it == N.hgBase->end() || kv.second != it->second)) ch.push_back(kv.first);
+                }
+            N.hgBase = cur;
+            N.hgHs = N.hs;
+            N.hgTok = ch.size() == 1 ? hgMake(ch[0], cur[ch[0]]) : std::string("none");
+            if (ch.size() == 1)
+            {
+                L(F("NOLA n7: host save #%d is the file %s: told to the clients (#HSV); their paired save is the one a later load of this file brings back", N.hs, sub8(ch[0]).c_str()));
+                // The taken copy must be the list at the moment the game wrote the file, not now (up to n7poll + n7conf later).
+                // Without the file time, the poll that saw the change is the latest moment the write can have happened.
+                double age = now() - seenAt;
+                auto dir = svDir();
+                double fa = 0;
+                if (dir && E->fileAge(*dir + ch[0] + ".sav", fa) && fa >= age && fa <= age + fl("n7poll", 2) + 1) age = fa;
+                takenNotify(TakenWhen::snap, ch[0], age, svSt().names);
+            }
+            else
+            {
+                L(F("NOLA n7: host save #%d: its file is not identified (%d save files changed): the clients pair it by host step count only", N.hs, (int)ch.size()));
+                for (auto& g : ch) takenNotify(TakenWhen::stale, g);
+            }
         }
 
         void n7Host()
@@ -1708,6 +1946,7 @@ namespace s2m_save
             Id pw = pawn();
             if (!valid(pw)) return;
             if (!N.path) N.path = n7Path();
+            if (!N.hgBase && hgOn()) N.hgBase = svSigs(svSt());
             if (!N.addr) { N.addr = pw; N.pend = t; N.first = true; }
             else if (pw != *N.addr) { N.addr = pw; N.pend = t; N.first = false; N.sv.reset(); }
             if (N.pend && t >= *N.pend + 11 && !Q.rbCheckPending && qlSettled())
@@ -1716,6 +1955,7 @@ namespace s2m_save
                 N.kh = E->hostLogSize();
                 N.sxLd = true;
                 N.sig = n7Sig();
+                if (hgOn()) N.hgBase = svSigs(svSt());
                 if (N.first) { N.first = false; L(F("NOLA n7: host: pawn no mundo; passos no save carregado kh=%d", *N.kh)); }
                 else
                 {
@@ -1755,6 +1995,7 @@ namespace s2m_save
                     N.kh = E->hostLogSize();
                     N.sxLd = false;
                     L(F("NOLA n7: host salvou (#%d): kh=%d", N.hs, *N.kh));
+                    hgMark(sv.at);
                     wpFreeze();
                 }
             }
@@ -1781,11 +2022,13 @@ namespace s2m_save
             return true;
         }
 
-        int cs1Rec(int n, std::string& wp)
+        int cs1Rec(int n, std::string& wp, std::string& hg)
         {
             if (!Q.csWait || Q.csWait->tag.kind != Pair::table) return n;
             const Pair T = Q.csWait->tag;
             wp = T.wp.empty() ? "-" : T.wp;
+            if (!T.hg.empty()) hg = T.hg;
+            else if (auto tk = hsvTok(T.hs)) hg = *tk;
             if (Q.n7Pair.kind == Pair::table && Q.n7Pair.serial == T.serial) Q.n7Pair = Pair{};
             L(F("NOLA csave1: save do cliente = par do save #%d do host (kh=%d, campanha %s); o cliente tinha %d passos aplicados%s%s", T.hs, T.kh, T.cid.c_str(), n,
                 n != T.kh ? " (diferente do host: o catch-up da proxima carga acerta)" : "",
@@ -1810,9 +2053,9 @@ namespace s2m_save
                 L("NOLA csave: jogo do cliente salvo (" + why + "); " + std::to_string(n) + " eventos do host registrados como contidos nele");
                 Q.csBase = n;
                 Q.n7SavedAt = now();
-                std::string wp = "-";
-                int k = cs1Rec(n, wp);
-                svRec(k, wp);
+                std::string wp = "-", hg = "-";
+                int k = cs1Rec(n, wp, hg);
+                svRec(k, wp, hg);
             }
             Q.csSnap.reset();
             Q.csWait.reset();
@@ -1820,6 +2063,7 @@ namespace s2m_save
         }
     }
 
+    void setTakenHook(void (*fn)(const TakenEvt&)) { g_takenHook = fn; }
     void bind(Env* env) { E = env; }
     Env* env() { return E; }
     QState& qs() { return Q; }
@@ -2311,9 +2555,19 @@ namespace s2m_save
             N.hldN = n;
             N.hldKh = N.kh ? *N.kh : -1;
             N.hldGuid = guid.empty() ? std::string("none") : guid;
+            N.hldTok = hgOn() ? hgOf(N.hldGuid) : std::string("none");
             L(F("NOLA n7: host comecou a carregar o save %s (inicio #%d, kh=%d): avisado ao cliente agora (#HLD)", N.hldGuid.substr(0, 8).c_str(), n, N.hldKh));
+            takenNotify(TakenWhen::load, N.hldGuid);
         }
-        return F("%d,%d,%s", N.hldN, N.hldKh, N.hldGuid.c_str());
+        if (!hgOn()) return F("%d,%d,%s", N.hldN, N.hldKh, N.hldGuid.c_str());
+        return F("%d,%d,%s,%s", N.hldN, N.hldKh, N.hldGuid.c_str(), N.hldTok.c_str());
+    }
+
+    std::string n7HS()
+    {
+        if (fl("n7") != 1 || !hgOn() || !E->isHost()) return "";
+        n7St();
+        return F("%d,%s", N.hgHs, N.hgTok.c_str());
     }
 
     std::string n7B()
@@ -2341,6 +2595,7 @@ namespace s2m_save
     void n7Follow()
     {
         n7St();
+        N.loadTok.reset();
         n7FollowImpl();
     }
 

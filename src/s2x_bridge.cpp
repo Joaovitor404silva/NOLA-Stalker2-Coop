@@ -619,6 +619,7 @@ namespace x0::in
         c.peerleft = fd("peerleft", 60);
         c.peerbye = fi("peerbye", 1) == 1;
         c.appsper = (int)fi("appsper", 2);
+        c.netring = fi("netring", 1) == 1;
         return c;
     }
 
@@ -854,7 +855,7 @@ namespace x0::in
         if (auto* o = pseudo("@npcs")) if (!o->cache.empty()) npcs = o->cache;
         std::string body;
         char b[512];
-        std::snprintf(b, sizeof b, "{\"v\":2,\"sid\":\"%s\",\"f\":%lld,\"t\":%.3f,\"x\":%.1f,\"y\":%.1f,\"z\":%.1f,\"vx\":%.1f,\"vy\":%.1f,\"yaw\":%.1f,\"pt\":%.1f,", sid.c_str(), (long long)f, t, L.x, L.y,
+        std::snprintf(b, sizeof b, "{\"v\":2,\"sid\":\"%s\",\"f\":%lld,\"t\":%.3f,\"x\":%.1f,\"y\":%.1f,\"z\":%.1f,\"vx\":%.1f,\"vy\":%.1f,\"yaw\":%.1f,\"pt\":%.1f,", sid.c_str(), (long long)f, L.at >= 0 ? L.at : t, L.x, L.y,
                       L.z, L.vx, L.vy, L.yaw, L.pt);
         body = b;
         body += tm;
@@ -893,7 +894,7 @@ namespace x0::in
             mbox.put(std::move(body));
             ++outs;
             std::string nx;
-            if (mbox.get(nx)) mb_last = std::move(nx);
+            if (mbox.get(nx)) { mb_last = std::move(nx); if (mb_q.size() >= 4) mb_q.erase(mb_q.begin()); mb_q.push_back(mb_last); }
             if (mb_last.empty()) { ++noin; return false; }
             text = mb_last;
         }
@@ -906,6 +907,7 @@ namespace x0::in
         size_t z = text.find('\x1a');
         if (z != std::string::npos) text.resize(z);
         bool changed = false;
+        ring_pull(0, t);
         take_in(text, t, changed);
         int nv = views_n();
         bool pbye = nv > 1 && bridge_cfg().peerbye;
@@ -935,12 +937,39 @@ namespace x0::in
             size_t zv = tv.find('\x1a');
             if (zv != std::string::npos) tv.resize(zv);
             bool chv = false;
+            ring_pull(v, t);
             take_in_view(v, tv, t, chv);
         }
         return changed;
     }
 
     std::string Bridge::take_in(const std::string& text, double t, bool& changed) { return take_in_view(0, text, t, changed); }
+
+    void Bridge::ring_pull(int v, double t)
+    {
+        if (!mbox.ring || v < 0 || v >= kMaxClients || !bridge_cfg().netring) return;
+        View& w = vw[(size_t)v];
+        std::vector<std::pair<std::string, double>> got;
+        if (!mbox.ring(v, w.ring_seen, got)) return;
+        std::lock_guard<std::recursive_mutex> g(mu);
+        for (auto& [text, at] : got)
+        {
+            size_t z = text.find('\x1a');
+            if (z != std::string::npos) text.resize(z);
+            Snap s;
+            parse_snap(text, s);
+            if (!s.ok || !s.has_pos || s.t < 0) continue;
+            if (!w.hist.empty() && s.t <= w.hist.back().t) continue;
+            PosRec r;
+            r.n = ++w.hist_n;
+            r.t = s.t;
+            r.recv = std::min(at, t);
+            r.x = s.x; r.y = s.y; r.z = s.z; r.vx = s.vx; r.vy = s.vy; r.yaw = s.yaw;
+            x1_first(s.x1, "MV", r.mv);
+            w.hist.push_back(std::move(r));
+            while (w.hist.size() > 16) w.hist.pop_front();
+        }
+    }
 
     std::string Bridge::take_in_view(int v, const std::string& text, double t, bool& changed)
     {
@@ -977,6 +1006,10 @@ namespace x0::in
         {
             s.seq = w.snap.seq + 1;
             s.recv = t;
+            // netring: the arrival time the net thread stamped, not this io tick (it was 0-33 ms later)
+            if (s.t >= 0)
+                for (auto it = w.hist.rbegin(); it != w.hist.rend(); ++it)
+                    if (it->t == s.t) { s.recv = std::min(it->recv, t); break; }
             changed = true;
             ++ins;
             S2FR(fr::rx_snap(v, view_pid(v), text, s.sid, s.x1raw));
@@ -1161,6 +1194,14 @@ namespace x0
         B.ros = Roster{};
         B.sid.clear();
     }
+    const std::deque<PosRec>& remote_hist(int view)
+    {
+        static const std::deque<PosRec> none;
+        auto& B = in::bridge();
+        if (view < 0 || view >= kMaxClients) return none;
+        return B.vw[(size_t)view].hist;
+    }
+
     const Snap& remote(int view)
     {
         static const Snap none{};

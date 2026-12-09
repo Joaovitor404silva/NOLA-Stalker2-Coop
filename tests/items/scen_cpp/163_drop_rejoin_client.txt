@@ -1,0 +1,21 @@
+# the client closes the game and joins again: the host's save it loads already has the dropped item, the first registry it receives binds that copy: no second copy
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv Medkit 1
+@h vis 1
+run 1
+@h dropitem drop1 Medkit 1 5100 100 0
+run 3.5
+mark mirrored
+@c1 ncont Medkit
+restart c1
+run 8
+mark rejoined
+@c1 dstat
+@c1 ncont Medkit

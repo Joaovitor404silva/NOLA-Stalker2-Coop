@@ -1,0 +1,29 @@
+role host
+flag lifegod 0
+flag lifeguard 1
+flag testgod 1
+me 100 1 0 0 0
+set me uid 0
+t 0
+do testGod
+t 40
+do testGod
+t 41
+loadbegin
+do testGod
+godlose
+godq
+t 42.1
+do testGod
+godq
+hit me 200
+hp me
+newpawn
+set me alive 1
+set me hp 100
+t 43
+do testGod
+godlose
+t 44.1
+do testGod
+godq

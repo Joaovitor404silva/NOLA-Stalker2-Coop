@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GD = os.environ.get("S2_ZONEKIT", r"D:\modding\zk_keep") + r"\Stalker2\Content\GameLite\GameData\QuestNodePrototypes"
-PAKSRC = r"C:\Program Files (x86)\Steam\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\paksrc"
+PAKSRC = r"D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\paksrc"
 OUT = os.path.join(ROOT, "data", "qmute_client.txt")
 SEED = os.path.join(ROOT, "tools", "qmute_seed.txt")
 
@@ -15,6 +15,8 @@ SIDE = r"^(?:\w+_L_)?(SQ\d|RSQ\d|SEQ\d|EQ\d|ANCQ_?\d|E\d+_SQ|E\d+_EQ)"
 FAMILY = re.compile(STORY + "|" + SIDE)
 STORY_RX = re.compile(STORY)
 REPORT = ("_S2E",)
+# Issue #65: replay of this forced NPC conversation can lock up the guest.
+HOST_ONLY_DIALOGUES = {"E05_MQ01_SetDialog_E05_MQ01_Dialog_BravoCommander"}
 
 OPEN = re.compile(r"^\s*(\S+)\s*:\s*struct\.begin")
 CLOSE = re.compile(r"^\s*struct\.end")
@@ -154,6 +156,8 @@ def main():
         rows.append("D\t%s\tSetDialog de missao so do host\n" % s)
     scn = {}
     for s in dlg:
+        if s in HOST_ONLY_DIALOGUES:
+            continue
         d = nodes[s]
         if d.get("StartForcedDialog") != "true" or d.get("IsComment") != "false":
             continue

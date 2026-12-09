@@ -4,6 +4,9 @@
 #include "s2m_lock.h"
 #include "s2m_qobj.h"
 
+extern "C" int s2n_nat_ds_src(int src, long long* n, double* sum);
+extern "C" int s2n_nat_pl_gate(uint32_t* f260, uint32_t* f13c);
+
 #include <map>
 #include <memory>
 #include <string>
@@ -39,6 +42,7 @@ const ParamSpec kParams[] = {
     {"SetActorEnableCollision", L"bNewActorEnableCollision", 'b'},
     {"SetSimulatePhysics", L"bSimulate", 'b'},
     {"SetStaticMesh", L"NewMesh", 'o'},
+    {"SetComponentTickEnabled", L"bEnabled", 'b'},
 };
 
 class XEnv : public Env
@@ -106,6 +110,7 @@ class XEnv : public Env
     bool remote_view(const char* tag, std::string& out, int view) override { return x0::rpart(tag, out, view); }
     int view_sessions(int view) override { return x0::peer(view).sessions; }
     bool view_loopback(int view) override { return x0::peer(view).loopback; }
+    int view_pid(int view) override { return x0::view_pid(view); }
 
     bool local_pawn(Vec3& pos, int64_t& id) override
     {
@@ -315,10 +320,37 @@ class XEnv : public Env
         return false;
     }
     void note_anom_quiet(double x, double y, double r, double until) override { m01::note_anom_quiet(x, y, r, until); }
+    bool anom_hits(const std::vector<int>& srcs, long long& n, double& sum) override
+    {
+        n = 0;
+        sum = 0;
+        for (int s : srcs)
+        {
+            long long a = 0;
+            double b = 0;
+            if (!s2n_nat_ds_src(s, &a, &b)) return false;
+            n += a;
+            sum += b;
+        }
+        return !srcs.empty();
+    }
+    bool player_gate(unsigned& f260, unsigned& f13c) override
+    {
+        uint32_t a = 0, b = 0;
+        if (!s2n_nat_pl_gate(&a, &b)) return false;
+        f260 = a;
+        f13c = b;
+        return true;
+    }
     bool quest_obj(Ref r) override
     {
         x0::Ref x = to_x(r);
         return x.valid() && s2m_qobj_is_objective(x);
+    }
+    bool set_location(Ref r, const Vec3& v) override
+    {
+        x0::Ref x = to_x(r);
+        return x.valid() && x0::Call(x, L"K2_SetActorLocation").v(L"NewLocation", x0::Vec3{v.x, v.y, v.z}).b(L"bSweep", false).b(L"bTeleport", true).run();
     }
 };
 
@@ -336,6 +368,11 @@ namespace s2m_world_cen
 }
 #endif
 
+void s2m::note_thrown(int id, double speed, double x0, double y0, double z0, double x1, double y1, double z1)
+{
+    if (g_world) g_world->note_proj(id, speed, x0, y0, z0, x1, y1, z1);
+}
+
 X0_MODULE(world)
 {
     g_world = std::make_unique<World>(g_env);
@@ -352,5 +389,7 @@ X0_MODULE(world)
     x0::own_tag(x0::Mod::world, "P", [w] { return w->out_p(); });
     x0::own_tag(x0::Mod::world, "QO", [w] { return w->out_qo(); });
     x0::own_tag(x0::Mod::world, "AN", [w] { return w->out_an(); });
+    x0::own_tag_hub(x0::Mod::world, "AN", [w](int v) { return w->out_an_v(v); });
+    x0::own_tag(x0::Mod::world, "AM", [w] { return w->out_am(); });
     x0::status(x0::Mod::world, [w] { return w->status(); });
 }

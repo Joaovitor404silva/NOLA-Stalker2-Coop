@@ -1,0 +1,20 @@
+# gndstill 0 = old behaviour (v1.5.0): the hidden copy of an item a partner took keeps its physics, loses its collision and falls
+nodes 2
+@all flag ground 1
+@all flag taken 1
+@all flag loot 1
+@all flag itake 1
+@all flag mcitems 1
+@all flag gndstill 0
+@all me 5000 100 0
+@all item it1 BP_ItemContainer_C 5200 300 10
+@all physics it1 1
+run 0.5
+@c1 open it1
+run 0.5
+@c1 pick it1
+@c1 open -
+run 1
+mark client-took
+@h hidden it1
+@h fell it1

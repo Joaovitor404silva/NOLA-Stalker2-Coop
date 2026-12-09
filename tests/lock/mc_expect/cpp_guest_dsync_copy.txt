@@ -1,0 +1,30 @@
+> role client
+> flag lead 1
+> flag ldhold 10
+> flag ldown 1
+> pawn 1000 432400 531600 187
+> peer h,21,1700000002,dlg,432508,531624,187
+> scene on
+> view on
+> interact 432508 531624 187
+> dlgnpc 700
+> dlg E02_A1
+> run 500
+L 100 NOLA lead: dialogo de cena do host: sem trava, sem fechar, respostas so do host
+L 100 NOLA lead: respostas escondidas (cena do host)
+A vis 1
+> scene off
+> dspeer 0,1700000000,1,632
+> run 2000
+A vis 0
+L 600 NOLA lead: respostas devolvidas (a cena do host acabou) ok=true
+L 600 NOLA lead: a cena do host acabou com o dialogo ainda aberto: copia do host, livre, sem trava ate fechar (ldown)
+L 1000 NOLA choice: tabela b91choice-1: 1281 NPCs de escolha (1007 resolviveis), 185 usaveis, 617 gatilhos
+> dlgnpc 632
+> run 500
+L 2700 NOLA lead: respostas escondidas (o outro lado lidera o dialogo (dsync))
+A vis 1
+> dspeer 0,1700000000,1,632,1:E02_A1:0
+> run 300
+A pick E02_A1
+L 3100 NOLA dsync: o lider (pid 0) escolheu E02_A1 (#1): a mesma resposta aqui ok=true

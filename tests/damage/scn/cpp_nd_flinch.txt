@@ -1,0 +1,26 @@
+role host
+views 2 3 1 0
+me 100 1 0 0 0
+set me uid 7
+npc tgt1 Target 100 0 0 120020 1
+npc pup1 Puppet 100 0 0 120020 1
+npc bandit Human 400 250 0 100 1
+set bandit uid 42
+tgt tgt1
+pup pup1
+vpeer 0 up - c1 1
+vpeer 1 up - c2 1
+vremote 0 100 0 0 0 1
+t 0
+do ff
+ndcap 0 12.5 42 spine_02
+ndcap 0 30 42 head
+ndcap 1 8 77 hand_l
+t 0.1
+do ff
+t 0.2
+do ff
+role client
+ndcap 0 12.5 42 spine_02
+t 0.3
+do ff

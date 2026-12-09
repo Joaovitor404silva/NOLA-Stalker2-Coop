@@ -9,13 +9,13 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $Map = @{
-    A = @{ Bridge = 'C:\nola_inst\C'; Root = 'C:\S2DevRootHost2' }
-    B = @{ Bridge = 'C:\nola_inst\D'; Root = 'C:\S2DevRoot2' }
-    E = @{ Bridge = 'C:\nola_inst\E'; Root = 'C:\S2DevRoot3' }
+    A = @{ Bridge = 'D:\nola_inst\C'; Root = 'D:\S2DevRootHost2' }
+    B = @{ Bridge = 'D:\nola_inst\D'; Root = 'D:\S2DevRoot2' }
+    E = @{ Bridge = 'D:\nola_inst\E'; Root = 'D:\S2DevRoot3' }
 }
 if ($Pair -eq 3) {
-    $Map.A = @{ Bridge = 'C:\nola_inst\P3A'; Root = 'C:\S2DevRootHostP3' }
-    $Map.B = @{ Bridge = 'C:\nola_inst\P3B'; Root = 'C:\S2DevRootP3' }
+    $Map.A = @{ Bridge = 'D:\nola_inst\P3A'; Root = 'D:\S2DevRootHostP3' }
+    $Map.B = @{ Bridge = 'D:\nola_inst\P3B'; Root = 'D:\S2DevRootP3' }
     $Map.Remove('E')
     $Sides = @($Sides | Where-Object { $_ -ne 'E' })
 } elseif ($Pair -ne 2) { throw 'hotreload: -Pair must be 2 or 3' }

@@ -1,9 +1,10 @@
+import os
 import sys
 import lupa
 
-HERE = 'D:/modding/cpp/S2CoopPort/'
-SRC = HERE + 'tests/orphans/s2core_0b56e1b5.lua'
-OUT = HERE + 'data/s2u_wshot.tsv'
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+SRC = os.path.join(ROOT, 'tests', 'orphans', 's2core_0b56e1b5.lua')
+OUT = os.path.join(ROOT, 'data', 's2u_wshot.tsv')
 
 
 def esc(s):

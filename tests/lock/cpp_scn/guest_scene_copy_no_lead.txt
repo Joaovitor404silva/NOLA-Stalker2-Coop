@@ -1,0 +1,19 @@
+role client
+flag lead 1
+flag ldblk 1
+flag vendtrade 1
+flag ldhold 10
+flag ldown 1
+pawn 1000 432400 531600 187
+scene on
+view on
+interact 432508 531624 187
+run 500
+state
+scene off
+run 500
+state
+out
+view off
+run 300
+state

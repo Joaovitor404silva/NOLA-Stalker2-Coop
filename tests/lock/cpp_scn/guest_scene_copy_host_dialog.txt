@@ -1,0 +1,19 @@
+role client
+flag lead 1
+flag ldhold 10
+flag ldown 1
+pawn 1000 404100 550600 700
+scene on
+view on
+interact none
+dlgnpc 632
+run 5000
+scene off
+dspeer 0,1700000000,1,632
+run 20000
+state
+dspeer -
+run 2900
+state
+run 600
+state

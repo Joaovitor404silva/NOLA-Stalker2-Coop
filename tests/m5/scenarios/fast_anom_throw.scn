@@ -1,0 +1,85 @@
+role host
+flag anomsync 1
+flag anomr 6000
+flag anomcd 3
+flag anomdmgchk 0
+pawn 5000 0 0
+obj GRAV BP_SpringboardAnomaly_C Anomaly anom 0 0 0
+obj CAR BP_CarouselAnomaly_C Anomaly anom 0 2000 0
+obj ELEC BP_ElectroAnomaly_C Anomaly anom 800 0 0
+time 1
+tick
+expect_none OUT #AN:
+# throwat <projectile id> <speed cm/s> <from x y z> <to x y z>
+time 1.2
+throwat 1 1500 400 0 0 -400 0 0
+tick
+expect_new OUT #AN:1;BP_SpringboardAnomaly_C;0,0,0
+expect_none BP_ElectroAnomaly_C
+expect_none BP_CarouselAnomaly_C
+# another projectile inside the cooldown sends nothing new
+time 2
+throwat 2 1000 0 0 0 0 0 0
+tick
+expect_new OUT #AN:1;BP_SpringboardAnomaly_C;0,0,0
+expect_none OUT #AN:2;
+# the same bolt still sliding in the field after the cooldown: once per projectile per anomaly
+time 5
+throwat 1 50 0 0 0 10 0 0
+tick
+expect_none OUT #AN:
+time 6
+throwat 3 1500 800 400 0 800 0 0
+tick
+expect_none OUT #AN:
+time 6.2
+throwat 4 1500 0 0 800 0 0 800
+tick
+expect_none OUT #AN:
+# a grenade arcing 150 cm over the Springboard (trigger half-height 100) sets nothing off
+time 6.3
+throwat 5 1500 -400 0 150 400 0 150
+tick
+expect_none OUT #AN:
+# a bolt rolling under the ActivationSpeedThreshold (5 cm/s, anom_dmg.tsv) sets nothing off
+time 6.4
+throwat 6 3 -100 0 0 100 0 0
+tick
+expect_none OUT #AN:
+time 6.5
+throwat 7 1500 3000 0 0 4000 0 0
+tick
+expect_none OUT #AN:
+time 6.6
+throwat 8 1500 0 2400 0 0 1600 0
+tick
+expect_new OUT #AN:2;BP_CarouselAnomaly_C;0,2000,0
+expect_none BP_SpringboardAnomaly_C
+# a grenade lands in the field, then lies there until it explodes: one #AN only
+time 10
+throwat 9 600 -300 0 0 0 0 0
+tick
+expect_new OUT #AN:3;BP_SpringboardAnomaly_C;0,0,0
+time 10.1
+throwat 9 0 0 0 0 0 0 0
+tick
+expect_none 4;BP_SpringboardAnomaly_C
+# the partner walks into the same field right after my grenade: not swallowed as an echo of my throw
+remote AN 7;BP_SpringboardAnomaly_C;0,0,0
+time 11
+tick
+expect_new ANOM: 7;BP_SpringboardAnomaly_C;0,0,0 -> ForceActivateOnce
+expect_none ja disparada por mim
+time 13.5
+throwat 9 0 0 0 0 0 0 0
+tick
+expect_none OUT #AN:
+time 17
+throwat 9 400 0 0 0 10 0 0
+tick
+expect_none OUT #AN:
+flag anomsync 0
+time 20
+throwat 10 1500 0 0 0 0 0 0
+tick
+expect_none OUT #AN:

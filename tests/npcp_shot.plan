@@ -1,0 +1,38 @@
+out D:\modding\proofs\npcp_shot
+setflag A devcmd 1
+setflag B devcmd 1
+equip B rifle
+use reload
+assert alive A
+assert alive B
+assert peer
+assert weapon B rifle
+assert noui B
+wait 10
+run D:\modding\cpp\wt\npcspawn\tests\npcp_shot_spec.txt
+use reload
+wait 3
+fire 30 -Hip
+wait 4
+use reload
+wait 3
+fire 30 -Hip
+wait 4
+use reload
+wait 3
+fire 30 -Hip
+wait 12
+wait 3
+run D:\modding\cpp\wt\npcspawn\tests\npcp_shot_spec.txt
+use reload
+wait 3
+fire 30 -Hip
+wait 4
+use reload
+wait 3
+fire 30 -Hip
+wait 4
+use reload
+wait 3
+fire 30 -Hip
+wait 12

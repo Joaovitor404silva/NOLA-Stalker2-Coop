@@ -33,6 +33,7 @@ namespace s2m_save
         int kh = 0;
         std::string cid;
         std::string wp;
+        std::string hg;
         double at = 0;
     };
 
@@ -128,6 +129,7 @@ namespace s2m_save
         virtual bool readAbs(const std::string& path, std::string& out, bool bin) = 0;
         virtual bool writeAbs(const std::string& path, const std::string& bytes) = 0;
         virtual bool statTail(const std::string& path, long long& size, std::string& tail16) = 0;
+        virtual bool fileAge(const std::string&, double& secs) { secs = 0; return false; }
         virtual bool saveInfo(std::string& dir, std::string& stamp, std::string& plat, std::string& newest) = 0;
         virtual std::string saveList() = 0;
         virtual std::string saveFolder() { return "SaveGames"; }
@@ -196,6 +198,20 @@ namespace s2m_save
 
     enum PeerSt : int { peerNone = 0, peerUp = 1, peerSilent = 2 };
 
+    // The items module keeps one taken.txt for the whole campaign. A host save stores a copy of that
+    // list, and a load of that file puts the copy back. snap = the save file was just named (age = seconds since
+    // the game wrote it, live = the save files that still exist); load = it started loading; stale = the file
+    // changed but could not be paired with one save, so an older copy for it no longer matches.
+    enum class TakenWhen { snap, load, stale };
+    struct TakenEvt
+    {
+        TakenWhen when = TakenWhen::snap;
+        std::string guid;
+        double age = 0;
+        std::vector<std::string> live;
+    };
+    void setTakenHook(void (*fn)(const TakenEvt&));
+
     void bind(Env* env);
     Env* env();
     QState& qs();
@@ -211,6 +227,7 @@ namespace s2m_save
     std::string csOut();
     std::string n7B();
     std::string n7HL();
+    std::string n7HS();
     Counts& applied();
     bool qlSettled();
     bool n7Rw(const std::string& quest);

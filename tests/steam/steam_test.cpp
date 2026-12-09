@@ -17,6 +17,7 @@
 #include "../../src/s2m_steam_logic.h"
 #include "fake_world.h"
 
+#include <algorithm>
 #include <atomic>
 #include <cstdio>
 #include <fstream>
@@ -65,7 +66,9 @@ struct Logs
         {
             {
                 std::lock_guard<std::mutex> g(mu);
+                bool seen = s.rfind("steamroute:", 0) == 0 && std::find(v.begin(), v.end(), s) != v.end();
                 v.push_back(s);
+                if (seen) return;
             }
             std::printf("  [%s] %s\n", tag, s.c_str());
             std::fflush(stdout);
@@ -374,6 +377,8 @@ int main()
     ca.poll_s = 0.05;
     ca.unhook_wait_s = 2;
     ca.linger_s = 0.3;
+    ca.ice = 7;
+    ca.route_log_s = 0.2;
     std::atomic<int> fail_a{0}, fail_b{0};
     Evs ea, eb;
     check("host link starts before the game loads steam_api64", LA.start(ca, la.fn("A"), [&] { fail_a++; }, ea.fn()) && LA.state() == st::State::waiting);
@@ -409,6 +414,8 @@ int main()
     cb.module = B.mod;
     cb.pump_slot = &bslot;
     cb.hook = 1;
+    cb.ice = -2;
+    cb.route_log_s = 0;
     check("client link starts (injected slot, second instance)", LB.start(cb, lb.fn("B"), [&] { fail_b++; }, eb.fn()));
     check("client slot hooked", wait_for([&] { return bslot != breal; }, 2));
     bool hosting = wait_for([&] { return LA.state() == st::State::hosting && LA.lobby() != 0; }, 5);
@@ -442,6 +449,33 @@ int main()
     bool joined = wait_for([&] { return LB.state() == st::State::joined && LB.peer() == A_ID && LA.peer() == B_ID; }, 5);
     check("friend accepts invite (GameLobbyJoinRequested 333) -> joined, both peers set", joined, LB.status() + " | " + LA.status());
     check("join logs name the peer", lb.has("joined the lobby of HostGuy (76561198000000001): co-op link up") && la.has("FriendGal (76561198000000002) joined the lobby"));
+    {
+        using IceFn = void (*)(int*, int*, int*);
+        using RouteFn = void (*)(int, int, int, uint32_t);
+        using RouteCallsFn = int (*)();
+        auto ia = reinterpret_cast<IceFn>(GetProcAddress(A.mod, "Fake_Ice"));
+        auto ib = reinterpret_cast<IceFn>(GetProcAddress(B.mod, "Fake_Ice"));
+        auto ra = reinterpret_cast<RouteFn>(GetProcAddress(A.mod, "Fake_Route"));
+        auto rcb = reinterpret_cast<RouteCallsFn>(GetProcAddress(B.mod, "Fake_RouteCalls"));
+        int an = 0, ak = 0, av = 0, bn = 0, bk = 0, bv = 0;
+        if (ia) ia(&an, &ak, &av);
+        if (ib) ib(&bn, &bk, &bv);
+        check("steamice=7 on the host: P2P_Transport_ICE_Enable (104) set to 7 once, logged", an == 1 && ak == st::CFG_P2P_ICE_ENABLE && av == 7 && la.has("steamice: P2P_Transport_ICE_Enable=7 set"),
+              std::to_string(an) + " " + std::to_string(ak) + " " + std::to_string(av));
+        check("steamice=-2 on the client: Steam's ICE setting left alone, nothing logged", bn == 0 && !lb.has("steamice"), std::to_string(bn));
+        if (ra)
+        {
+            ra(3, 3, 12, 0);
+            check("steamroute: session with no POP relay -> peer, state, ping, via DIRECT", wait_for([&] { return la.has("steamroute: peer 76561198000000002 state 3 ping 12 ms via DIRECT"); }, 2));
+            ra(3, 3, 41, ('f' << 16) | ('r' << 8) | 'a');
+            check("steamroute: relayed session -> via relay POP <code>", wait_for([&] { return la.has("steamroute: peer 76561198000000002 state 3 ping 41 ms via relay POP fra"); }, 2));
+            ra(3, 1, 41, ('f' << 16) | ('r' << 8) | 'a');
+            check("steamroute: state read back differs from the call -> POP not trusted, via unknown (layout)", wait_for([&] { return la.has("ping 41 ms via unknown (layout)"); }, 2));
+        }
+        else
+            check("fake exports Fake_Route", false);
+        check("steamroute=0 on the client: session info never read", rcb && rcb() == 0 && !lb.has("steamroute"));
+    }
     {
         st::Event j, mi;
         bool a = wait_for([&] { return ea.find(st::Event::Kind::member_in, &mi); }, 2);
@@ -652,6 +686,7 @@ int main()
     check("rejoin by command", wait_for([&] { return LB.state() == st::State::joined && LA.peer() == B_ID; }, 3));
 
     multi_test(w, A, B, LA, LB, la, lb, ea, eb, A_ID, B_ID, S_ID);
+    check("steamroute with 3-4 players: the host logs the route of every joined member", la.has("steamroute: peer 76561198000000003") && la.has("steamroute: peer 76561198000000004"));
     LB.join(LA.lobby());
     check("B back in the host lobby before the host quits", wait_for([&] { return LB.state() == st::State::joined; }, 3));
     eb.clear();

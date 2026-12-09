@@ -16,6 +16,9 @@ STUB inter BP_AI_Human_C_5001 1
 STUB inter BP_AI_Human_C_5001 1
 MARK t=live
 STUB inter BP_AI_Human_C_5001 0
+STUB remove A012A BP_AI_Human_C_5001 30
+STUB lootmark BP_AI_Human_C_5001 0
+LOG NOLA cloot: marca de saque de BP_AI_Human_C_7 reavaliada pelo jogo (CreateDeathBodyMarker): itens pegaveis=-
 LOG NOLA cloot: corpo de saque de BP_AI_Human_C_7 fica como corpo vazio (sem interacao)
 STUB inter BP_AI_Human_C_5001 0
 STUB inter BP_AI_Human_C_5001 0
@@ -24,7 +27,7 @@ STUB inter BP_AI_Human_C_5001 0
 STUB inter BP_AI_Human_C_5001 0
 STUB inter BP_AI_Human_C_5001 0
 STUB inter BP_AI_Human_C_5001 0
-LOG NOLA cloot 10 s (client): entradas=1 corpos=0 pedidos=0 prontos=0 largados=1 falhas=0 retiradas=0 aceitas=0 recusadas=0 recontagens=0 negados=0 copias=0 inertes=0 ms=0.0 nativos=0 tirados=0 tirados_host=0 sumidos=0 guardados=1 removidos_host=0 gc=2 keep=1
+LOG NOLA cloot 10 s (client): entradas=1 corpos=0 pedidos=0 prontos=0 largados=1 falhas=0 retiradas=0 aceitas=0 recusadas=0 recontagens=0 negados=0 copias=0 inertes=0 ms=0.0 nativos=0 tirados=30 tirados_host=0 sumidos=0 guardados=1 removidos_host=0 gc=2 keep=1
 STUB inter BP_AI_Human_C_5001 0
 STUB inter BP_AI_Human_C_5001 0
 STUB inter BP_AI_Human_C_5001 0

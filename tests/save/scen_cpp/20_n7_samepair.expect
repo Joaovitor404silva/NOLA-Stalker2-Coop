@@ -247,10 +247,10 @@ LOG NOLA n7: host voltou no tempo -> retrato do cliente: 32 itens, dinheiro 500;
 CMD role host
 CMD kh 5
 CMD hld
-OUT HLD=0,-1,none
+OUT HLD=0,-1,none,none
 CMD hostload 33333333000000000000000000000000
 CMD hld
 OUT HLD=LOG NOLA n7: host comecou a carregar o save 33333333 (inicio #1, kh=5): avisado ao cliente agora (#HLD)
-1,5,33333333000000000000000000000000
+1,5,33333333000000000000000000000000,none
 CMD hld
-OUT HLD=1,5,33333333000000000000000000000000
+OUT HLD=1,5,33333333000000000000000000000000,none
