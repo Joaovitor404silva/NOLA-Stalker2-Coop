@@ -905,6 +905,8 @@ namespace s2nmc
     inline bool dead_local_is_body(bool on, bool hostAlive, bool hidForLive) { return !on || (!hostAlive && !hidForLive); }
     // a dead local body already hidden for a live host NPC is hidden again whenever it is found visible (the game's death sequence can unhide it after our hide)
     inline bool dead_live_rehide(bool hidForLive, bool hidden) { return hidForLive && !hidden; }
+    inline bool vis_lost(bool live, bool shown, bool hostHid, bool corpsePending, bool actorHidden) { return live && shown && !hostHid && !corpsePending && actorHidden; }
+    inline bool vis_nocopy(bool hostAlive, bool hasLiveCopy, double dist, double r) { return hostAlive && !hasLiveCopy && dist >= 0 && dist <= r; }
 
     // natzfinal (#68 #103 #104): vanilla zombie rules on both PCs. The game only knocks a zombie down (fake death: IsAlive false,
     // IsZombie still set) unless the kill reason is final (head shot); it gets up after ZombieLayingIdleTime (6 s). The host
@@ -956,6 +958,15 @@ namespace s2nmc
     };
 
     inline bool dead_corpse_ok(bool on, float distCm, float halfHeightCm) { return !on || distCm <= 4.f * halfHeightCm; }
+
+    inline bool dead_local_here(bool on, bool rowDead, bool hidden, bool quest, bool posOk, float distCm, float halfHeightCm)
+    {
+        if (!on || !rowDead) return true;
+        if (hidden) return false;
+        return quest || !posOk || dead_corpse_ok(true, distCm, halfHeightCm);
+    }
+
+    inline bool dead_far_rehide(bool hidForFar, bool hidden) { return hidForFar && !hidden; }
 
     inline bool released_dead_visible(int how, bool dead) { return !dead; }
 

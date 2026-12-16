@@ -2,6 +2,7 @@
 #include <iostream>
 
 #include "fake_env.h"
+#include "s2m_bubble2_logic.h"
 
 static int g_fail = 0;
 static int g_pass = 0;
@@ -1152,6 +1153,203 @@ static void test_box_holds_tpf_wait() {
     CHECK(e.pos.x == 100000);
 }
 
+static void test_bubble2_leash() {
+    FakeEnv e;
+    e.flags["bubble2"] = 1;
+    e.flags["tpfloor"] = 0;
+    e.pos = {0, 0, 0};
+    Travel T(&e);
+    T.tickB();
+    Remote r;
+    r.x = 250000;
+    r.y = 0;
+    r.z = 0;
+    T.leashCheck(r, e.pos);
+    CHECK(e.hasLog("COLEIRA FORA d=2500m"));
+    CHECK(e.calls.empty());
+    CHECK(e.hasLog("NOLA bubble2: coleira por distancia desligada (outro a 2500 m, base 350 m)"));
+    T.leashCheck(r, e.pos);
+    CHECK(e.calls.empty());
+    CHECK(e.countLog("coleira por distancia desligada") == 1);
+    CHECK(T.lrPull("cine", 25, 6, "host a 2500 m"));
+    T.tickB();
+    T.leashCheck(r, e.pos);
+    CHECK(e.hasCall("legacy 250300,0,0"));
+    e.calls.clear();
+    e.advance(30);
+    T.tickB();
+    T.leashCheck(r, e.pos);
+    CHECK(e.calls.empty());
+    e.flags["bubble2"] = 0;
+    T.leashCheck(r, e.pos);
+    CHECK(e.hasCall("legacy 250300,0,0"));
+    dump("bubble2_leash", e);
+}
+
+static void test_bubble2_players() {
+    CHECK(b2::active(true, 1, 2));
+    CHECK(b2::active(true, 0, 2));
+    CHECK(!b2::active(true, 2, 2));
+    CHECK(b2::active(true, 2, 3));
+    CHECK(!b2::active(false, 1, 2));
+    FakeEnv e;
+    e.flags["bubble2"] = 1;
+    e.flags["tpfloor"] = 0;
+    e.pos = {0, 0, 0};
+    e.remotes = 1;
+    Travel T(&e);
+    T.tickB();
+    Remote r;
+    r.x = 250000;
+    r.y = 0;
+    r.z = 0;
+    T.leashCheck(r, e.pos);
+    CHECK(e.calls.empty());
+    e.remotes = 2;
+    T.leashCheck(r, e.pos);
+    CHECK(e.hasLog("NOLA bubble2: DESLIGADO (3 jogadores na sessao, mais que 2): coleira e ftfollow de volta"));
+    CHECK(e.hasCall("legacy 250300,0,0"));
+    e.calls.clear();
+    e.remotes = 1;
+    e.advance(30);
+    T.tickB();
+    T.leashCheck(r, e.pos);
+    CHECK(e.hasLog("NOLA bubble2: ligado de novo (2 jogadores, max 2)"));
+    CHECK(e.calls.empty());
+    e.flags["b2maxpl"] = 3;
+    e.remotes = 2;
+    T.leashCheck(r, e.pos);
+    CHECK(e.calls.empty());
+    dump("bubble2_players", e);
+}
+
+static void test_bubble2_cfall() {
+    // host 2 km away and 50 m higher: a joiner standing on its own ground must not be "rescued"
+    FakeEnv e;
+    e.flags["bubble2"] = 1;
+    e.pos = {0, 0, 0};
+    e.hasRemote = true;
+    e.remote = {200000, 0, 5000, 0, false, e.t};
+    Travel T(&e);
+    T.tickB();
+    e.falling = true;
+    e.pos = {0, 0, -500};
+    e.advance(0.1);
+    e.remote.recv = e.t;
+    T.tickB();
+    e.advance(3.2);
+    e.remote.recv = e.t;
+    T.tickB();
+    CHECK(!e.hasLog("NOLA cfall"));
+    // a real fall through the world, far from the host: back on its own last ground, not beside the host
+    e.pos = {0, 0, -8000};
+    e.advance(0.1);
+    e.remote.recv = e.t;
+    T.tickB();
+    CHECK(e.hasLog("chao proprio z=0, host a 2000 m) -> bubble2: posto no ultimo chao proprio ok=true stop=true"));
+    CHECK(e.pos.x == 0 && e.pos.z == 150);
+    // bubble2 off: old rule, beside the host
+    FakeEnv o;
+    o.pos = {0, 0, 0};
+    o.hasRemote = true;
+    o.remote = {200000, 0, 5000, 0, false, o.t};
+    Travel U(&o);
+    U.tickB();
+    o.falling = true;
+    o.pos = {0, 0, -500};
+    o.advance(0.1);
+    o.remote.recv = o.t;
+    U.tickB();
+    o.advance(3.2);
+    o.remote.recv = o.t;
+    U.tickB();
+    CHECK(o.hasLog("cliente caindo fora do mundo (z=-500, host z=5000) -> posto ao lado do host"));
+}
+
+static void test_bubble2_ft() {
+    FakeEnv e;
+    e.flags["ftfollow"] = 1;
+    e.flags["bubble2"] = 1;
+    e.pos = {0, 0, 0};
+    e.hasRemote = true;
+    e.remote = {665202, 617990, 252, 0, false, e.t};
+    Travel T(&e);
+    e.x1["FT"] = "7,sultansk,665202,617990,252," + std::to_string(e.unixTime());
+    T.tickB();
+    CHECK(!e.hasLog("vou junto"));
+    CHECK(!T.ft().fol.has_value());
+    CHECK(T.outFt() == "");
+    e.flags["bubble2"] = 0;
+    e.advance(0.3);
+    T.tickB();
+    CHECK(e.hasLog("o outro jogador viajou para sultansk (#FT 7) -> vou junto"));
+    dump("bubble2_ft", e);
+}
+
+static void test_bubble2_plan() {
+    using b2::Op;
+    std::vector<b2::Src> cur;
+    std::vector<b2::PeerIn> peers;
+    b2::PeerIn a;
+    a.pid = 2;
+    a.up = true;
+    a.fresh = true;
+    a.pos = {250000, 0, 100};
+    peers.push_back(a);
+    auto acts = b2::plan(true, true, peers, cur, 0, 8);
+    CHECK(acts.size() == 1 && acts[0].op == Op::spawn && acts[0].pid == 2 && acts[0].at.x == 250000);
+    b2::apply(cur, acts);
+    CHECK(cur.size() == 1 && cur[0].live);
+    CHECK(b2::plan(true, true, peers, cur, 0, 8).empty());
+    peers[0].pos.x += 50;
+    acts = b2::plan(true, true, peers, cur, 0, 8);
+    CHECK(acts.size() == 1 && acts[0].op == Op::move && acts[0].at.x == 250050);
+    CHECK(b2::plan(true, true, peers, cur, 10070, 8).empty());
+    peers[0].pos.x += 20000;
+    acts = b2::plan(true, true, peers, cur, 10070, 8);
+    CHECK(acts.size() == 1 && acts[0].op == Op::move);
+    b2::apply(cur, acts);
+    CHECK(cur[0].at.x == 270050);
+    peers[0].fresh = false;
+    peers[0].pos = {0, 0, 0};
+    CHECK(b2::plan(true, true, peers, cur, 0, 8).empty());
+    b2::PeerIn c = a;
+    c.pid = 3;
+    c.pos = {-400000, 90000, 0};
+    peers.push_back(c);
+    acts = b2::plan(true, true, peers, cur, 0, 8);
+    CHECK(acts.size() == 1 && acts[0].op == Op::spawn && acts[0].pid == 3);
+    CHECK(b2::plan(true, true, peers, cur, 0, 1).empty());
+    b2::apply(cur, acts);
+    CHECK(cur.size() == 2);
+    peers[0].left = true;
+    acts = b2::plan(true, true, peers, cur, 0, 8);
+    CHECK(acts.size() == 1 && acts[0].op == Op::drop && acts[0].pid == 2 && acts[0].why == "jogador saiu");
+    b2::apply(cur, acts);
+    CHECK(cur.size() == 1 && cur[0].pid == 3);
+    cur[0].live = false;
+    acts = b2::plan(true, true, peers, cur, 0, 8);
+    CHECK(acts.size() == 2 && acts[0].op == Op::drop && acts[0].why == "fonte destruida pelo jogo" && acts[1].op == Op::spawn && acts[1].pid == 3);
+    b2::apply(cur, acts);
+    CHECK(cur.size() == 1 && cur[0].live);
+    acts = b2::plan(false, true, peers, cur, 0, 8);
+    CHECK(acts.size() == 1 && acts[0].op == Op::drop && acts[0].why == "bubble2 desligado");
+    acts = b2::plan(true, false, peers, cur, 0, 8);
+    CHECK(acts.size() == 1 && acts[0].op == Op::drop);
+    peers.clear();
+    acts = b2::plan(true, true, peers, cur, 0, 8);
+    CHECK(acts.size() == 1 && acts[0].op == Op::drop && acts[0].why == "jogador sumiu da lista");
+    b2::PeerIn bad = a;
+    bad.pos.x = std::nan("");
+    peers.push_back(bad);
+    std::vector<b2::Src> none;
+    CHECK(b2::plan(true, true, peers, none, 0, 8).empty());
+    CHECK(b2::distance_pull(false, 350, 350));
+    CHECK(!b2::distance_pull(true, 350, 350));
+    CHECK(b2::distance_pull(true, 25, 350));
+    CHECK(!b2::ft_follow(true, true) && b2::ft_follow(true, false) && !b2::ft_follow(false, false));
+}
+
 int main() {
     test_tsv();
     test_ismain();
@@ -1192,6 +1390,11 @@ int main() {
     test_box_off_old_pull();
     test_box_holds_ft_follow();
     test_box_holds_tpf_wait();
+    test_bubble2_leash();
+    test_bubble2_players();
+    test_bubble2_cfall();
+    test_bubble2_ft();
+    test_bubble2_plan();
     std::cout << "pass=" << g_pass << " fail=" << g_fail << "\n";
     return g_fail ? 1 : 0;
 }

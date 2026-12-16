@@ -1,0 +1,6 @@
+STUB spawn Nola_RemoteTarget 100 0 50
+STUB create A012A 901 30
+LOG NOLA cloot: corpo de saque de BP_AI_Bloodsucker_C_7 pronto uid=901 (BP_AI_Human_C_5001) lista=A012A*30
+LOG NOLA cloot 10 s (client): entradas=1 corpos=1 pedidos=1 prontos=1 largados=0 falhas=0 retiradas=0 aceitas=0 recusadas=0 recontagens=0 negados=0 copias=0 inertes=0 ms=0.0 nativos=0 tirados=0 tirados_host=0 sumidos=0 guardados=1 removidos_host=0 gc=2 keep=1
+MARK t=done
+MESH BP_AI_Human_C_5001 0

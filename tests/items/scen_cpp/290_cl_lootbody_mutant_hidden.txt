@@ -1,0 +1,35 @@
+role client
+flag cloot 1
+flag bodysafe 1
+flag cllog 1
+fakespawn 1
+t 0
+me 0 0 0
+worldopen 1
+part CL BP_AI_Bloodsucker_C_7,100,0,0,0,1,0,A012A*30
+t 1
+tick
+t 2
+tick
+t 3
+tick
+t 4
+tick
+t 5
+tick
+t 6
+tick
+t 7
+tick
+t 8
+tick
+t 9
+tick
+t 10
+tick
+t 11
+tick
+t 12
+tick
+mark done
+mesh BP_AI_Human_C_5001

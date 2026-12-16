@@ -146,6 +146,22 @@ namespace x0::in
         int over = 0, errs = 0;
         bool off = false;
     };
+    struct StallProbe
+    {
+        int64_t calls = 0, loads = 0;
+        double callMs = 0, callMax = 0, loadMs = 0, loadMax = 0;
+        const void* callFn = nullptr;
+        std::string loadPath;
+        double stepMax = 0;
+        const char* stepName = nullptr;
+    };
+    bool probe_on();
+    void probe_set(bool on);
+    StallProbe& probe();
+    void probe_call(const void* fn, double ms);
+    void probe_load(std::string_view path, double ms);
+    void probe_namer(std::string (*fn)(const void*));
+    std::string probe_text(const StallProbe& p, double taskMs);
     struct Sched
     {
         std::deque<Row> rows;
@@ -162,6 +178,7 @@ namespace x0::in
         std::function<double()> clock;
         std::string topName;
         double topMs = 0;
+        StallProbe topProbe;
         void tick(double now);
         bool guard(const char* what, Mod m, int& errs, bool& off, const std::function<void()>& fn);
     };

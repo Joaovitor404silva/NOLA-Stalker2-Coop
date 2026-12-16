@@ -1,0 +1,28 @@
+# idropgearwait 0 keeps the 2 s count-only decision. Hands that change after that window do not cancel the respawn.
+nodes 2
+@all flag idrop 1
+@all flag idropgearwait 0
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@c1 myinv Gun_Trophy_AR 1
+@c1 vis 1
+@h hand -
+run 1
+@c1 dropitem drop1 Gun_Trophy_AR 1 5100 100 0
+run 3.5
+mark mirrored
+@h gone BP_StaticItemContainer_C_s1
+run 3
+mark decided
+@h hand Gun_Trophy_AR
+run 8
+mark after
+@h dstat
+@c1 hidden drop1
+@h ncont Gun_Trophy_AR
+@c1 ncont Gun_Trophy_AR
+@h hands

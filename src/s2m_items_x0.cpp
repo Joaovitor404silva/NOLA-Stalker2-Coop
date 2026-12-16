@@ -16,9 +16,6 @@
 #include "s2r_x0.h"
 #include "s2x_istate_nat.h"
 
-extern "C" bool s2n_join_api_worn(uint64_t pawn, std::string* out);
-extern "C" bool s2n_join_api_unequip(uint64_t pawn, int slot, std::string* err);
-
 #include <algorithm>
 #include <cstring>
 #include <ctime>
@@ -28,6 +25,9 @@ extern "C" bool s2n_join_api_unequip(uint64_t pawn, int slot, std::string* err);
 #include <string>
 #include <tuple>
 #include <vector>
+
+extern "C" bool s2n_join_api_worn(uint64_t pawn, std::string* out);
+extern "C" bool s2n_join_api_unequip(uint64_t pawn, int slot, std::string* err);
 
 namespace
 {
@@ -691,6 +691,39 @@ class XEnv : public Env
         x0::Ref x = to_x(o);
         if (!x.valid() || slot < 1 || slot > 16) { err = "pawn ou slot"; return false; }
         return s2n_join_api_unequip(static_cast<uint64_t>(x.address()), slot, &err);
+    }
+    bool gearSnap(Obj pawn, std::string& hand, std::string& support, std::vector<std::string>& wornSlots) override
+    {
+        hand.clear();
+        support.clear();
+        wornSlots.clear();
+        x0::Ref m = med();
+        if (!m.valid()) return false;
+        x0::Call c(m, L"GetPlayerItemInHandsData");
+        if (!c.run()) return false;
+        auto field = [&](const wchar_t* path) {
+            std::string s = N(c.rs(path));
+            if (s.empty() || s == "None") s = c.rn(path);
+            if (s == "None") s.clear();
+            return s;
+        };
+        hand = field(L"ReturnValue.MainHandItemPrototypeID");
+        support = field(L"ReturnValue.SupportHandItemPrototypeID");
+        std::string text;
+        if (worn(pawn, text))
+        {
+            size_t i = 0;
+            while (i < text.size())
+            {
+                size_t comma = text.find(',', i);
+                std::string part = text.substr(i, comma == std::string::npos ? std::string::npos : comma - i);
+                size_t eq = part.find('=');
+                if (eq != std::string::npos && eq + 1 < part.size()) wornSlots.push_back(part.substr(eq + 1));
+                if (comma == std::string::npos) break;
+                i = comma + 1;
+            }
+        }
+        return true;
     }
     std::optional<long long> guid(Obj pawn) override
     {

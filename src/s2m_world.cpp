@@ -288,6 +288,7 @@ bool load_anomdmg(Env& env, std::unordered_map<std::string, AnomDmgRow>& out)
                 if (parse_long(x, n)) r.srcs.push_back((int)n);
         r.win = std::strtod(f[5].c_str(), nullptr);
         r.speed = std::strtod(f[6].c_str(), nullptr);
+        if (f.size() > 8) r.hold = std::max(0.0, std::strtod(f[8].c_str(), nullptr));
         if (r.win <= 0) continue;
         out[f[0]] = r;
     }
@@ -2235,13 +2236,17 @@ void World::anom_watch_begin(const AnomEnt& a, double now)
     w.last = now;
     w.lp = Vec3{a.x, a.y, a.z};
     w.vmax = -1;
-    w.until = now + row->second.win;
+    w.until = now + row->second.win + (env_.flag("anomhp", 1) == 1 ? row->second.hold : 0.0);
     auto f = A.fao.find(a.key);
     if (f != A.fao.end()) w.fao = now - f->second;
     auto b = A.bolt.find(a.key);
     if (b != A.bolt.end()) w.bolt = now - b->second;
     auto ar = tab_.anomaly.find(a.cls);
     w.cd = ar == tab_.anomaly.end() ? 0.0 : (double)ar->second.cd;
+    w.hpchk = env_.flag("anomhp", 1) == 1;
+    w.busy = w.hpchk ? std::max(w.cd, row->second.win) : w.cd;
+    double hp = 0;
+    if (w.hpchk && env_.local_hp(hp)) w.hp0 = w.hp1 = w.hpmin = hp;
     w.gate = env_.player_gate(w.f260, w.f13c);
     A.watch.push_back(w);
 }
@@ -2251,13 +2256,21 @@ void World::anom_watch_tick(double now, const Vec3& pp)
     Anom& A = anom_;
     if (A.watch.empty()) return;
     std::vector<AnomWatch> keep;
+    double hpnow = 0;
+    bool hpok = env_.local_hp(hpnow);
     for (auto& w : A.watch)
     {
         double dt = now - w.last;
+        if (w.hpchk && hpok)
+        {
+            if (w.hp0 < 0) w.hp0 = w.hpmin = hpnow;
+            w.hp1 = hpnow;
+            w.hpmin = std::min(w.hpmin, hpnow);
+        }
         if (A.inside.count(w.key))
         {
             w.in_s += dt;
-            if (w.vmax < 0) w.vmax = 0;  // first inside tick: position baseline only
+            if (w.vmax < 0) w.vmax = 0;
             else if (dt > 0)
             {
                 double dx = pp.x - w.lp.x, dy = pp.y - w.lp.y, dz = pp.z - w.lp.z;
@@ -2276,19 +2289,20 @@ void World::anom_watch_tick(double now, const Vec3& pp)
         int hits = (int)(n - w.n0);
         std::string gate = w.gate ? fmt("flags260=0x%x flags13c=0x%x god=%s", w.f260, w.f13c, tf((w.f260 & 6) == 6 || (w.f260 & 0x100) != 0 || (w.f13c & 1) != 0)) : std::string("flags unread");
         std::string mir = w.fao < 0 ? std::string("never") : fmt("%.1f s before", w.fao);
-        // stock rule: the anomaly only fires above its ActivationSpeedThreshold; a player who stayed under it took no damage by design
         bool slow = hits <= 0 && row->second.speed > 0 && w.vmax >= 0 && w.vmax < row->second.speed;
-        // stock rule: after it fires the anomaly recharges for its Cooldown; a walk-in inside that window is harmless by design.
-        // In the #58 reports every Electro/Expulsion zero-damage entry came 0.6-1.9 s after the guest's own bolt went through it.
-        std::string verdict = hits > 0 ? "dmg:" : slow ? "no dmg (stock, under the speed threshold):" : "NO DAMAGE:";
-        double recharge = w.cd > 0 ? w.cd + 0.5 : 0;
-        if (hits <= 0 && !slow && w.bolt >= 0 && w.bolt < recharge)
-            verdict = fmt("no dmg (stock, recharging: my bolt set it off %.1f s before, cooldown %.0f s):", w.bolt, w.cd);
-        else if (hits <= 0 && !slow && w.fao >= 0 && w.fao < recharge)
-            verdict = fmt("no dmg (stock, recharging: the partner set it off %.1f s before, cooldown %.0f s):", w.fao, w.cd);
+        bool hpfell = w.hpchk && w.hp0 >= 0 && w.hpmin >= 0 && w.hpmin < w.hp0 - 0.05;
+        std::string verdict = hits > 0 ? "dmg:" : hpfell ? "hp fell (no hit of these sources at the damage entry):" : slow ? "no dmg (stock, under the speed threshold):" : "NO DAMAGE:";
+        double recharge = w.busy > 0 ? w.busy + 0.5 : 0;
+        std::string bw = w.hpchk ? fmt("busy %.2g s", w.busy) : fmt("cooldown %.0f s", w.busy);
+        if (hits <= 0 && !hpfell && !slow && w.bolt >= 0 && w.bolt < recharge)
+            verdict = fmt("no dmg (stock, recharging: my bolt set it off %.1f s before, %s):", w.bolt, bw.c_str());
+        else if (hits <= 0 && !hpfell && !slow && w.fao >= 0 && w.fao < recharge)
+            verdict = fmt("no dmg (stock, recharging: the partner set it off %.1f s before, %s):", w.fao, bw.c_str());
         std::string bolt = w.bolt < 0 ? std::string("never") : fmt("%.1f s before", w.bolt);
-        env_.log(fmt("NOLA ANOM %s %s;%s hits=%d dmg=%.1f in %.1f s (inside %.1f s, sources %s, kind %d, speed>=%.0f, top speed %.0f, mirrored %s, %s) my bolt %s",
-                     verdict.c_str(), w.cls.c_str(), w.key.c_str(), hits, s - w.s0, now - w.at, w.in_s, src.c_str(), row->second.dmg, row->second.speed, w.vmax, mir.c_str(), gate.c_str(), bolt.c_str()));
+        std::string hp;
+        if (w.hpchk) hp = w.hp0 < 0 ? std::string(" | hp unread") : fmt(" | hp %.1f -> %.1f (min %.1f)", w.hp0, w.hp1, w.hpmin);
+        env_.log(fmt("NOLA ANOM %s %s;%s hits=%d dmg=%.1f in %.1f s (inside %.1f s, sources %s, kind %d, speed>=%.0f, top speed %.0f, mirrored %s, %s) my bolt %s%s",
+                     verdict.c_str(), w.cls.c_str(), w.key.c_str(), hits, s - w.s0, now - w.at, w.in_s, src.c_str(), row->second.dmg, row->second.speed, w.vmax, mir.c_str(), gate.c_str(), bolt.c_str(), hp.c_str()));
     }
     A.watch = std::move(keep);
 }

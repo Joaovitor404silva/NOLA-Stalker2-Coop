@@ -224,6 +224,34 @@ void dropClear(const char* why)
     D.armed = false;
     D.snap = false;
     D.ever = false;
+    D.gOk = false;
+    D.gHand.clear();
+    D.gSup.clear();
+    D.gWorn.clear();
+}
+bool dGun(const std::string& sid)
+{
+    return sid.size() >= 3 && sid[0] == 'G' && sid[1] == 'u' && sid[2] == 'n';
+}
+double dClaimWait(const std::string& sid, double cw)
+{
+    if (cw <= 0 || !dGun(sid)) return cw;
+    double g = F("idropgearwait", 8);
+    return g > cw ? g : cw;
+}
+int handsN(const std::string& hand, const std::string& support, const std::string& sid)
+{
+    int n = 0;
+    if (!hand.empty() && hand == sid) ++n;
+    if (!support.empty() && support == sid) ++n;
+    return n;
+}
+int wornN(const std::vector<std::string>& worn, const std::string& sid)
+{
+    int n = 0;
+    for (auto& s : worn)
+        if (s == sid) ++n;
+    return n;
 }
 void dropRegister(DPre& p, double now)
 {
@@ -727,6 +755,10 @@ void dropGone(Obj pw, double now)
     // live 2026-11-14 12:28:59 pair 2: a mirror destroyed next to the client (not picked up) claimed, won, saw no count
     // change and the item was lost for everyone. A vanish counts as this player's pick-up only when the local count rises
     // within idropclaimwait s; else it left the world (same path as a stream-out). 0 = old rule (vanish nearby = pick-up).
+    // A gun that is taken into the hands never moves GetItemsCountInInventory, and a slot can fill after the 2 s window
+    // (live 2026-11-29, Gun_Trophy_AR stayed 0 -> 0 while SK_lav became the held weapon about 7 s later, and a new ground
+    // copy was spawned). Guns wait idropgearwait s (default 8). A worn slot is already inside dCount. Hands count as the
+    // pickup only when that total stays 0 and no new slot appeared, so drawing a gun already owned is not a second take.
     double cw = F("idropclaimwait", 2);
     for (size_t i = D.loc.size(); i-- > 0;)
     {
@@ -750,13 +782,28 @@ void dropGone(Obj pw, double now)
         {
             long long cur = 0;
             bool ok = dCount(pw, L.sid, cur);
-            bool rose = ok && cur > L.cb;
-            if (!rose && now - L.chk < cw) continue;
+            bool countRose = ok && cur > L.cb;
+            long long gn = L.gb;
+            bool gearRose = false;
+            if (!countRose && L.hasGb && L.cb == 0)
+            {
+                std::string h, s;
+                std::vector<std::string> w;
+                if (E().gearSnap(pw, h, s, w))
+                {
+                    gn = handsN(h, s, L.sid);
+                    gearRose = gn > L.gb && wornN(w, L.sid) <= (int)L.slots.size();
+                }
+            }
+            bool rose = countRose || gearRose;
+            double lim = dClaimWait(L.sid, cw);
+            if (!rose && now - L.chk < lim) continue;
             L.chk = -1;
             viaChk = true;
             near = rose || !ok;  // count unreadable at the end: old rule (claim); a take-back beats a duplicate
             if (!ok) LOG(sf("NOLA idrop: %s vanished next to me, my %s count is unreadable: treated as my pick-up", L.id.empty() ? sf("local drop #%lld", L.seq).c_str() : L.id.c_str(), L.sid.c_str()));
-            else if (!rose) LOG(sf("NOLA idrop: %s vanished next to me but my %s count did not rise in %.0f s (%lld -> %lld): not my pick-up", L.id.empty() ? sf("local drop #%lld", L.seq).c_str() : L.id.c_str(), L.sid.c_str(), cw, L.cb, cur));
+            else if (!rose) LOG(sf("NOLA idrop: %s vanished next to me but my %s count did not rise in %.0f s (%lld -> %lld): not my pick-up", L.id.empty() ? sf("local drop #%lld", L.seq).c_str() : L.id.c_str(), L.sid.c_str(), lim, L.cb, cur));
+            else if (gearRose) LOG(sf("NOLA idrop: %s is in my hands (gear %lld -> %lld), counting it as my pick-up", L.id.empty() ? sf("local drop #%lld", L.seq).c_str() : L.id.c_str(), L.gb, gn));
         }
         if (!viaChk)
         {
@@ -788,12 +835,25 @@ void dropGone(Obj pw, double now)
                     L.cbi = bi->second;
                     L.hasCbi = true;
                 }
+                L.hasGb = D.gOk;
+                L.gb = D.gOk ? handsN(D.gHand, D.gSup, L.sid) : 0;
+                std::string h, s;
+                std::vector<std::string> w;
+                bool gnow = E().gearSnap(pw, h, s, w);
+                if (!D.gOk && gnow)
+                {
+                    L.hasGb = true;
+                    L.gb = handsN(h, s, L.sid);
+                }
                 long long cur = 0;
-                if (!(dCount(pw, L.sid, cur) && cur > L.cb))
+                bool countRose = dCount(pw, L.sid, cur) && cur > L.cb;
+                bool gearRose = !countRose && L.hasGb && L.cb == 0 && gnow && handsN(h, s, L.sid) > L.gb && wornN(w, L.sid) <= (int)L.slots.size();
+                if (!(countRose || gearRose))
                 {
                     L.chk = now;
                     continue;
                 }
+                if (gearRose) LOG(sf("NOLA idrop: %s is in my hands (gear %lld -> %lld), counting it as my pick-up", L.id.c_str(), L.gb, (long long)handsN(h, s, L.sid)));
             }
         }
         if (!near && dArt(L.sid))
@@ -1327,6 +1387,13 @@ void dropTick()
         for (auto& C : D.cl) if (!C.done && C.sid == s && c > C.peak) C.peak = c;
     }
     D.tb = tb;
+    D.gOk = E().gearSnap(pw, D.gHand, D.gSup, D.gWorn);
+    if (!D.gOk)
+    {
+        D.gHand.clear();
+        D.gSup.clear();
+        D.gWorn.clear();
+    }
     s2m_worn::Worn wornNow;
     if (dWornRead(pw, wornNow))
         for (auto& L : D.loc)

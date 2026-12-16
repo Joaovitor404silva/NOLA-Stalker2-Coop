@@ -62,6 +62,9 @@ namespace s2nat
     void cfg_deadkeep(int on);
     void cfg_deadpos(int on);
     void cfg_deadlive(int on);
+    void cfg_deadnat(int on);
+    void cfg_deadbone(int on);
+    void cfg_visaud(int on);
     void cfg_zfinal(int on);
     void gc_keep(std::vector<uint64_t>& out);
     void cfg_wide(int on);
@@ -76,6 +79,7 @@ namespace s2nat
     void cfg_foe(int bits);
     void cfg_shield(int on);
     void cfg_brfx(int v);
+    std::string dev_brfx(int kind, int view);
     void dev_aim(double sec);
     void dev_aim_tick();
     std::string dev_hitpoke(unsigned long long actor, float dir);

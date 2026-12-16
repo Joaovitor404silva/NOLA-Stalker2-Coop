@@ -172,6 +172,39 @@ bool amLoadedSeh(uintptr_t pawn, const wchar_t* w, int n, int& out)
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
 }
 
+// Build 27328483. GetItemsCountInInventory never counts the throwable, so the host reads the
+// wheel switch itself: GlobalVariableManager::get(Bolt_Action_Blocked). True means the action is blocked.
+using BoltGetFn = bool(__fastcall*)(void* mgr, void* fname);
+int boltNat()
+{
+    static int ok = -1;
+    if (ok >= 0) return ok;
+    auto* b = reinterpret_cast<const uint8_t*>(GetModuleHandleW(nullptr));
+    static const uint8_t kGet[] = {0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x68, 0x48, 0x8B, 0x05};
+    static const uint8_t kSite[] = {0x48, 0x8B, 0x0D, 0x68, 0x47, 0x0F, 0x07, 0x48, 0x8D, 0x15, 0x49, 0x8D, 0xF3, 0x07};
+    ok = b && amEq(b + 0xf8cca, kGet, sizeof kGet) && amEq(b + 0x31daef1, kSite, sizeof kSite) ? 1 : 0;
+    if (ok != 1) x0::log("NOLA bolt: Bolt_Action_Blocked could not be read (exe bytes differ)");
+    return ok;
+}
+bool boltBlockedSeh(bool& blocked)
+{
+    __try
+    {
+        auto* b = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
+        void* mgr = *reinterpret_cast<void* volatile*>(b + 0xa2cf660);
+        void* fname = b + 0xb113c48;
+        if (!mgr || !*reinterpret_cast<volatile uint64_t*>(fname)) return false;
+        blocked = reinterpret_cast<BoltGetFn>(b + 0xf8cca)(mgr, fname);
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+}
+bool boltBlocked(bool& blocked)
+{
+    if (boltNat() != 1) return false;
+    return boltBlockedSeh(blocked);
+}
+
 bool depsOk() { return x0::port(x0::Mod::quest) && x0::port(x0::Mod::travel) && x0::port(x0::Mod::items); }
 
 class XEnv : public Env {
@@ -463,6 +496,13 @@ public:
         c.o(L"Obj", p).s(L"ItemName", wide(sid));
         if (!c.run()) return false;
         out = static_cast<int>(c.ri());
+        return true;
+    }
+    bool boltOpen(bool& out) override
+    {
+        bool blocked = false;
+        if (!boltBlocked(blocked)) return false;
+        out = !blocked;
         return true;
     }
     bool ammoLoaded(Id pawn, const std::string& sid, int& out) override

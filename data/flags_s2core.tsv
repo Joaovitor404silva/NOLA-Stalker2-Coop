@@ -532,6 +532,7 @@ sssstrict	i	1
 sssreal	i	1
 sssrace	i	1
 sssracewin	f	10
+sssholdin	f	0
 ssstash	i	0
 ssxjoin	i	0
 ssxscope	i	1
@@ -744,6 +745,12 @@ savbonesforce	i	1
 scensusobj	i	1
 snatdeadpos	i	1
 snatdeadlive	i	1
+snatdeadnat	i	1
+snatdeadbone	i	1
+sfarcloth	i	0
+sclclsvis	i	1
+snatvisaud	i	1
+sstallprobe	i	1
 snatzfinal	i	1
 snatidxlive	i	1
 semmirror	i	1
@@ -752,6 +759,7 @@ snatclock	i	1
 sshotclaim	i	1
 stgtfar	i	1
 sanomdmgchk	i	1
+sanomhp	i	1
 sn7reboot	i	1
 salifemc	i	1
 sqhostonly	i	1
@@ -796,3 +804,6 @@ sqbridge	i	1
 sqlblock	i	1
 spsyguard	i	1
 spsyguardsec	f	8
+scrashlog	i	1
+sbubble2	i	1
+sb2maxpl	i	2

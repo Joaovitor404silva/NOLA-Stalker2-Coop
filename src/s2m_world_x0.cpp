@@ -334,6 +334,14 @@ class XEnv : public Env
         }
         return !srcs.empty();
     }
+    bool local_hp(double& hp) override
+    {
+        x0::Ref pc = x0::first_of(L"PlayerController");
+        x0::Ref pw;
+        if (!pc.valid() || !x0::prop<x0::Ref>(pc, "Pawn", pw) || !pw.valid()) return false;
+        hp = x0::call_d(pw, L"GetHP", -1);
+        return hp >= 0;
+    }
     bool player_gate(unsigned& f260, unsigned& f13c) override
     {
         uint32_t a = 0, b = 0;

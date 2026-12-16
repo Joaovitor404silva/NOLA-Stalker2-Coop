@@ -210,7 +210,8 @@ namespace s2m_save
         };
         // The throwable bolt is granted by the game during A Tough Awakening, when the player wakes and meets Richter.
         // A guest who never runs that code (a host save that skips the prologue, or a muted guest graph) has an empty bolt slot.
-        // The host's own inventory is the signal: Bolt is the throwable, and Bolt_Action_Blocked is the wheel switch E02 clears.
+        // The bolt is not an inventory item: GetItemsCountInInventory stays 0 while the player holds one.
+        // The host signal is the wheel switch E02 clears, Bolt_Action_Blocked. Clear means the bolt is on the wheel.
         struct Bolt
         {
             std::optional<Id> addr;
@@ -244,7 +245,6 @@ namespace s2m_save
         Join J;
         Kit KT;
         Bolt BT;
-        const char* kBoltSid = "Bolt";
         const char* kBoltBlock = "Bolt_Action_Blocked";
         EqTables EQ;
         std::vector<std::string> LOOT;
@@ -2386,8 +2386,8 @@ namespace s2m_save
         Id pw = pawn();
         if (!valid(pw)) { BT.hostPawn.reset(); BT.hostHas = false; return; }
         if (BT.hostPawn != std::optional<Id>(pw)) { BT.hostPawn = pw; BT.hostHas = false; }
-        int n = 0;
-        if (E->itemCount(pw, kBoltSid, n)) BT.hostHas = n > 0;
+        bool open = false;
+        if (E->boltOpen(open)) BT.hostHas = open;
     }
 
     void boltGuest()
@@ -2409,30 +2409,26 @@ namespace s2m_save
         if (fl("sxscope", 1) == 1 && N.made && N.stage != "idle") return;
         auto hb = part("HB");
         if (!hb || *hb != "1") return;
+        bool open = false;
+        bool known = E->boltOpen(open);
+        bool cleared = false;
         if (t >= BT.unblockAt)
         {
-            if (E->setGlobalBool(kBoltBlock, false)) BT.unblockAt = t + 5;
+            if (E->setGlobalBool(kBoltBlock, false)) { BT.unblockAt = t + 5; cleared = true; }
             else if (t - BT.errAt >= 10)
             {
                 BT.errAt = t;
                 L(std::string("NOLA bolt: ") + kBoltBlock + " was not cleared");
             }
         }
-        if (BT.given) return;
-        int have = 0;
-        if (!E->itemCount(pw, kBoltSid, have)) return;
-        if (have >= 1)
+        if (BT.given || !known) return;
+        if (open)
         {
             BT.given = true;
             if (!BT.told) { BT.told = true; L("NOLA bolt: the host has a bolt and this player already had one"); }
             return;
         }
-        std::string e;
-        if (!E->createItem(kBoltSid, 1, e))
-        {
-            if (t - BT.errAt >= 10) { BT.errAt = t; L("NOLA bolt: " + std::string(kBoltSid) + " error " + e); }
-            return;
-        }
+        if (!cleared) return;
         BT.given = true;
         if (!BT.told) { BT.told = true; L("NOLA bolt: the host has a bolt, so this player got one"); }
     }

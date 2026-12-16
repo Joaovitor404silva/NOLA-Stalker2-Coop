@@ -15,6 +15,9 @@ namespace x0
         DWORD g_gameThread = 0;
         double g_fStart = -1, g_prevMod = 0, g_prevTopMs = 0;
         std::string g_prevTop;
+        in::StallProbe g_probe, g_prevProbe;
+        bool g_probeOn = false;
+        std::string (*g_probeNamer)(const void*) = nullptr;
         struct PortFlags
         {
             Flag io{"cpp_port"};
@@ -254,8 +257,36 @@ namespace x0::in
         return false;
     }
 
+    bool probe_on() { return g_probeOn; }
+    void probe_set(bool on) { g_probeOn = on; }
+    StallProbe& probe() { return g_probe; }
+    void probe_call(const void* fn, double ms)
+    {
+        ++g_probe.calls;
+        g_probe.callMs += ms;
+        if (ms > g_probe.callMax) { g_probe.callMax = ms; g_probe.callFn = fn; }
+    }
+    void probe_load(std::string_view path, double ms)
+    {
+        ++g_probe.loads;
+        g_probe.loadMs += ms;
+        if (ms > g_probe.loadMax) { g_probe.loadMax = ms; g_probe.loadPath.assign(path); }
+    }
+    void probe_namer(std::string (*fn)(const void*)) { g_probeNamer = fn; }
+    std::string probe_text(const StallProbe& p, double taskMs)
+    {
+        std::string fn = !p.callFn ? std::string("-") : (g_probeNamer ? g_probeNamer(p.callFn) : std::string("?"));
+        char b[1000];
+        std::snprintf(b, sizeof b, " | probe ue_calls=%lld ue_ms=%.0f slowest_call=%s %.0f ms loads=%lld load_ms=%.0f slowest_load=%s %.0f ms own_ms=%.0f slowest_step=%s %.0f ms",
+                      (long long)p.calls, p.callMs, fn.c_str(), p.callMax, (long long)p.loads, p.loadMs, p.loadPath.empty() ? "-" : p.loadPath.c_str(), p.loadMax,
+                      std::max(0.0, taskMs - p.callMs - p.loadMs), p.stepName ? p.stepName : "-", p.stepMax);
+        return b;
+    }
+
     void Sched::tick(double t)
     {
+        probe_set(fi("stallprobe", 1) == 1);
+        topProbe = StallProbe{};
         if (last < 0) last = t;
         double dt = t - last;
         if (dt < 0) dt = 0;
@@ -276,13 +307,14 @@ namespace x0::in
         topMs = 0;
         auto top = [this](const char* n, std::chrono::steady_clock::time_point c0) {
             double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - c0).count();
-            if (ms > topMs) { topMs = ms; topName = n; }
+            if (ms > topMs) { topMs = ms; topName = n; topProbe = g_probe; }
             return ms;
         };
         for (auto& f : q)
         {
             int e = 0;
             bool o = false;
+            g_probe = StallProbe{};
             auto c0 = std::chrono::steady_clock::now();
             guard("post", Mod::x0, e, o, f);
             top("x0/post", c0);
@@ -298,6 +330,7 @@ namespace x0::in
                 if (a.m != Mod::x0 && !port(a.m)) continue;
                 int e = 0;
                 bool o = false;
+                g_probe = StallProbe{};
                 auto c0 = std::chrono::steady_clock::now();
                 guard("after", a.m, e, o, a.fn);
                 top((std::string(mod_name(a.m)) + "/after").c_str(), c0);
@@ -317,11 +350,12 @@ namespace x0::in
             if (r.r == Rate::t100 && !do100) continue;
             if (r.r == Rate::t1000 && !do1000) continue;
             if (r.m != Mod::x0 && !(active ? active(r.m) : port(r.m))) continue;
+            g_probe = StallProbe{};
             auto c0 = std::chrono::steady_clock::now();
             guard(r.name.c_str(), r.m, r.errs, r.off, r.fn);
             double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - c0).count();
             Row& rr = rows[i];
-            if (ms > topMs) { topMs = ms; topName = std::string(mod_name(rr.m)) + "/" + rr.name; }
+            if (ms > topMs) { topMs = ms; topName = std::string(mod_name(rr.m)) + "/" + rr.name; topProbe = g_probe; }
             ++rr.n;
             rr.ms += ms;
             if (ms > rr.mx) rr.mx = ms;
@@ -473,7 +507,8 @@ namespace x0::in
             static int64_t fl_n = 0;
             if (fl_last > 0) fl_max = std::max(fl_max, t - fl_last);
             if (fl_last > 0 && (t - fl_last) * 1000 >= fd("stallms", 250))
-                logf("NOLA stall: gap=%.0f ms mod_prev=%.0f ms top=%s %.0f ms", (t - fl_last) * 1000, g_prevMod, g_prevTop.empty() ? "-" : g_prevTop.c_str(), g_prevTopMs);
+                logf("NOLA stall: gap=%.0f ms mod_prev=%.0f ms top=%s %.0f ms%s", (t - fl_last) * 1000, g_prevMod, g_prevTop.empty() ? "-" : g_prevTop.c_str(), g_prevTopMs,
+                     g_probeOn ? probe_text(g_prevProbe, g_prevTopMs).c_str() : "");
             fl_last = t;
             ++fl_n;
             if (fl_stat < 0) fl_stat = t;
@@ -541,5 +576,15 @@ namespace x0::in
         g_prevMod = g_fStart > 0 ? (now() - g_fStart) * 1000 : 0;
         g_prevTop = sched().topName;
         g_prevTopMs = sched().topMs;
+        g_prevProbe = sched().topProbe;
+    }
+}
+
+namespace x0
+{
+    void probe_step(const char* name, double ms)
+    {
+        if (!g_probeOn) return;
+        if (ms > g_probe.stepMax) { g_probe.stepMax = ms; g_probe.stepName = name; }
     }
 }

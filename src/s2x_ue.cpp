@@ -11,6 +11,7 @@
 #include "s2x_slog.h"
 #include "s2x_ui.h"
 #include "s2m_text.h"
+#include <chrono>
 #include <cstring>
 #include <optional>
 #include <unordered_map>
@@ -279,7 +280,11 @@ extern "C" uint64_t s2x_load_asset(const wchar_t* path)
         if (!reg) return 0;
         FAssetData ad = reg->GetAssetByObjectPath(n);
         if (!((Version::IsAtMost(5, 0) && ad.ObjectPath().GetComparisonIndex()) || ad.PackageName().GetComparisonIndex())) return 0;
-        return reinterpret_cast<uint64_t>(UAssetRegistryHelpers::GetAsset(ad));
+        if (!probe_on()) return reinterpret_cast<uint64_t>(UAssetRegistryHelpers::GetAsset(ad));
+        auto c0 = std::chrono::steady_clock::now();
+        uint64_t r = reinterpret_cast<uint64_t>(UAssetRegistryHelpers::GetAsset(ad));
+        probe_load(w2u(path), std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - c0).count());
+        return r;
     }
     catch (...)
     {

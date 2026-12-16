@@ -39,6 +39,7 @@ struct Act
     bool mut = false;
     bool own = false;
     std::string mesh;
+    bool meshOn = true;
     double mh = 0;
     long long uid = 0;
     std::map<std::string, long long> inv;
@@ -561,6 +562,8 @@ class Fake : public Env
         out = f == a->inv.end() ? 0 : f->second;
         return true;
     }
+    std::string hand, support;
+    std::map<std::string, std::string> wornHold;
     bool worn(Obj o, std::string& out) override
     {
         out.clear();
@@ -585,6 +588,21 @@ class Fake : public Env
         a->worn.erase(it);
         return true;
     }
+    bool gearSnap(Obj o, std::string& h, std::string& s, std::vector<std::string>& w) override
+    {
+        h.clear();
+        s.clear();
+        w.clear();
+        if (o != ME) return false;
+        h = hand;
+        s = support;
+        for (auto& kv : wornHold)
+            if (!kv.second.empty()) w.push_back(kv.second);
+        if (acts[0].wornOn)
+            for (auto& kv : acts[0].worn)
+                if (!kv.second.empty()) w.push_back(kv.second);
+        return true;
+    }
     std::optional<long long> guid(Obj o) override
     {
         Act* a = act(o);
@@ -605,8 +623,20 @@ class Fake : public Env
         if (!a || a->mesh.empty()) return std::nullopt;
         return a->mesh;
     }
-    bool meshVisible(Obj, bool&) override { return false; }
-    bool setMeshVisible(Obj, bool) override { return false; }
+    bool meshVisible(Obj o, bool& out) override
+    {
+        Act* a = act(o);
+        if (!a) return false;
+        out = a->meshOn;
+        return true;
+    }
+    bool setMeshVisible(Obj o, bool on) override
+    {
+        Act* a = act(o);
+        if (!a) return false;
+        a->meshOn = on;
+        return true;
+    }
     int setInteraction(Obj o, bool on) override
     {
         if (Act* b = act(o))
@@ -970,6 +1000,21 @@ void cmd(Fake& F, const std::string& l, const std::vector<std::string>& w, const
     else if (c == "t") F.t = num(w[1]);
     else if (c == "me") F.acts[0].pos = {num(w[1]), num(w[2]), num(w[3])};
     else if (c == "myinv") F.acts[0].inv[w[1]] = (long long)num(w[2]);
+    else if (c == "hand") F.hand = w.size() > 1 && w[1] != "-" ? w[1] : "";
+    else if (c == "support") F.support = w.size() > 1 && w[1] != "-" ? w[1] : "";
+    else if (c == "worn")
+    {
+        if (w.size() < 2 || w[1] == "-") F.wornHold.clear();
+        else F.wornHold[w[1]] = w.size() > 2 && w[2] != "-" ? w[2] : "";
+    }
+    else if (c == "hands")
+    {
+        std::string k = F.hand.empty() ? std::string("-") : F.hand;
+        k += " " + (F.support.empty() ? std::string("-") : F.support);
+        for (auto& kv : F.wornHold)
+            if (!kv.second.empty()) k += " " + kv.first + "=" + kv.second;
+        emit("HANDS " + k);
+    }
     else if (c == "money") F.acts[0].money = (long long)num(w[1]);
     else if (c == "npc")
     {
@@ -1172,6 +1217,11 @@ void cmd(Fake& F, const std::string& l, const std::vector<std::string>& w, const
             k += " " + (x ? x->name : std::string("?"));
         }
         emit("GC mode=" + std::to_string(F.gcMode) + k);
+    }
+    else if (c == "mesh")
+    {
+        auto f = F.byName.find(w[1]);
+        emit("MESH " + w[1] + " " + (f == F.byName.end() ? std::string("?") : (F.acts[(size_t)f->second].meshOn ? "1" : "0")));
     }
     else if (c == "inv")
     {

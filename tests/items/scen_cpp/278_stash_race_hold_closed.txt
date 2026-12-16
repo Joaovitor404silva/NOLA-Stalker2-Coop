@@ -1,0 +1,45 @@
+# Issue 93: live staging of the stash take race after both closed. The host holds the joiner's take for ssholdin s (test only); the host opens, takes the same item and closes before the held take lands. One winner: the host (closed, own take within ssracewin s) gives its copy back, the joiner keeps it.
+nodes 2
+@all flag sstash 1
+@all flag ssbox 1
+@all flag ssstrict 1
+@all flag ssreal 1
+@all flag csave 1
+@all flag locks 1
+@all flag itake 1
+@all flag ground 0
+@all flag lockwin 1
+@all flag ssrace 1
+@h flag ssholdin 6
+@all look 1
+@all nodeapply 1
+@all me 5000 100 0
+@all cont BP_PlayerStash_C 1 5100 100 0
+@all ainv BP_PlayerStash_C_1 Bandage 5
+@all ainv BP_PlayerStash_C_1 Gun_Combatant_AR 1
+run 30
+mark based
+@all book
+@c1 open BP_PlayerStash_C_1
+@c1 vis 1
+run 1
+@c1 take BP_PlayerStash_C_1 Gun_Combatant_AR 1
+run 0.5
+@c1 vis 0
+@c1 open -
+run 1
+@h open BP_PlayerStash_C_1
+@h vis 1
+run 0.5
+@h take BP_PlayerStash_C_1 Gun_Combatant_AR 1
+run 0.5
+@h vis 0
+@h open -
+run 8
+mark held-landed
+run 20
+mark synced
+@all book
+@all inv BP_PlayerStash_C_1
+@h mine
+@c1 mine

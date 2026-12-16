@@ -1,0 +1,38 @@
+# joiner drops Gun_Trophy_AR; the host's mirror vanishes and the gun reaches the hands about 6 s later, with the inventory count still 0.
+# that is a pick-up: the joiner's original is hidden, nothing is spawned again, and opening the inventory does not put another copy on the ground.
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@c1 myinv Gun_Trophy_AR 1
+@c1 vis 1
+@h hand -
+run 1
+@c1 dropitem drop1 Gun_Trophy_AR 1 5100 100 0
+run 3.5
+mark mirrored
+@h gone BP_StaticItemContainer_C_s1
+run 6
+mark waiting
+@h hand Gun_Trophy_AR
+run 2
+mark claimed
+@c1 vis 0
+run 0.5
+@c1 vis 1
+run 1
+@c1 vis 0
+run 12
+mark quiet
+@h dstat
+@c1 dstat
+@c1 hidden drop1
+@h ncont Gun_Trophy_AR
+@c1 ncont Gun_Trophy_AR
+@h hands
+@h mine
+@c1 mine

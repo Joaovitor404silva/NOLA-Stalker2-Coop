@@ -1,4 +1,5 @@
 #include "s2m_travel.h"
+#include "s2m_bubble2_logic.h"
 
 #include <algorithm>
 #include <cmath>
@@ -389,9 +390,18 @@ void Travel::leashCheck(const Remote& r, const Vec3& p) {
     const char* st = d > leash ? "FORA" : (d > leash - 50 ? "AVISO" : "ok");
     if (leashState_ != st) {
         leashState_ = st;
+        b2Logged_ = false;
         log(fmt("COLEIRA %s d=%.0fm", st, d));
     }
     if (std::strcmp(st, "FORA") == 0 && role_client()) {
+        double base = lr_.on ? lr_.base : fl("leashm", 350);
+        if (!b2::distance_pull(b2On(), leash, base)) {
+            if (!b2Logged_) {
+                b2Logged_ = true;
+                log(fmt("NOLA bubble2: coleira por distancia desligada (outro a %.0f m, base %s): o host simula o A-Life em volta de cada jogador", d, lrFmt(base).c_str()));
+            }
+            return;
+        }
         if (!tpfLeash(r.x + 300, r.y, r.z)) env_->legacySafeTeleport(r.x + 300, r.y, r.z);
     }
 }
@@ -857,6 +867,23 @@ bool Travel::tpfNow(double ax, double ay, double az, std::optional<double> yaw, 
     return ok;
 }
 
+bool Travel::ftOn() { return b2::ft_follow(fl("ftfollow", 0) == 1, b2On()); }
+
+// bubble2 (flag) only while the session has at most b2maxpl players; a third player turns it off (leash and ftfollow back)
+bool Travel::b2On() {
+    bool flagOn = fl("bubble2", 0) == 1;
+    int remotes = env_->remotesUp();
+    int maxPl = (int)fl("b2maxpl", 2);
+    bool on = b2::active(flagOn, remotes, maxPl);
+    if (flagOn && on != b2LastOn_) {
+        b2LastOn_ = on;
+        if (!on) b2Logged_ = false;
+        log(on ? fmt("NOLA bubble2: ligado de novo (%d jogadores, max %d): sem coleira por distancia", remotes + 1, maxPl)
+               : fmt("NOLA bubble2: DESLIGADO (%d jogadores na sessao, mais que %d): coleira e ftfollow de volta", remotes + 1, maxPl));
+    }
+    return on;
+}
+
 bool Travel::tpfLeash(double x, double y, double z) {
     if (fl("tpfloor", 0) != 1 || !role_client()) return false;
     if (tpf_.job) return true;
@@ -1004,14 +1031,29 @@ void Travel::cfollowTick() {
             }
         } else {
             hasCfFall_ = false;
+            hasCfGround_ = true;
+            cfGround_ = p;
         }
-        if (hasCfFall_ && now - cfFallT_ >= fl("cfallsec", 3) && p.z < r.z - fl("cfallm", 30) * 100) {
+        bool b2on = b2On();
+        double refZ = b2::cfall_ref_z(b2on, r.z, hasCfGround_, cfGround_.z);
+        if (hasCfFall_ && now - cfFallT_ >= fl("cfallsec", 3) && p.z < refZ - fl("cfallm", 30) * 100) {
             hasCfFall_ = false;
+            double dM = dist2(r.x, r.y, p.x, p.y) / 100;
+            double base = lr_.on ? lr_.base : fl("leashm", 350);
             bool ok;
-            if (fl("tpfloor", 0) == 1) ok = tpfNow(r.x, r.y, r.z, r.hasYaw ? std::optional<double>(r.yaw) : std::nullopt, "cfall");
-            else ok = env_->pawnSetLocation(r.x + 100, r.y, r.z + 150);
-            bool okS = env_->stopMovement();
-            log(fmt("NOLA cfall: cliente caindo fora do mundo (z=%.0f, host z=%.0f) -> posto ao lado do host ok=%s stop=%s", p.z, r.z, tf(ok), tf(okS)));
+            bool okS;
+            if (b2::cfall_to_host(b2on, hasCfGround_, dM, base)) {
+                if (fl("tpfloor", 0) == 1) ok = tpfNow(r.x, r.y, r.z, r.hasYaw ? std::optional<double>(r.yaw) : std::nullopt, "cfall");
+                else ok = env_->pawnSetLocation(r.x + 100, r.y, r.z + 150);
+                okS = env_->stopMovement();
+                log(fmt("NOLA cfall: cliente caindo fora do mundo (z=%.0f, host z=%.0f) -> posto ao lado do host ok=%s stop=%s", p.z, r.z, tf(ok), tf(okS)));
+            } else {
+                Vec3 g = cfGround_;
+                if (fl("tpfloor", 0) == 1) ok = tpfNow(g.x, g.y, g.z, std::nullopt, "cfall");
+                else ok = env_->pawnSetLocation(g.x, g.y, g.z + 150);
+                okS = env_->stopMovement();
+                log(fmt("NOLA cfall: cliente caindo fora do mundo (z=%.0f, chao proprio z=%.0f, host a %.0f m) -> bubble2: posto no ultimo chao proprio ok=%s stop=%s", p.z, g.z, dM, tf(ok), tf(okS)));
+            }
             return;
         }
     }
@@ -1425,15 +1467,15 @@ void Travel::ftFollow(double now) {
 }
 
 std::string Travel::outFt() {
-    if (fl("ftfollow", 0) != 1 || ft_.ev.empty() || env_->now() > ft_.evUntil) return "";
+    if (!ftOn() || ft_.ev.empty() || env_->now() > ft_.evUntil) return "";
     return ft_.ev;
 }
 
 void Travel::ftTick() {
-    if (fl("ftfollow", 0) != 1) {
+    if (!ftOn()) {
         bool held = ft_.hasPark || ft_.fol || ft_.tp || ft_.pend || ft_.cand || ft_.mine || ft_.hasLp;
         if (held) {
-            if (ft_.hasPark) ftPark(false, "ftfollow desligado");
+            if (ft_.hasPark) ftPark(false, fl("ftfollow", 0) == 1 ? "bubble2: cada jogador viaja sozinho" : "ftfollow desligado");
             if (ft_.tp && env_->pawnValid()) env_->setMovementMode(1);
             ft_.fol.reset();
             ft_.tp.reset();
