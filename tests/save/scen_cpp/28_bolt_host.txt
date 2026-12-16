@@ -1,4 +1,5 @@
-# The throwable bolt is not in the shared loot list. If the host has one, each guest gets one.
+# The throwable bolt is not an inventory item. GetItemsCountInInventory stays 0 while a player holds one.
+# The host signal is the wheel switch Bolt_Action_Blocked being clear (boltopen 1). An inventory count does not report HB.
 role host
 flag gbolt 1
 flag kit 0
@@ -9,7 +10,10 @@ bolt
 inv Bolt 4
 tick
 bolt
-inv Bolt 0
+boltopen 1
+tick
+bolt
+boltopen 0
 tick
 bolt
 role client
@@ -26,20 +30,20 @@ t 12
 tick
 t 13
 tick
-inv Bolt 1
+boltopen 1
 pawn 81
 t 20
 tick
 t 21
 tick
-inv Bolt 0
-createok 0
+boltopen 0
+globalok 0
 pawn 90
 t 30
 tick
 t 31
 tick
-createok 1
+globalok 1
 t 32
 tick
 flag gbolt 0

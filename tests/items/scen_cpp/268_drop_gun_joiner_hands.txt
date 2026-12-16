@@ -1,0 +1,33 @@
+# the host drops the gun and the joiner's mirror vanishes into the joiner's hands, with the inventory count still 0.
+# the joiner wins the claim, the host's original is hidden, and no extra copy is spawned.
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@h myinv Gun_Trophy_AR 1
+@h vis 1
+@c1 hand -
+run 1
+@h dropitem drop1 Gun_Trophy_AR 1 5100 100 0
+run 3.5
+mark mirrored
+@c1 gone BP_StaticItemContainer_C_s1
+run 6
+mark waiting
+@c1 hand Gun_Trophy_AR
+run 3
+mark claimed
+run 12
+mark quiet
+@h dstat
+@c1 dstat
+@h hidden drop1
+@h ncont Gun_Trophy_AR
+@c1 ncont Gun_Trophy_AR
+@c1 hands
+@h mine
+@c1 mine

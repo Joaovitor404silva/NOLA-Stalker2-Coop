@@ -103,8 +103,9 @@ class FakeEnv : public Env
     int list_calls = 0;
     std::vector<std::string> quiets;
     std::map<int, std::pair<long long, double>> hitsrc;
-    bool hits_on = false, pgate_on = false;
+    bool hits_on = false, pgate_on = false, hp_on = false;
     unsigned pg260 = 0, pg13c = 0;
+    double hp = 0;
 
     void rec(const std::string& s) { trace.push_back(s); }
 
@@ -489,6 +490,12 @@ class FakeEnv : public Env
         for (int x : srcs) { n += hitsrc[x].first; sum += hitsrc[x].second; }
         return !srcs.empty();
     }
+    bool local_hp(double& out) override
+    {
+        if (!hp_on) return false;
+        out = hp;
+        return true;
+    }
     bool player_gate(unsigned& f260, unsigned& f13c) override
     {
         if (!pgate_on) return false;
@@ -736,6 +743,7 @@ struct Runner
         else if (c == "mark") e.rec("MARK " + t[1]);
         else if (c == "hits") { e.hits_on = true; e.hitsrc[(int)num(1)].first += (long long)num(2); e.hitsrc[(int)num(1)].second += num(3); }
         else if (c == "pgate") { e.pgate_on = true; e.pg260 = (unsigned)num(1); e.pg13c = (unsigned)num(2); }
+        else if (c == "hp") { e.hp_on = true; e.hp = num(1); }
         else if (c == "expect_new")
         {
             std::string sub = line.substr(line.find(t[1]));

@@ -9,8 +9,12 @@ OUT BOLT=
 CMD inv Bolt 4
 CMD tick
 CMD bolt
+OUT BOLT=
+CMD boltopen 1
+CMD tick
+CMD bolt
 OUT BOLT=1
-CMD inv Bolt 0
+CMD boltopen 0
 CMD tick
 CMD bolt
 OUT BOLT=
@@ -27,11 +31,10 @@ CMD part HB 1
 CMD t 12
 CMD tick
 STUB setGlobalBool Bolt_Action_Blocked false
-STUB createItem Bolt 1
 LOG NOLA bolt: the host has a bolt, so this player got one
 CMD t 13
 CMD tick
-CMD inv Bolt 1
+CMD boltopen 1
 CMD pawn 81
 CMD t 20
 CMD tick
@@ -39,20 +42,19 @@ CMD t 21
 CMD tick
 STUB setGlobalBool Bolt_Action_Blocked false
 LOG NOLA bolt: the host has a bolt and this player already had one
-CMD inv Bolt 0
-CMD createok 0
+CMD boltopen 0
+CMD globalok 0
 CMD pawn 90
 CMD t 30
 CMD tick
 CMD t 31
 CMD tick
 STUB setGlobalBool Bolt_Action_Blocked false
-STUB createItem Bolt 1
-LOG NOLA bolt: Bolt error falhou
-CMD createok 1
+LOG NOLA bolt: Bolt_Action_Blocked was not cleared
+CMD globalok 1
 CMD t 32
 CMD tick
-STUB createItem Bolt 1
+STUB setGlobalBool Bolt_Action_Blocked false
 LOG NOLA bolt: the host has a bolt, so this player got one
 CMD flag gbolt 0
 CMD pawn 91

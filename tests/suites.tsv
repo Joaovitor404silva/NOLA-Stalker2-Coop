@@ -49,3 +49,4 @@ lockbehind	par	5		py lockbehind/test_gen_lockbehind.py	tools/gen_lockbehind.py;d
 net_crx	par	10		bat net/build_crx.bat	src/s2r_net.cpp;src/s2r_net.h;tests/net/test_crx.cpp;tests/net/build_crx.bat
 installer	par	10		py installer/test_uninstall.py	modwork/s2coop/tools/installer/*
 dlgsub	par	10		bat dlgsub/build_test.bat	src/s2m_dlgsub*;tests/dlgsub/*
+crashlog	par	5		bat crashlog/build_test.bat	src/s2x_crashlog*;tests/crashlog/*

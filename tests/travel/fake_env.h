@@ -98,6 +98,8 @@ struct FakeEnv : Env {
         return true;
     }
     int views() override { return nviews; }
+    int remotes = -1;
+    int remotesUp() override { return remotes >= 0 ? remotes : (peer ? 1 : 0); }
     bool hub() override { return hubOn; }
     bool x1partV(int v, const char* tag, std::string& out) override {
         if (v == 0) return x1part(tag, out);

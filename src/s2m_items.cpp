@@ -415,6 +415,7 @@ namespace s2m_items
             Counts raced;
             // ssrace (#80): what my last box close took out, by sid, and when (host only: it yields a take race found after both closed)
             std::map<std::string, std::pair<long long, double>> took;
+            std::vector<std::pair<double, std::string>> inHold;
         };
         struct ApPlace
         {
@@ -659,10 +660,10 @@ namespace s2m_items
             double born = 0, nextT = 0, spawnT = 0, inT = -1;
             int tries = 0;
             std::set<std::string> before;
-            // vanished next to the player: waiting (since chk) for the local count to rise above cb before it counts as a pick-up
+            // vanished next to the player: waiting (since chk) for the local count, or a gun in the hands or a worn slot, to rise before it counts as a pick-up
             double chk = -1;
-            long long cb = 0;
-            bool hasCb = false, hasCbi = false;
+            long long cb = 0, gb = 0;
+            bool hasCb = false, hasCbi = false, hasGb = false;
             std::set<uint32_t> cbi;
             // gear slots of this sid while the drop was still on the ground; a slot filled after that is the pickup
             std::set<int> slots;
@@ -690,6 +691,9 @@ namespace s2m_items
             double lastOpen = -1e9, scanAt = 0, baseAt = -1e9;
             int wState = -1;
             Counts base, tb;
+            bool gOk = false;
+            std::string gHand, gSup;
+            std::vector<std::string> gWorn;
             std::map<uint32_t, s2x_is::Inst> binst;
             std::map<std::string, std::set<uint32_t>> tbi;
 
@@ -4571,6 +4575,14 @@ namespace s2m_items
             if (f->second.first <= 0) Sx.took.erase(f);
             LOG(sf("NOLA stash: corrida: o outro jogador tirou %sx%lld que eu tirei ao mesmo tempo (%.1f s antes); o meu volta a ele (tirados de mim)", sid.c_str(), k, ago));
         }
+        double ssHoldIn()
+        {
+#ifdef S2X_RELEASE
+            return 0;
+#else
+            return std::clamp(F("ssholdin", 0), 0.0, 30.0);
+#endif
+        }
         void ssTick()
         {
             if (!FON("sstash")) return;
@@ -4810,6 +4822,14 @@ namespace s2m_items
                     }
                 }
             }
+            double hold = ssHoldIn();
+            std::vector<std::string> ready;
+            while (!Sx.inHold.empty() && (hold <= 0 || Sx.inHold.front().first <= now))
+            {
+                ready.push_back(Sx.inHold.front().second);
+                Sx.inHold.erase(Sx.inHold.begin());
+                LOG("NOLA stash: teste ssholdin: mexida guardada do outro jogador aplicada agora: " + ready.back());
+            }
             for (auto& yi : yins)
             {
                 const std::string& ev = yi.ev;
@@ -4839,6 +4859,16 @@ namespace s2m_items
                     Sx.seen[seq] = now;
                     if (was) continue;
                 }
+                if (hold > 0)
+                {
+                    Sx.inHold.push_back({now + hold, op});
+                    LOG(sf("NOLA stash: teste ssholdin: mexida do outro jogador guardada %.1f s antes de ser aplicada: %s", hold, op.c_str()));
+                    continue;
+                }
+                ready.push_back(op);
+            }
+            for (auto& op : ready)
+            {
                 ssOps(Sx.led, op);
                 ssRecord(Sx, stripGuid(op));
                 std::optional<std::string> g;
@@ -5407,11 +5437,16 @@ namespace s2m_items
             for (auto& kv : S().cl->B) if (kv.second.nat && kv.second.ad == ad) return true;
             return false;
         }
-        bool clMeshHide(const std::string& hid)
+        bool clOtherCls(const std::string& hid, const std::string& cls)
+        {
+            return !cls.empty() && hid.compare(0, cls.size() + 1, cls + "_") != 0;
+        }
+        bool clMeshHide(const std::string& hid, Obj o)
         {
             if (F("clvis", 0) != 0) return false;
             if (HOST()) return true;
             if (E().natOn() && E().natDead(hid)) return true;
+            if (o && F("clclsvis", 1) == 1 && clOtherCls(hid, E().cls(o))) return true;
             return F("clmir", 1) != 1;
         }
         void clClose(Obj lp, Cl& C, const std::string& hid, const char* why)
@@ -5912,7 +5947,7 @@ namespace s2m_items
                 E().setHidden(best, false);
                 E().setCollision(best, true);
                 E().setInteraction(best, false);
-                B.mh = clMeshHide(hid) || (b164on() && C.tw && C.tw->count(hid));
+                B.mh = clMeshHide(hid, best) || (b164on() && C.tw && C.tw->count(hid));
                 if (B.mh) E().setMeshVisible(best, false);
                 E().setLoc(best, V3{P.x, P.y, P.z});
                 bool noUid = !B.uid;
@@ -6561,7 +6596,7 @@ namespace s2m_items
                         E().setInteraction(o, on);
                         if (!B.nat)
                         {
-                            bool hide = clMeshHide(hid);
+                            bool hide = clMeshHide(hid, o);
                             bool vis = false;
                             bool vok = E().meshVisible(o, vis);
                             B.mh = hide;

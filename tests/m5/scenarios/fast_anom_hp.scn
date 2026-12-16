@@ -1,0 +1,72 @@
+role client
+flag anomsync 1
+flag anomr 6000
+flag anomcd 3
+flag anomdmgchk 1
+pawn 2000 2000 0
+obj CAR BP_CarouselAnomaly_C Anomaly anom 200 0 0
+obj ELEC BP_ElectroAnomaly_C Anomaly anom 4000 0 0
+hits 31 0 0
+hits 14 0 0
+pgate 2 0
+hp 100
+time 1
+tick
+time 10
+remote AN 5;BP_CarouselAnomaly_C;200,0,0
+tick
+expect_new NOLA ANOM: 5;BP_CarouselAnomaly_C;200,0,0 -> ForceActivateOnce
+pawn 100 0 0
+time 16.5
+tick
+expect_new NOLA ANOM: entrei em 1;BP_CarouselAnomaly_C;200,0,0
+time 25.1
+tick
+expect_new NOLA ANOM no dmg (stock, recharging: the partner set it off 6.5 s before, busy 8.5 s): BP_CarouselAnomaly_C;200,0,0 hits=0
+expect_new | hp 100.0 -> 100.0 (min 100.0)
+expect_none NOLA ANOM NO DAMAGE
+pawn 2000 2000 0
+time 40
+tick
+pawn 4100 0 0
+time 41
+tick
+expect_new NOLA ANOM: entrei em 2;BP_ElectroAnomaly_C;4000,0,0
+hp 80
+time 42
+tick
+hp 90
+time 44.5
+tick
+expect_new NOLA ANOM hp fell (no hit of these sources at the damage entry): BP_ElectroAnomaly_C;4000,0,0 hits=0
+expect_new | hp 100.0 -> 90.0 (min 80.0)
+expect_none NOLA ANOM NO DAMAGE
+pawn 2000 2000 0
+hp 90
+time 50
+tick
+pawn 4100 0 0
+time 51
+tick
+expect_new NOLA ANOM: entrei em 3;BP_ElectroAnomaly_C;4000,0,0
+hits 14 1 65
+hp 25
+time 54.5
+tick
+expect_new NOLA ANOM dmg: BP_ElectroAnomaly_C;4000,0,0 hits=1 dmg=65.0
+expect_new | hp 90.0 -> 25.0 (min 25.0)
+flag anomhp 0
+pawn 2000 2000 0
+time 60
+remote AN 6;BP_CarouselAnomaly_C;200,0,0
+tick
+expect_new NOLA ANOM: 6;BP_CarouselAnomaly_C;200,0,0 -> ForceActivateOnce
+pawn 100 0 0
+time 66.5
+tick
+expect_new NOLA ANOM: entrei em 4;BP_CarouselAnomaly_C;200,0,0
+hp 25
+time 75.1
+tick
+expect_new NOLA ANOM NO DAMAGE: BP_CarouselAnomaly_C;200,0,0 hits=0
+expect_none | hp

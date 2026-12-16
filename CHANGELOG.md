@@ -2,6 +2,29 @@
 
 [← Back to the overview](README.md)
 
+## v1.6.4 (2026-12-16)
+
+For STALKER 2 Steam build 27328483 (same game build as v1.6.3). Every player in the session must use the same version: update everyone to v1.6.4.
+
+Previous version: v1.6.3.
+
+### New (experimental)
+- **Double A-Life bubble:** the host now keeps the world and the A-Life running around each player, so the two players can split up and play far apart; the distance leash and the fast-travel follow are off while it runs. **Experimental, and only for 2 players:** when a third player joins it turns itself off (one bubble around the host, leash back) and it turns on again when the session is back to 2 players. It is on by default; set `bubble2=0` in `C:\nola_bridge\flags.txt` to turn it off (`bubble2=1` turns it back on).
+
+### Fixed
+- **Burer against the joiner:** the Burer's close-range push now knocks the joiner down, and its thrown objects hurt the joiner ([issue #120](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/120)). The disarm is still open: the game does not cast it at the joiner.
+- **Corpses after a rejoin:** a joiner who quits and comes back sees the same corpses as the host, in the same places, with no duplicates; mutant corpses (bloodsuckers and others) are now moved to the host's spot too (on a steep slope one can still slide 2-3 m) ([issue #88](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/88)).
+- **Gun picked up by the other player:** a gun dropped by the joiner and picked up by the host (into the hands or a weapon slot) disappears for the joiner and is not spawned again, so it can no longer be duplicated ([issue #119](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/119)). Thanks to hmaiviet.
+- **Far-away player body:** the stand-in body shown for a player far away is built without cloth physics, which removes a crash path found while testing on the current game build.
+
+### Notes
+- Thanks to hmaiviet for two contributions in this version: the gun pickup fix above, and the guest bolt when the host skipped the prologue ([issue #113](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/113)): the host's bolt is now read correctly in game; the guest side is covered by tests but was not tried with a fresh character yet.
+- Crash reports: NOLA now writes the place of a game crash into `UE4SS.log`. If the game crashes, please attach that log to your report ([issue #110](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/110), [issue #105](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/105)).
+- Tried and not reproduced in testing, still open with more logging: freezes and invisible enemies in the Duga fight ([issue #94](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/94)), the stash take race ([issue #93](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/93)), the Slag Heap radiation field ([issue #91](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/91)) and anomaly damage for the guest ([issue #58](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/58)).
+
+### Install
+Unzip `NOLA-Auto.zip` on every PC and run `install.bat`, or follow `MANUAL_INSTALL.md` in `NOLA-Manual.zip`. Installing over v1.6.3 is fine: the installer undoes the old install first, then installs the new one.
+
 ## v1.6.3 (2026-12-15)
 
 For the latest STALKER 2 game update (Steam build 27328483). Every player in the session must use the same version: update everyone to v1.6.3.

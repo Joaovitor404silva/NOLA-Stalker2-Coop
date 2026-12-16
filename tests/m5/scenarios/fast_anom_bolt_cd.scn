@@ -27,7 +27,7 @@ time 3.1
 tick
 time 5.8
 tick
-expect_new NOLA ANOM no dmg (stock, recharging: my bolt set it off 1.0 s before, cooldown 3 s): BP_ElectroAnomaly_C;1000,1000,0 hits=0
+expect_new NOLA ANOM no dmg (stock, recharging: my bolt set it off 1.0 s before, busy 3.2 s): BP_ElectroAnomaly_C;1000,1000,0 hits=0
 expect_new ) my bolt 1.0 s before
 expect_none NOLA ANOM NO DAMAGE
 # long after the bolt the cooldown is over: a zero-damage walk-in is still flagged NO DAMAGE
@@ -62,7 +62,7 @@ time 41.6
 tick
 time 45.8
 tick
-expect_new NOLA ANOM no dmg (stock, recharging: the partner set it off 1.0 s before, cooldown 4 s): BP_ExpulsionAnomaly_C;4000,1000,0 hits=0
+expect_new NOLA ANOM no dmg (stock, recharging: the partner set it off 1.0 s before, busy 4.5 s): BP_ExpulsionAnomaly_C;4000,1000,0 hits=0
 expect_new ) my bolt never
 # real damage is still reported as damage
 time 60

@@ -3,6 +3,7 @@
 #include "tables_check.h"
 #include <Windows.h>
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -190,12 +191,14 @@ static void t_flags_poll(const std::wstring& dir)
     check(fi("n7hsv", 0) == 1, "n7hsv flag row default 1");
     check(fi("wsprec", 0) == 1, "wsprec flag row default 1");
     check(fi("anomdmgchk", 0) == 1, "anomdmgchk flag row default 1");
+    check(fi("anomhp", 0) == 1, "anomhp flag row default 1 (#58)");
     check(fi("qdmir", 0) == 1 && fi("qdroll1", 0) == 1 && fi("trigjoin", 0) == 1, "QS1 qdmir qdroll1 trigjoin flag rows");
     check(fi("buildchk", 0) == 1, "GP1 buildchk flag row default 1");
     check(fi("contall", 0) == 1, "ST3 contall flag row");
     check(fi("cbusy", 0) == 1, "CB1 cbusy flag row");
     check(fi("cbutch", 0) == 1, "BL1 cbutch flag row");
     check(fi("ssrace", 0) == 1, "#80 ssrace flag row");
+    check(flag("ssholdin").k == Val::f && flag("ssholdin").fv == 0, "#93 ssholdin test flag row, off by default");
     check(fi("dobjlater", 0) == 1, "#131 dobjlater flag row");
     check(fi("dobjloot", 0) == 1, "#131 dobjloot flag row");
     check(fi("clcollar", 0) == 1, "#76 clcollar flag row");
@@ -336,6 +339,48 @@ static void t_sched()
     check(posted && aft, "post and after run");
     for (size_t i = base; i < S.rows.size(); ++i) S.rows[i].off = true;
     S.active = nullptr;
+}
+
+static std::string probe_name_test(const void* p) { return p ? std::string(static_cast<const char*>(p)) : std::string("-"); }
+
+static void t_probe()
+{
+    auto& S = sched();
+    int base = (int)S.rows.size();
+    static const char kFnA[] = "Function /Script/Engine.SkinnedMeshComponent:GetNumBones";
+    static const char kFnB[] = "Function /Script/Engine.SkinnedMeshComponent:GetBoneName";
+    probe_namer(&probe_name_test);
+    bool on = false;
+    every(Mod::bodies, "probeSlow", Rate::frame, [&] {
+        on = probe_on();
+        probe_call(kFnA, 4);
+        probe_call(kFnB, 900);
+        probe_load("/Game/_Stalker_2/weapons/SK_Skp.SK_Skp", 29000);
+        probe_load("/Game/x.x", 3);
+        probe_step("bodies.dup_guard", 2);
+        probe_step("bodies.pup_tick", 29500);
+        auto w0 = std::chrono::steady_clock::now();
+        while (std::chrono::steady_clock::now() - w0 < std::chrono::milliseconds(20)) {}
+    });
+    every(Mod::x0, "probeFast", Rate::frame, [&] { probe_call(kFnA, 1); probe_step("x0.fast", 40000); });
+    S.active = nullptr;
+    S.last = -1;
+    S.tick(500);
+    check(on, "stallprobe default 1: the probe is on while tasks run");
+    check(S.topName == "bodies/probeSlow", "probe: top task is the slow one: " + S.topName);
+    const StallProbe& p = S.topProbe;
+    check(p.calls == 2 && p.loads == 2 && p.callMax == 900 && p.loadMax == 29000, "probe: counts and maxima of the top task only (fast task not mixed in)");
+    check(p.loadPath == "/Game/_Stalker_2/weapons/SK_Skp.SK_Skp", "probe: slowest load path kept");
+    std::string tx = probe_text(p, 30000);
+    check(tx.find("slowest_call=Function /Script/Engine.SkinnedMeshComponent:GetBoneName 900 ms") != std::string::npos, "probe text names the slowest engine call: " + tx);
+    check(tx.find("loads=2 load_ms=29003 slowest_load=/Game/_Stalker_2/weapons/SK_Skp.SK_Skp 29000 ms") != std::string::npos, "probe text names the slowest load: " + tx);
+    check(tx.find("own_ms=93") != std::string::npos, "probe text: task time not in engine calls or loads: " + tx);
+    check(tx.find("slowest_step=bodies.pup_tick 29500 ms") != std::string::npos, "probe text names the slowest step of the top task only: " + tx);
+    fset("stallprobe", Val::I(0), "test");
+    S.tick(501);
+    check(!on, "stallprobe=0 turns the probe off");
+    fset("stallprobe", Val::I(1), "test");
+    for (size_t i = base; i < S.rows.size(); ++i) S.rows[i].off = true;
 }
 
 static void t_ref()
@@ -860,6 +905,7 @@ int main(int argc, char** argv)
     t_role(dir);
     t_log();
     t_sched();
+    t_probe();
     t_ref();
     t_data();
     t_bridge(dir);

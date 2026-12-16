@@ -38,6 +38,7 @@ sssbox	i	1
 sssreal	i	1
 sssrace	i	1
 sssracewin	f	10
+sssholdin	f	0
 schoice	i	1
 sorphsave	i	1
 slscont	i	1
@@ -243,6 +244,11 @@ savbonesforce	i	1
 scensusobj	i	1
 snatdeadpos	i	1
 snatdeadlive	i	1
+snatdeadnat	i	1
+snatdeadbone	i	1
+sclclsvis	i	1
+snatvisaud	i	1
+sstallprobe	i	1
 snatzfinal	i	1
 snatidxlive	i	1
 semmirror	i	1
@@ -251,6 +257,7 @@ snatclock	i	1
 sshotclaim	i	1
 stgtfar	i	1
 sanomdmgchk	i	1
+sanomhp	i	1
 sn7reboot	i	1
 salifemc	i	1
 sqhostonly	i	1
@@ -305,3 +312,6 @@ snatvendanc	i	1
 snatfoe	i	31
 snatshield	i	1
 snatbrfx	i	7
+scrashlog	i	1
+sbubble2	i	1
+sb2maxpl	i	2

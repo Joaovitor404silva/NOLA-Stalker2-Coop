@@ -115,6 +115,7 @@ namespace x0
     };
 
     std::vector<Ref> all_of(const wchar_t* cls, double ttl_s = -1);
+    void probe_step(const char* name, double ms);
     Ref first_of(const wchar_t* cls);
     Ref find_path(const wchar_t* path);
     std::string class_name(const Ref& r);

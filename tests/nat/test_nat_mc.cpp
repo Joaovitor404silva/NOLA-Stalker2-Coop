@@ -987,6 +987,18 @@ static void t_deadpos()
     CHECK(s2nmc::dead_row_pos(true, a, p, true).x == 15 && s2nmc::dead_row_pos(true, a, p, false).x == 10 && s2nmc::dead_row_pos(false, a, p, true).x == 10, "deadpos: a dead row carries the pelvis, a live row the actor");
 }
 
+static void t_deadnat()
+{
+    CHECK(!s2nmc::dead_local_here(true, true, true, false, true, 10.f, 88.f) && !s2nmc::dead_local_here(true, true, true, true, true, 10.f, 88.f), "deadnat: a hidden dead local body is not the corpse of a dead host NPC, quest row or not (22.11 joiner 22:04:33 Bloodsucker local uid 2928 killed hidden by hidnpc, host uid 1888 got no copy)");
+    CHECK(!s2nmc::dead_local_here(true, true, false, false, true, 400.f, 88.f), "deadnat: a dead local body farther than its body length from the host corpse is another death in this world");
+    CHECK(s2nmc::dead_local_here(true, true, false, true, true, 400.f, 88.f), "deadnat: a shown quest corpse (same quest guid) stays native wherever it lies, its quest loot is on it");
+    CHECK(s2nmc::dead_local_here(true, true, false, false, true, 352.f, 88.f) && s2nmc::dead_local_here(true, true, false, false, true, 100.f, 40.f), "deadnat: a shown dead local body on the host corpse keeps the row with its loot");
+    CHECK(s2nmc::dead_local_here(true, true, false, false, false, -1.f, 88.f), "deadnat: no readable pelvis keeps the old rule");
+    CHECK(s2nmc::dead_local_here(true, false, true, false, true, 900.f, 88.f), "deadnat: a live host row is natdeadlive's case, not this one");
+    CHECK(s2nmc::dead_local_here(false, true, true, false, true, 900.f, 88.f), "deadnat: natdeadnat=0 keeps the old rule");
+    CHECK(s2nmc::dead_far_rehide(true, false) && !s2nmc::dead_far_rehide(true, true) && !s2nmc::dead_far_rehide(false, false), "deadnat: a kept-hidden local body shown again is hidden again");
+}
+
 static void t_deadlive()
 {
     CHECK(!s2nmc::dead_local_is_body(true, true, false), "deadlive: a dead local body is not the body of a host NPC alive on the host (#98 Burer uid 2349 / local 1630 killed by hidnpc, #121 Bayun uid 2883)");
@@ -995,6 +1007,12 @@ static void t_deadlive()
     CHECK(s2nmc::dead_local_is_body(false, true, false) && s2nmc::dead_local_is_body(false, false, true), "deadlive: natdeadlive=0 keeps the old rule, every dead local body is the body");
     CHECK(s2nmc::dead_live_rehide(true, false), "deadlive: a hidden-for-live dead body found visible again (game death sequence unhid it, live Spark uid 2227 2026-12-13) is hidden again");
     CHECK(!s2nmc::dead_live_rehide(true, true) && !s2nmc::dead_live_rehide(false, false), "deadlive: no re-hide when still hidden or not hidden for a live host NPC");
+    CHECK(s2nmc::vis_lost(true, true, false, false, true), "natvis: a live copy NOLA shows whose actor is bHidden while the host NPC is visible is listed (#94 joiner sees only muzzle flashes)");
+    CHECK(!s2nmc::vis_lost(true, true, true, false, true), "natvis: a copy hidden because the host NPC is hidden (npcvis) is not listed");
+    CHECK(!s2nmc::vis_lost(true, true, false, true, true), "natvis: a copy hidden while its corpse is restored is not listed");
+    CHECK(!s2nmc::vis_lost(true, false, false, false, true) && !s2nmc::vis_lost(false, true, false, false, true) && !s2nmc::vis_lost(true, true, false, false, false), "natvis: not shown yet, not live, or visible: not listed");
+    CHECK(s2nmc::vis_nocopy(true, false, 1500, 7000), "natvis: a live host row 15 m from the joiner with no live copy is listed (#94 invisible shooter)");
+    CHECK(!s2nmc::vis_nocopy(true, true, 1500, 7000) && !s2nmc::vis_nocopy(false, false, 1500, 7000) && !s2nmc::vis_nocopy(true, false, 8000, 7000) && !s2nmc::vis_nocopy(true, false, -1, 7000), "natvis: a row with a live copy, a dead row, a row outside the host radius or no local pawn is not listed");
 }
 
 static void t_zfinal()
@@ -1756,6 +1774,7 @@ int main()
     t_uidnm();
     t_deadpos();
     t_deadlive();
+    t_deadnat();
     t_zfinal();
     t_dead_mutant_audio();
     t_corpse_restore();

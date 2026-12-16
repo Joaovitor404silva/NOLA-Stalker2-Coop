@@ -117,21 +117,22 @@ def build():
             if acc:
                 dmg = 2 if all(a[0] == "VelocityDamage" for a in acc) else 1
             win = max(1.0, num(r.get("ActivationDelay")) + num(r.get("Duration")) + num(r.get("Cooldown")))
-            row = rows.setdefault(cls, {"proto": [], "type": r.get("Type", "").replace("EAnomalyType::", ""), "dmg": 0, "ids": set(), "win": 0.0, "speed": 0.0, "eff": []})
+            row = rows.setdefault(cls, {"proto": [], "type": r.get("Type", "").replace("EAnomalyType::", ""), "dmg": 0, "ids": set(), "win": 0.0, "speed": 0.0, "eff": [], "hold": 0.0})
             row["proto"].append(r.get("SID", n))
             row["dmg"] = max(row["dmg"], dmg)
             row["ids"] |= ids
             row["win"] = max(row["win"], win)
             row["speed"] = max(row["speed"], num(r.get("ActivationSpeedThreshold")))
+            row["hold"] = max(row["hold"], num(r.get("ExplosionActiveTime")))
             for t, s, dt, lo, hi in acc:
                 d = "%s:%s:%s:%s-%s" % (t, s, dt, lo.rstrip("f"), hi.rstrip("f"))
                 if d not in row["eff"]:
                     row["eff"].append(d)
-    lines = ["class\tproto\ttype\tdmg\tsrcs\twin\tspeed\teffects"]
+    lines = ["class\tproto\ttype\tdmg\tsrcs\twin\tspeed\teffects\thold"]
     for cls in sorted(rows):
         r = rows[cls]
         lines.append("\t".join([cls, ",".join(r["proto"]), r["type"], str(r["dmg"]), ",".join(str(i) for i in sorted(r["ids"])) or "-",
-                                ("%.2f" % r["win"]).rstrip("0").rstrip("."), ("%.0f" % r["speed"]), ";".join(r["eff"]) or "-"]))
+                                ("%.2f" % r["win"]).rstrip("0").rstrip("."), ("%.0f" % r["speed"]), ";".join(r["eff"]) or "-", ("%.2f" % r["hold"]).rstrip("0").rstrip(".")]))
     return "\n".join(lines) + "\n", nproto, len(rows)
 
 

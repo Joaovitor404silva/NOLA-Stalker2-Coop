@@ -100,6 +100,15 @@ namespace s2m_items
         virtual bool worn(Obj, std::string& out) { out.clear(); return false; }
         // Move one gear slot into the backpack. False when the slot cannot be cleared.
         virtual bool unequip(Obj, int, std::string& err) { err.clear(); return false; }
+        // Main hand, support hand, and the worn sids from worn(). False when the hands read is unavailable.
+        // A gun can be in the hands while both the backpack and the paper doll still count 0.
+        virtual bool gearSnap(Obj, std::string& hand, std::string& support, std::vector<std::string>& worn)
+        {
+            hand.clear();
+            support.clear();
+            worn.clear();
+            return false;
+        }
         virtual std::optional<long long> guid(Obj pawn) = 0;
         virtual bool money(Obj pawn, long long& out) = 0;
         virtual bool guidHex(Obj o, std::string& out) = 0;

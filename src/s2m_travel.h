@@ -39,6 +39,7 @@ struct Env {
     virtual bool x1part(const char* tag, std::string& out) = 0;
     virtual bool remoteIn(const char* what, Remote& out) = 0;
     virtual int views() { return 1; }
+    virtual int remotesUp() { return peerUp() ? 1 : 0; }
     virtual bool hub() { return false; }
     virtual bool x1partV(int v, const char* tag, std::string& out) { return v == 0 && x1part(tag, out); }
     virtual bool remoteInV(int v, const char* what, Remote& out) { return v == 0 && remoteIn(what, out); }
@@ -336,6 +337,9 @@ private:
     void tpfEnd(const char* why);
     bool tpfStart(double x, double y, double z, std::optional<double> yaw, const std::string& why);
     bool tpfLeash(double x, double y, double z);
+    bool ftOn();
+    bool b2On();
+    bool b2LastOn_ = true;
     void tpfStep(TpfJob& J, double now);
     void tpfTick();
 
@@ -368,10 +372,13 @@ private:
     MqStamp mq_;
     Leash lr_;
     std::string leashState_;
+    bool b2Logged_ = false;
     Tpf tpf_;
     Ft ft_;
     bool hasCfFall_ = false;
     double cfFallT_ = 0;
+    bool hasCfGround_ = false;
+    Vec3 cfGround_{};
     double cfLog_ = 0;
 };
 

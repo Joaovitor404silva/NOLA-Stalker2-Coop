@@ -257,6 +257,13 @@ struct World : Env
         o = it == inv.end() ? 0 : it->second;
         return true;
     }
+    int boltOp = 0;
+    bool boltOpen(bool& o) override
+    {
+        if (boltOp < 0) return false;
+        o = boltOp != 0;
+        return true;
+    }
     bool ammoLoaded(Id, const std::string& sid, int& o) override
     {
         auto it = loaded.find(sid);
@@ -448,6 +455,7 @@ int main(int argc, char** argv)
         else if (c == "hsv") { logf << "OUT HSV=" << n7HS() << "\n"; }
         else if (c == "bolt") { logf << "OUT BOLT=" << boltOut() << "\n"; }
         else if (c == "globalok") { int v; is >> v; w.globalOk = v != 0; }
+        else if (c == "boltopen") { std::string s; is >> s; w.boltOp = s == "fail" ? -1 : (s != "0" ? 1 : 0); }
         else if (c == "follow") n7Follow();
         else if (c == "ticks")
         {

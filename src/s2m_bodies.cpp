@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <mutex>
@@ -1318,6 +1319,11 @@ namespace
             if (!valid(sk)) continue;
             Ref c = add_comp(a, L"/Script/Engine.SkeletalMeshComponent", false);
             if (!valid(c)) continue;
+            if (!x0::is_a(sk, L"SkinnedAsset")) { LOG("NOLA farbody: not a skinned asset, skipped: " + e.path); continue; }
+            // Build 27328483: setting a cloth mesh (SK_clo_*) on this bare component faults inside the game's cloth actor
+            // setup (client crash 1 s after "corpo distante", every time; dumps D:\modding\offline\srv1\farcrash_163).
+            // A far stand-in needs no cloth simulation, so no cloth actors are made.
+            if (FL("farcloth", 0) != 1) Call(c, L"SetAllowClothActors").b(L"bInAllow", false).run();
             // A hidden base mesh may still drive the pose of the visible meshes.
             if (!e.visible && !Call(c, L"SetVisibility").b(L"bNewVisibility", false).b(L"bPropagateToChildren", false).run()) continue;
             if (!Call(c, L"SetSkinnedAssetAndUpdate").o(L"NewMesh", sk).b(L"bReinitPose", true).run()) continue;
@@ -4929,19 +4935,30 @@ namespace
         return true;
     }
 
+    template <class Fn>
+    void step(const char* name, Fn&& fn)
+    {
+        auto c0 = std::chrono::steady_clock::now();
+        fn();
+        x0::probe_step(name, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - c0).count());
+    }
+
     void tick100()
     {
-        bool gateOk = body_gate();
-        dup_guard();
+        bool gateOk = false;
+        step("bodies.body_gate", [&] { gateOk = body_gate(); });
+        step("bodies.dup_guard", [] { dup_guard(); });
         for (int v = 0; v < x0::kMaxClients; ++v)
         {
             CvScope cv(v);
             Pl& p = V();
-            if ((v > 0 || multi()) && view_check()) continue;
-            if (owns_avatar() && FL("coretarget", 0) == 1 && gateOk) tgt_tick();
+            bool gone = false;
+            if (v > 0 || multi()) step("bodies.view_check", [&] { gone = view_check(); });
+            if (gone) continue;
+            if (owns_avatar() && FL("coretarget", 0) == 1 && gateOk) step("bodies.tgt_tick", [] { tgt_tick(); });
             if (owns_avatar())
             {
-                if (gateOk) pup_tick();
+                if (gateOk) step("bodies.pup_tick", [] { pup_tick(); });
             }
             else if (gateOk && p.pup.state && body_held(p.pup))
             {
@@ -4949,7 +4966,7 @@ namespace
                 LOG("NOLA puppet: modo desligado (b112: sem SetAnimationMode)");
             }
         }
-        ns_tick();
+        step("bodies.ns_tick", [] { ns_tick(); });
     }
 
     void no_interact()

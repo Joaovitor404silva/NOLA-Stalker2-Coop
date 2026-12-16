@@ -9,6 +9,7 @@
 #include "s2x_hot.h"
 #include "s2n_peframe.h"
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <new>
@@ -259,6 +260,15 @@ namespace x0
         if (!e.r.raw) e.miss = t;
         return e.r;
     }
+    namespace
+    {
+        std::string probe_fn_name(const void* fn)
+        {
+            const UObject* o = static_cast<const UObject*>(fn);
+            return o ? w2u(const_cast<UObject*>(o)->GetFullName()) : std::string("-");
+        }
+        const bool g_probeNamed = (probe_namer(&probe_fn_name), true);
+    }
     Ref find_path(const wchar_t* path)
     {
         auto& e = path_cache()[path];
@@ -487,13 +497,16 @@ namespace x0
         UObject* o = self_.get();
         if (!o) return false;
         ran_ = true;
+        bool timed = probe_on();
+        auto c0 = timed ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        bool ok = true;
         if (fi("x0seh", 0) == 1)
         {
-            if (!seh_pe(o, static_cast<UFunction*>(fn_), buf_)) { ++g_peFail; bad_ = true; return false; }
-            return true;
+            if (!seh_pe(o, static_cast<UFunction*>(fn_), buf_)) { ++g_peFail; bad_ = true; ok = false; }
         }
-        o->ProcessEvent(static_cast<UFunction*>(fn_), buf_);
-        return true;
+        else o->ProcessEvent(static_cast<UFunction*>(fn_), buf_);
+        if (timed) probe_call(fn_, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - c0).count());
+        return ok;
     }
     bool Call::rb(const wchar_t* p) const
     {

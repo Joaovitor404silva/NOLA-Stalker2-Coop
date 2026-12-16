@@ -162,6 +162,9 @@ namespace s2m_save
         virtual bool money(Id pawn, double& out) = 0;
         virtual bool modifyMoney(Id pawn, long long delta) = 0;
         virtual bool itemCount(Id pawn, const std::string& sid, int& out) = 0;
+        // The throwable bolt is not an inventory stack. True when the wheel switch can be read:
+        // out is true when Bolt_Action_Blocked is clear, which is what puts the bolt on the wheel.
+        virtual bool boltOpen(bool& out) { (void)out; return false; }
         virtual bool ammoLoaded(Id, const std::string&, int&) { return false; }
         virtual bool createItem(const std::string& sid, int n, std::string& err) = 0;
         virtual bool setGlobalBool(const std::string& sid, bool v) { (void)sid; (void)v; return false; }

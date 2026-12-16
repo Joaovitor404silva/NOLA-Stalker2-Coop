@@ -1,0 +1,26 @@
+# a gun that lands in the inventory, so the count rises, is still claimed at once. No second copy appears later.
+nodes 2
+@all flag idrop 1
+@all flag ground 1
+@all flag taken 1
+@all flag itake 1
+@all flag mcitems 1
+@all nodeapply 1
+@all me 5000 100 0
+@c1 myinv Gun_Trophy_AR 1
+@c1 vis 1
+@h hand -
+run 1
+@c1 dropitem drop1 Gun_Trophy_AR 1 5100 100 0
+run 3.5
+mark mirrored
+@h pickup BP_StaticItemContainer_C_s1 Gun_Trophy_AR 1
+run 4
+mark took
+run 12
+mark later
+@h dstat
+@c1 dstat
+@c1 hidden drop1
+@h mine
+@c1 mine

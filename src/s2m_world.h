@@ -81,6 +81,7 @@ class Env
     virtual void note_anom_quiet(double, double, double, double) {}
     virtual bool anom_hits(const std::vector<int>&, long long&, double&) { return false; }
     virtual bool player_gate(unsigned&, unsigned&) { return false; }
+    virtual bool local_hp(double&) { return false; }
     virtual int views() { return 1; }
     virtual bool remote_view(const char* tag, std::string& out, int view) { return view == 0 && remote(tag, out); }
     virtual int view_sessions(int view) { return view == 0 ? peer_sessions() : 0; }
@@ -144,6 +145,7 @@ struct AnomDmgRow
     std::vector<int> srcs;
     double win = 1;
     double speed = 0;
+    double hold = 0;
 };
 
 struct Tables
@@ -295,12 +297,13 @@ class World
     {
         std::string cls, key;
         double at = 0, until = 0, in_s = 0, last = 0, fao = -1, s0 = 0, vmax = 0;
-        double bolt = -1;  // s since one of my own bolts/grenades crossed this anomaly (-1 = never), see note_proj
-        double cd = 0;     // stock Cooldown of the class (s2u_anomaly.tsv cd)
+        double bolt = -1;
+        double cd = 0, busy = 0;
+        double hp0 = -1, hp1 = -1, hpmin = -1;
         Vec3 lp;
         long long n0 = 0;
         unsigned f260 = 0, f13c = 0;
-        bool gate = false;
+        bool gate = false, hpchk = false;
     };
     struct Anom
     {

@@ -78,7 +78,7 @@ double g_kind = -1;
 int g_props = -1;
 int g_dupfix = -1;
 int g_clsbind = -1;
-        int g_ci = -1, g_cs = -1, g_nv = -1, g_qg = -1, g_fd = -1, g_da = -1, g_hk = -1, g_dk = -1, g_dp = -1, g_dl = -1, g_zf = -1, g_il = -1, g_ck = -1, g_wd = -1, g_rh = -1, g_far = -1;
+        int g_ci = -1, g_cs = -1, g_nv = -1, g_qg = -1, g_fd = -1, g_da = -1, g_hk = -1, g_dk = -1, g_dp = -1, g_dl = -1, g_dn = -1, g_db = -1, g_va = -1, g_zf = -1, g_il = -1, g_ck = -1, g_wd = -1, g_rh = -1, g_far = -1;
         double g_farDead = -1;
 
         uint64_t addr(const Ref& r) { return r.valid() ? r.address() : 0; }
@@ -561,12 +561,33 @@ int g_clsbind = -1;
                 s2nat::cfg_deadlive(dl);
                 logf("NOLA natdeadlive: natdeadlive=%d (1 = on the client a dead local body (same uid or same quest guid) is not the body of a host NPC that is alive on the host: it is hidden and the host NPC gets its copy, so a host NPC whose local twin the client killed (hidnpc) or lost is no longer invisible; 0 = old rule, the dead local body keeps the row and no copy is made)", dl);
             }
+            int vau = fi("natvisaud", 1) == 1 ? 1 : 0;
+            if (vau != g_va)
+            {
+                g_va = vau;
+                s2nat::cfg_visaud(vau);
+                logf("NOLA natvis: natvisaud=%d (1 = every 10 s the client lists copies it shows that are hidden in the game (bHidden set by someone else while the host NPC is visible) and live host rows inside the host row radius that have no live copy; log only; 0 = off)", vau);
+            }
             int zf = fi("natzfinal", 1) == 1 ? 1 : 0;
             if (zf != g_zf)
             {
                 g_zf = zf;
                 s2nat::cfg_zfinal(zf);
                 logf("NOLA natzfinal: natzfinal=%d (1 = vanilla zombie rules on every PC: a body-shot zombie the host game only knocks down (fake death) is sent as knocked down, not dead, the client copy is knocked down the same way and gets up with it; only a final death (head shot) is sent as death and the copy is then killed with a head shot so it stays down; dead or knocked-down rows carry no shots; guest head/neck claims on a live or knocked-down zombie are head shots on the host; 0 = old behaviour)", zf);
+            }
+            int dn = fi("natdeadnat", 1) == 1 ? 1 : 0;
+            if (dn != g_dn)
+            {
+                g_dn = dn;
+                s2nat::cfg_deadnat(dn);
+                logf("NOLA natdeadnat: natdeadnat=%d (1 = on the client a dead local body (same uid or same quest guid) is the corpse of a dead host NPC only while it is shown and lies within its body length of the host corpse: a hidden one (its local twin hidden by A-Life and killed by hidnpc) or a far one (another death in this world) is kept hidden and the host corpse gets its copy; 0 = old rule, any dead local body keeps the row and no copy is made)", dn);
+            }
+            int db = fi("natdeadbone", 1) == 1 ? 1 : 0;
+            if (db != g_db)
+            {
+                g_db = db;
+                s2nat::cfg_deadbone(db);
+                logf("NOLA natdeadbone: natdeadbone=%d (1 = a dead copy whose skeleton has no jnt_hips (bloodsucker and other jnt_pelvis rigs) is measured at the first bone under the root, so natdead/natdeadpos see where it lies and remake it at the host corpse when it slid away; 0 = old rule, such corpses are never measured or corrected)", db);
             }
             int wd = fi("natwide", 1) == 1 ? 1 : 0;
             if (wd != g_wd)
@@ -715,6 +736,9 @@ int g_clsbind = -1;
             cmd(Mod::x0, "hitpoke", [](const std::vector<std::string>& a) {
                 if (a.size() < 2) return std::string("hitpoke <actor addr> [dir deg]");
                 return s2nat::dev_hitpoke(std::strtoull(a[1].c_str(), nullptr, 0), a.size() >= 3 ? (float)std::atof(a[2].c_str()) : 90.f);
+            });
+            cmd(Mod::x0, "brfx", [](const std::vector<std::string>& a) {
+                return s2nat::dev_brfx(a.size() >= 2 ? std::atoi(a[1].c_str()) : 0, a.size() >= 3 ? std::atoi(a[2].c_str()) : 0);
             });
 #endif
             auto& h = s2m_quest::hooks();
