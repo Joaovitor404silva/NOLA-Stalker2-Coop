@@ -6,6 +6,7 @@
 <a href="https://www.nexusmods.com/stalker2heartofchornobyl/mods/3050">Nexus Mods</a> ·
 <a href="https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/releases/latest">Download</a> ·
 <a href="CHANGELOG.md">Changelog</a> ·
+<a href="https://discord.gg/sMC8FUf8DF">Discord</a> ·
 <a href="https://ko-fi.com/jaumn">Support on Ko-fi</a>
 </p>
 
@@ -69,6 +70,9 @@ Building, testing and the folder setup are in [DEVELOPING.md](DEVELOPING.md).
 
 NOLA is made by one person, so every bit of help counts. You don't need to know how to code to help!
 
+### 💬 Join the Discord
+Come talk with other players, find people to play with, get help and follow the news on our [Discord server](https://discord.gg/sMC8FUf8DF).
+
 ### 🐞 Report a bug
 [Open an issue](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/new) and start the title with **[Bug]**. Please include:
 
@@ -79,7 +83,7 @@ NOLA is made by one person, so every bit of help counts. You don't need to know 
 - The **UE4SS.log** from **every player**. It's in `Stalker2\Binaries\Win64\ue4ss\` inside the game folder. Drag the file into the issue.
 - A **screenshot or short video** if it's something you can see.
 
-Check [Known issues](KNOWN_ISSUES.md) first. Your bug might already be on the list.
+Check [Known issues](KNOWN_ISSUES.md) first. Your bug might already be on the list. You can also report it on [Discord](https://discord.gg/sMC8FUf8DF).
 
 ### 💡 Suggest an idea
 [Open an issue](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/new) with **[Idea]** in the title: what you'd like, why it would make co-op more fun, and which other game does it well. Have a look at the [Roadmap](ROADMAP.md) first.
