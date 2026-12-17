@@ -31,6 +31,8 @@ Every row says honestly how far it has been checked.
 | Feature | What it does | Status |
 |---|---|---|
 | NPCs and enemies from the host | The host runs the A-Life and the NPCs. Other players see and fight copies that follow the host's characters. | ✅ Cover animations on the copies were not perfect when last checked. |
+| Play far apart (double A-Life bubble) | The world and the A-Life run around each player. Only for 2 players; `bubble2=0` in `flags.txt` turns it off. NPCs around a far joiner no longer flicker or disappear (v1.6.5). | 🧪 Experimental. |
+| Livelier Zone | Camps send people out and squads pass near each player. Off by default; the host turns it on with `alifelife=1` in `flags.txt`. | 🧪 Experimental, tested with 2 players only. See [Known issues](KNOWN_ISSUES.md). |
 | No invisible enemies for joiners | A joiner can no longer be attacked by enemies that exist only on their own PC and cannot be seen. | ✅ Verified in game logs (a screenshot proof was not possible). |
 | NPC copies stop staring at dead targets | NPC copies on a joiner's PC no longer keep aiming at a body that is already dead. | ✅ Verified in game logs. |
 | Mutants move and attack in step | Mutant speed, attack animations and the bloodsucker's cloak follow the host. | 🧪 Bloodsucker speed and the attack and cloak timing matched the host in measurements. Other mutant types, and how it looks, were not fully checked. |

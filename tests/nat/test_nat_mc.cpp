@@ -941,6 +941,15 @@ static void t_deadall()
         auto pk = s2nmc::pick(cs, items, 7000, 1.0, 8, {}, nullptr, &fdk);
         CHECK(pk.per.size() == 2 && pk.per[0].size() == 1 && pk.per[1].size() == 1 && pk.all.size() == 1, "deadall: an fd row reaches both player views (late join, 5 players)");
     }
+    {
+        s2nmc::Pt host{400000, 0}, close{20000, 0};
+        std::vector<s2nmc::Pt> cs = {{0, 0}};
+        std::vector<s2nmc::Item> items = {{1, 1500, 0}, {2, 400500, 0}, {3, 20500, 0}};
+        auto away = s2nmc::pick(cs, items, 9524, 1.0, 99, {}, nullptr, nullptr, &host);
+        CHECK(away.per[0].size() == 1 && away.per[0][0] == 1, "natrhost: a player 4 km from the host does not get the rows around the host");
+        auto nearH = s2nmc::pick(cs, items, 9524, 1.0, 99, {}, nullptr, nullptr, &close);
+        CHECK(nearH.per[0].size() == 2, "natrhost: a player 200 m from the host still gets the rows around the host");
+    }
 }
 
 static void t_hotdead()

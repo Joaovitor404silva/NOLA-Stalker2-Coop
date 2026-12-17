@@ -49,6 +49,10 @@ namespace s2nmc
         std::vector<int> own;
     };
 
+    // The host's own surroundings go to a player only while that player is within kAlsoReach radii of the host: a copy is
+    // never made beyond the player's own radius, so rows from farther away are traffic without use.
+    constexpr double kAlsoReach = 4.0;
+
     inline Pick pick(const std::vector<Pt>& cs, const std::vector<Item>& items, double R, double hys, int max,
                      const std::vector<std::unordered_set<uintptr_t>>& prev, const std::function<bool(uintptr_t)>& drop,
                      const std::unordered_set<uintptr_t>* free = nullptr, const Pt* also = nullptr)
@@ -62,10 +66,11 @@ namespace s2nmc
             struct Cand { uintptr_t k; double rk; };
             std::vector<Cand> v;
             const std::unordered_set<uintptr_t>* pv = c < prev.size() ? &prev[c] : nullptr;
+            const bool reach = also && d2(cs[c], also->x, also->y) <= kAlsoReach * kAlsoReach * R2;
             for (const Item& it : items)
             {
                 double d = d2(cs[c], it.x, it.y);
-                if (also) d = (std::min)(d, d2(*also, it.x, it.y));
+                if (reach) d = (std::min)(d, d2(*also, it.x, it.y));
                 bool was = pv && pv->count(it.key) > 0;
                 if (d > (was ? Rh2 : R2)) continue;
                 v.push_back({it.key, was ? d / (hy * hy) : d});

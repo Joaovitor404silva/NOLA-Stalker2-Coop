@@ -2,7 +2,7 @@
 
 [← Back to the overview](README.md)
 
-- **Game patch:** v1.6.4 needs the latest STALKER 2 game update (Steam build 27328483). On another game build NOLA turns itself off at start with a message and the game runs unmodded; use the NOLA version made for that build.
+- **Game patch:** v1.6.5 needs the latest STALKER 2 game update (Steam build 27328483). On another game build NOLA turns itself off at start with a message and the game runs unmodded; use the NOLA version made for that build.
 
 - **Items a joiner picked up after the host's last save** come back as fresh items without their upgrades when the host reloads.
 - **Weapon upgrades** carry over when items are put into a box or dropped (v1.1). A joiner's money and items are kept on rejoin (v1.3.0), but upgrades have not been verified after a join or reload.
@@ -25,8 +25,9 @@
 - **Throwing the bolt** on the partner uses the rifle grenade-throw motion.
 - **Movement smoothing over the Steam relay** is in, but the remaining delay there was not measured (testing used LAN).
 - **Double A-Life bubble (experimental, since v1.6.4):** it only works with 2 players. While a third player is in the session it is off: one bubble around the host and the distance leash is back. Turn it off with `bubble2=0` in `C:\nola_bridge\flags.txt` if it causes trouble.
+- **Livelier Zone (experimental, since v1.6.5, off by default):** tested with 2 players only. With `alifelife=1` a passing squad can fight and kill other NPCs, and that can include main quest NPCs, so keep a save from before you turn it on. Visitors are small groups and can die at an enemy camp on the way, so some places stay quiet. Set `alifelife=0` in `C:\nola_bridge\flags.txt` to go back to the normal A-Life. Not tested: 3 to 5 players, later story quests and DLC quests.
 - **Duga freezes:** short freezes and invisible enemies were reported in the Duga fight ([issue #94](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/94)); not reproduced in testing (worst joiner freeze 0.3 s).
-- **Mixed versions:** every player must use the same version; update everyone to v1.6.4.
+- **Mixed versions:** every player must use the same version; update everyone to v1.6.5.
 - **Vendors:** trades are local to each player (own money, own copy of the stock). Two players at one vendor at the same time has not been tested.
 - **Team marks:** the opt-out has not been tested in a live session yet.
 - **Guest bolt after a skipped prologue:** a guest whose host loaded a save past the prologue can still have no bolt ([issue #113](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/113)).

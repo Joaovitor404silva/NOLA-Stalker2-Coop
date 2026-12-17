@@ -36,6 +36,7 @@ namespace
     using MgrFn = int64_t(__fastcall*)();
     using GridFn = void(__fastcall*)(int64_t, float*, float, int64_t);
     using FarFn = uint64_t(__fastcall*)(int64_t, float);
+    using EvFn = uint64_t(__fastcall*)(double*);
 
     uint64_t g_tramp = 0;
     PLH::x64Detour* g_det = nullptr;
@@ -49,12 +50,15 @@ namespace
     double g_logAt = 0;
     int g_logN = -1;
 
-    uint64_t g_gtramp = 0, g_ftramp = 0;
+    uint64_t g_gtramp = 0, g_ftramp = 0, g_etramp = 0;
+    PLH::x64Detour* g_edet = nullptr;
+    volatile LONG g_limit = 0;
+    volatile LONG64 g_evAsk = 0, g_evKept = 0;
     PLH::x64Detour* g_gdet = nullptr;
     PLH::x64Detour* g_fdet = nullptr;
     bool g_atried = false;
     volatile LONG g_aon = 0;
-    volatile LONG64 g_held = 0, g_passes = 0, g_brought = 0;
+    volatile LONG64 g_held = 0, g_heldSet = 0, g_passes = 0, g_brought = 0;
     volatile LONG64 g_ring = 0;
     long long g_logHeld = -1;
     bool g_capLogged = false;
@@ -184,6 +188,29 @@ namespace
         return n;
     }
 
+    // The game's own distance test for a remote player: the test reads only the unit's fields and the host player's
+    // position, so a copy of the unit shifted by (host - remote) gets the answer for that remote. This follows the
+    // distance setting (100-200 m); radius(r_seh(), k) alone is the old fixed ~100 m and dropped units beyond it.
+    constexpr size_t kUnitHead = 0x700 - 0x10;
+    bool game_near_seh(int64_t unit, float k, const cgcmc::P& u, const cgcmc::P* cs, int n, const cgcmc::P& host)
+    {
+        __try
+        {
+            alignas(16) uint8_t b[kUnitHead];
+            std::memcpy(b, reinterpret_cast<const void*>(unit), sizeof b);
+            for (int i = 0; i < n; i++)
+            {
+                cgcmc::P p = cgcmc::seen_from(u, cs[i], host);
+                std::memcpy(b + 0x28, &p.x, 4);
+                std::memcpy(b + 0x2c, &p.y, 4);
+                std::memcpy(b + 0x30, &p.z, 4);
+                if (!(reinterpret_cast<FarFn>(g_ftramp)(reinterpret_cast<int64_t>(b), k) & 0xff)) return true;
+            }
+            return false;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
+
     uint64_t __fastcall far_detour(int64_t unit, float k)
     {
         uint64_t r = reinterpret_cast<FarFn>(g_ftramp)(unit, k);
@@ -192,7 +219,12 @@ namespace
         if (!pos_seh(unit, u)) return r;
         cgcmc::P cs[kMax];
         int n = centres(cs);
-        if (cgcmc::far_all(true, u, cs, (size_t)n, cgcmc::radius(r_seh(), k))) return r;
+        if (cgcmc::far_all(true, u, cs, (size_t)n, cgcmc::radius(r_seh(), k)))
+        {
+            cgcmc::P host;
+            if (g_cl || n <= 0 || !ref_pos_seh(host) || !game_near_seh(unit, k, u, cs, n, host)) return r;
+            InterlockedIncrement64(&g_heldSet);
+        }
         InterlockedIncrement64(&g_held);
         return r & ~0xffull;
     }
@@ -235,6 +267,23 @@ namespace
         }
     }
 
+    uint64_t __fastcall evict_detour(double* pos)
+    {
+        uint64_t r = reinterpret_cast<EvFn>(g_etramp)(pos);
+        if (!g_aon || g_cl || !pos || !(r & 0xff)) return r;
+        int online = 0;
+        int64_t ring = (int64_t)g_ring;
+        if (!ring || !int_seh(reinterpret_cast<const uint8_t*>(ring + 0x54), online)) return r;
+        cgcmc::P u{(float)pos[0], (float)pos[1], (float)pos[2]}, cs[kMax];
+        int n = centres(cs);
+        float rr = 0, k = 0;
+        float rad = cgcmc::online_radius(rr, k) ? cgcmc::radius(rr, k) : cgcmc::radius(0.f, 0.f);
+        InterlockedIncrement64(&g_evAsk);
+        if (cgcmc::evict(true, online, (int)g_limit, !cgcmc::far_all(true, u, cs, (size_t)n, rad), !cgcmc::far_all(true, u, cs, (size_t)n, cgcmc::kEvictNear))) return r;
+        InterlockedIncrement64(&g_evKept);
+        return r & ~0xffull;
+    }
+
     bool hook_one(uint8_t* p, uint64_t cb, uint64_t* tramp, PLH::x64Detour*& det)
     {
         det = new x0::hot::Detour((uint64_t)p, cb, tramp);
@@ -270,6 +319,10 @@ namespace
         }
         if (!eq_seh(pg, g, sizeof g) || !eq_seh(exe() + 0x7034df, gc, sizeof gc) || !eq_seh(exe() + 0x703502, gs, sizeof gs) || !hook_one(pg, (uint64_t)&grid_detour, &g_gtramp, g_gdet))
             x0::log("NOLA alifemc: consulta do conjunto online nao encontrada: so o teste offline cobre os clientes");
+        static const uint8_t ev[] = {0x53, 0x48, 0x83, 0xec, 0x40, 0x48, 0x8b, 0x05, 0xa1, 0xee, 0x6b, 0x03, 0x48, 0x31, 0xe0, 0x48, 0x89, 0x44, 0x24, 0x38, 0x31, 0xc0, 0x4c, 0x8d, 0x4c, 0x24, 0x30};
+        static const uint8_t ec[] = {0x48, 0x8d, 0x4c, 0x24, 0x38, 0xe8, 0x29, 0xdf, 0x5a, 0x04, 0x84, 0xc0};
+        if (!eq_seh(exe() + 0x67d1c13, ev, sizeof ev) || !eq_seh(exe() + 0x2223ce0, ec, sizeof ec) || !hook_one(exe() + 0x67d1c13, (uint64_t)&evict_detour, &g_etramp, g_edet))
+            x0::log("NOLA alifecap: teste de despejo do limite de agentes (exe+0x67d1c13) nao encontrado: vale so o limite do jogo");
         x0::log(g_gdet ? "NOLA alifemc: ganchos instalados (consulta online exe+0x704a76, teste de distancia exe+0x2223d78): NPCs perto de qualquer jogador ficam online no host"
                        : "NOLA alifemc: gancho do teste de distancia instalado (exe+0x2223d78) sem a consulta online");
         return true;
@@ -324,6 +377,7 @@ namespace
             });
             cs = cgcmc::extra_centres(vs, kAge);
         }
+        InterlockedExchange(&g_limit, x0::fi("alifecap", 130));
         bool cl = false;
         if (!host && x0::coop() && F_al.on())
         {
@@ -373,8 +427,8 @@ namespace
         int64_t ring = (int64_t)g_ring;
         if (ring) int_seh(reinterpret_cast<const uint8_t*>(ring + 0x54), online);
         int_seh(exe() + 0x9ee113c, cap);
-        char b[420];
-        std::snprintf(b, sizeof b, "NOLA corpsemc: jogadores remotos=%d testes=%lld (+%lld) corpos mantidos online por estarem perto de um remoto=%lld (+%lld) alifemc=%d unidades_mantidas=%lld passes_online=%lld unidades_trazidas=%lld centros=%d agentes_online=%d limite=%d", n, t, t - g_logTests, k, k - g_logKept, (int)g_aon, h, (long long)g_passes, (long long)g_brought, n, online, cap);
+        char b[600];
+        std::snprintf(b, sizeof b, "NOLA corpsemc: jogadores remotos=%d testes=%lld (+%lld) corpos mantidos online por estarem perto de um remoto=%lld (+%lld) alifemc=%d unidades_mantidas=%lld (alem do raio antigo=%lld) passes_online=%lld unidades_trazidas=%lld centros=%d agentes_online=%d limite=%d alifecap=%d despejos_pedidos=%lld negados=%lld", n, t, t - g_logTests, k, k - g_logKept, (int)g_aon, h, (long long)g_heldSet, (long long)g_passes, (long long)g_brought, n, online, cap, (int)g_limit, (long long)g_evAsk, (long long)g_evKept);
         x0::log(b);
         g_logAt = now;
         g_logTests = t;
@@ -396,6 +450,8 @@ namespace
         {
             r = *reinterpret_cast<volatile float*>(exe() + 0xb1152c8);
             k = *reinterpret_cast<volatile float*>(exe() + 0x9ee5734);
+            bool dyn = *reinterpret_cast<volatile uint8_t*>(exe() + 0xadc9105) != 0;
+            r = cgcmc::setting_radius(r, *reinterpret_cast<volatile float*>(exe() + (dyn ? 0x9ee1c4c : 0x9ee1c48)), *reinterpret_cast<volatile float*>(exe() + 0x9ee55dc));
             return true;
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }

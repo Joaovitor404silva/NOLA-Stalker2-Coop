@@ -72,6 +72,16 @@ namespace cgcmc
         return true;
     }
 
+    // Where a unit must stand for the host player to see it at the offset a remote player (centre c) sees it.
+    inline P seen_from(const P& u, const P& c, const P& host)
+    {
+        P p = u;
+        p.x = host.x + (u.x - c.x);
+        p.y = host.y + (u.y - c.y);
+        p.z = host.z + (u.z - c.z);
+        return p;
+    }
+
     template <class T>
     int dedup_tail(T* d, int n0, int n)
     {
@@ -86,6 +96,28 @@ namespace cgcmc
     }
 
     inline bool cap_hit(int online, int cap) { return cap > 0 && online > cap; }
+
+    // The game's agent limit (52) counts every player's surroundings together. Above it the game drops any idle unit more
+    // than 30 m from the HOST and out of the HOST's view, so units in front of a remote player are dropped and brought
+    // back over and over. limit: how many bodies the host carries before the game may drop any. Units near a remote are
+    // dropped only above 1.5 x limit, and never within kEvictNear of it. The game's own number stays as it is: camp
+    // and ambush spawns size themselves with it.
+    constexpr float kEvictNear = 6000.f;
+    inline bool evict(bool game, int online, int limit, bool remote_area, bool remote_close)
+    {
+        if (!game) return false;
+        if (limit <= 0) return true;
+        if (online <= limit || remote_close) return false;
+        return !remote_area || online > limit + limit / 2;
+    }
+
+    // Online radius before the k factor, with the distance setting of the game (100-200 m) when it is larger.
+    inline float setting_radius(float r, float setting, float div)
+    {
+        if (!(setting >= 5000.f && setting <= 25000.f) || !(div >= 1.f && div <= 2.f)) return r;
+        float s = setting / div;
+        return s > r ? s : r;
+    }
 
     inline bool live_ok(float r, float k) { return r >= 1000.f && r <= 100000.f && k >= 1.f && k <= 2.f; }
 
