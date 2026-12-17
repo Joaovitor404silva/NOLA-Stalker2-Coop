@@ -2,6 +2,28 @@
 
 [← Back to the overview](README.md)
 
+## v1.6.5 (2026-12-17)
+
+For STALKER 2 Steam build 27328483 (same game build as v1.6.4). Every player in the session must use the same version: update everyone to v1.6.5.
+
+Previous version: v1.6.4.
+
+### New (experimental, off by default)
+- **Livelier Zone:** camps now and then send part of their people out to a new target, and every few minutes one of the game's own squads takes a route that passes near each player, joiners included. Nothing extra is spawned. The host turns it on with `alifelife=1` in `C:\nola_bridge\flags.txt` and back to the normal A-Life with `alifelife=0`; this works while playing and on the same save. **Experimental, tested with 2 players only.**
+  - A passing squad can fight and kill other NPCs, **and that can include main quest NPCs**. NOLA never sends a quest NPC away, but keep a save from before you turn it on.
+  - The visitors are small groups (2 to 4 NPCs) and can die at an enemy camp on the way, so some places stay quiet.
+
+### Fixed
+- **Partner mark on the compass:** the other player's mark is visible beyond 30 m again. The December game update had moved the code behind it, so the mark disappeared past 30 m in v1.6.3 and v1.6.4 ([issue #22](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/22)).
+- **NPCs around a joiner who is far from the host:** they no longer flicker or disappear. Up to 130 active NPCs are now kept near the players (`alifecap=130`); the game's own spawn limit is unchanged, and random ambushes stayed the same size in our test.
+
+### Notes
+- The double A-Life bubble stays experimental and only for 2 players: `bubble2=0` in `C:\nola_bridge\flags.txt` turns it off, `bubble2=1` turns it back on.
+- Not tested yet with the livelier Zone: 3 to 5 players, later story quests and DLC quests. If something goes wrong, set `alifelife=0` and send us your `UE4SS.log`.
+
+### Install
+Unzip `NOLA-Auto.zip` on every PC and run `install.bat`, or follow `MANUAL_INSTALL.md` in `NOLA-Manual.zip`. Installing over v1.6.4 is fine: the installer undoes the old install first, then installs the new one.
+
 ## v1.6.4 (2026-12-16)
 
 For STALKER 2 Steam build 27328483 (same game build as v1.6.3). Every player in the session must use the same version: update everyone to v1.6.4.

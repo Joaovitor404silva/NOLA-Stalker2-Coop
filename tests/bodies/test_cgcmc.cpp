@@ -89,6 +89,14 @@ int main()
     check(!cgcmc::far_all(true, camp, me, 1, cgcmc::radius(9500, 1.06f)), "alifemc client: a camp unit 36 m from the client (unit radius 20 m) is held online by the 95 m rule");
     P cf[1] = {{15000, 0, 20000}};
     check(cgcmc::far_all(true, u, cf, 1, rad), "alifemc: a client 200 m above does not keep it");
+    P ho{1000, 2000, 300}, rm{500000, 600000, 900}, un{512000, 595000, 1100};
+    P sf = cgcmc::seen_from(un, rm, ho);
+    check(sf.x == 13000 && sf.y == -3000 && sf.z == 500, "alifemc: the shifted unit keeps its offset from the remote, around the host");
+    check(cgcmc::far_all(true, un, &rm, 1, rad) && cgcmc::inside(sf, ho, 15000), "alifemc: 130 m from a remote is out of the old radius and inside the 150 m setting");
+    check(!cgcmc::evict(true, 80, 90, false, false) && cgcmc::evict(true, 91, 90, false, false), "alifecap: nothing is dropped up to the limit, the game rule acts above it");
+    check(!cgcmc::evict(true, 120, 90, true, false) && cgcmc::evict(true, 136, 90, true, false) && !cgcmc::evict(true, 400, 90, true, true), "alifecap: near a remote only above 1.5x, never within 60 m of it");
+    check(!cgcmc::evict(false, 400, 90, false, false) && cgcmc::evict(true, 53, 0, true, true), "alifecap: never more than the game drops; 0 = game rule");
+    check(cgcmc::setting_radius(9500, 10000, 1.05f) < 9524.f && std::fabs(cgcmc::setting_radius(9500, 20000, 1.05f) - 19047.6f) < 1 && cgcmc::setting_radius(9500, 0, 1.05f) == 9500, "natrhost: the list radius follows the distance setting");
     int dd[] = {1, 2, 3, 2, 4, 1, 4, 5};
     int nn = cgcmc::dedup_tail(dd, 3, 8);
     check(nn == 5 && dd[3] == 4 && dd[4] == 5, "alifemc: units already in the host pass or twice in the client pass are dropped");

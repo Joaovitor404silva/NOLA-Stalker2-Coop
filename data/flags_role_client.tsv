@@ -319,3 +319,8 @@ snatbrfx	i	7
 scrashlog	i	1
 sbubble2	i	1
 sb2maxpl	i	2
+salifecap	i	130
+salifelife	i	0
+salifetrip	i	0
+salifeleave	i	600
+salifevisit	i	180

@@ -65,6 +65,8 @@ For this to work, `hostcfg` must stay on (see "Don't change" below).
 | `wshot` | `1` | The host sends NPC gunshots to the joiners. | Joiners do not get those shots. |
 | `wvoice` | `1` | NPC voice lines are sent to the joiners and played there. | Joiners do not hear those voices. |
 | `wsfx` | `1` | Joiners: the relayed NPC shots and voices are played on your PC, with the gun sound and a muzzle flash. `2` also adds the bullet trace. | You do not hear or see them. |
+| `bubble2` | `1` | Host, **experimental, 2 players only**: the world and the A-Life run around each player, so the two of you can play far apart (since v1.6.4). It turns itself off while a third player is in the session. | One A-Life bubble around the host, and the distance leash is back. |
+| `alifelife` | `0` | Host, **experimental, tested with 2 players only**: `1` makes the Zone livelier (since v1.6.5). Camps send people out, and squads take routes that pass near each player. Passing squads can kill other NPCs, and that can include main quest NPCs, so keep a save from before you turn it on. You can change it while playing. | `0` is the game's normal A-Life. |
 
 ## Story and quests
 

@@ -93,5 +93,7 @@ inv.off.ctr	offset	ff1646		48 8B 81 ?? ?? ?? ?? C3 41 57 41 56 41 55 41 54		d32:
 ldmgr.cleanup	detour	361e968		48 83 EC 28 48 39 15 ?? ?? ?? ?? 75 09 80 3D ?? ?? ?? ?? 00 75 05 48 83 C4 28 C3 E8 ?? ?? ?? ?? 90 48 83 C4 28 E9 ?? ?? ?? ??	48 83 EC 28 48 39 15 ?? ?? ?? ??			FUN_14361d26e	s2m_ldmgr.cpp:23,s2m_ldmgr.cpp:97	27328483	ldmgr
 fwar.leave	detour	67abfa0		41 56 56 57 53 48 83 EC 38 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 30 48 8B 0D ?? ?? ?? ?? E8	41 56 56 57 53 48 83 EC 38 48 89 CE 48 8B 05 ?? ?? ?? ??			FUN_1467a7a06	s2m_fwar.cpp:31,s2m_fwar.cpp:90	27328483	fwarsafe
 pcompass.move	call	d2296		48 8B 02 48 89 41 10 8B 42 08 89 41 18 F3 0F 10 41 10 F3 0F 10 49 14 F3 0F 10 15 6B 85 D9 08 F3	48 8B 02 48 89 41 10 8B 42 08 89 41 18			FUN_1400d2296	s2m_pcompass.cpp:182	27328483	pcompass
+pcompass.fade1	read	24af775		44 89 F9 81 E1 00 1C 00 ?? 0F 84 C7 24 00 00				FUN_compass_fade	s2m_pcompass.cpp:31	27328483	pcompass
+pcompass.fade2	read	24af909		41 F7 C7 00 1C 00 ?? 0F 85 2E 02 00 00				FUN_compass_fade	s2m_pcompass.cpp:31	27328483	pcompass
 refpose.reset	detour	65a786		56 57 53 48 81 EC 80 00 00 00 48 89 CE 48 8B 05 ?? ?? ?? ?? 48 31 E0 48 89 44 24 78 48 8B B9 20 05 00 00	56 57 53 48 81 EC 80 00 00 00 48 89 CE 48 8B 05 ?? ?? ?? ??			FUN_14065a786	s2m_refpose.cpp:42,s2m_refpose.cpp:212	27328483	refposesafe
 refpose.leader	call	7cde5c		41 57 41 56 41 54 56 57 55 53 48 83 EC 50 44 89 CB 49 89 D6 48 89 CE	41 57 41 56 41 54 56 57 55 53 48 83 EC 50			FUN_1407cde5c	s2m_refpose.cpp:43,s2m_refpose.cpp:117	27328483	refposesafe
