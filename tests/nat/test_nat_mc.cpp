@@ -1301,6 +1301,18 @@ static void t_vendsync()
               !s2nmc::foe_hud_force(15, false, true, true, false) && !s2nmc::foe_hud_force(15, true, true, true, true),
           "natfoe bit 8: other call sites (AI targeting), other targets, unlisted observers and a game 'yes' keep the game's answer");
     {
+        constexpr uintptr_t faultAt = 0x1421a9449ull;
+        CHECK(s2nmc::foe_hud_read_fault(true, true, faultAt, faultAt, 0xb),
+              "#136: skip the HUD entry after the reported near-null read");
+        CHECK(!s2nmc::foe_hud_read_fault(true, false, faultAt, faultAt, 0xb) &&
+                  !s2nmc::foe_hud_read_fault(false, true, faultAt, faultAt, 0xb),
+              "#136: propagate non-read and non-access-violation exceptions");
+        CHECK(!s2nmc::foe_hud_read_fault(true, true, faultAt + 1, faultAt, 0xb) &&
+                  !s2nmc::foe_hud_read_fault(true, true, faultAt, faultAt, 0x1000) &&
+                  !s2nmc::foe_hud_read_fault(true, true, faultAt, 0, 0xb),
+              "#136: propagate other instruction addresses and reads outside the null page");
+    }
+    {
         // bit 16: a listing held 120 s with a refresh every kFoeEvery stays inside the collector's first-seen and last-seen windows
         bool ok = true;
         double lastWrite = 0;
