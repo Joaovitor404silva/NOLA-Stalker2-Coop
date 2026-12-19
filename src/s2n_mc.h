@@ -617,6 +617,10 @@ namespace s2nmc
     {
         return (natfoe & 8) && !orig && fromCollector && targetIsPlayer && listedCopy;
     }
+    inline bool foe_hud_read_fault(bool accessViolation, bool read, uintptr_t instruction, uintptr_t expected, uintptr_t address)
+    {
+        return accessViolation && read && expected != 0 && instruction == expected && address < 0x1000;
+    }
     // Observer refresh: +1 = add / refresh the copy in the local player's list now, -1 = take it out (the host row lost kFoe for
     // kFoeOff s, or bit 1 is off), 0 = nothing. kFoeEvery = refresh period while the bit holds.
     constexpr double kFoeEvery = 0.5, kFoeOff = 3.0;

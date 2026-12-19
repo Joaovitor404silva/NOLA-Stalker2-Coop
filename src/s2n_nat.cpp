@@ -7163,18 +7163,19 @@ namespace
     // (AI target choice, perception, etc.) never match (1), so AI targeting is unchanged.
     using HostileFn = uint64_t (*)(void*, uint32_t*, uint64_t, char);
     constexpr uint32_t kHsRva = 0x21a9400, kHsCallRva = 0x693f23;
+    constexpr uint32_t kHsReadFaultOffset = 0x49; // #136: near-null read inside the stock hostility check
     constexpr int kHsMax = 32;
     uint64_t g_hsTramp = 0;
     PLH::x64Detour* g_hsDet = nullptr;
-    uintptr_t g_hsRet = 0;
+    uintptr_t g_hsRet = 0, g_hsReadFaultAt = 0;
     const char* g_hsState = "nao instalado";
     bool g_hsTried = false;
-    volatile LONG g_hsOn = 0, g_hsForced = 0, g_hsN = 0;
+    volatile LONG g_hsOn = 0, g_hsForced = 0, g_hsReadFaults = 0, g_hsN = 0;
     volatile LONG g_hsLuid[kHsMax] = {};   // listed copies' luids (game thread writes, detour reads)
     volatile LONG g_hsHit[kHsMax] = {};    // 1 = the detour forced "hostile" for g_hsLuid[i] since the last log
     volatile LONG g_hsPid = -1;
     double g_hsLogAt = 0;
-    LONG g_hsLogged = -1;
+    LONG g_hsLogged = -1, g_hsReadFaultsLogged = 0;
     auto hs_obs_seh(void* t, uint32_t* uid, uint32_t& obs) -> bool
     {
         __try
@@ -7187,10 +7188,33 @@ namespace
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
+    auto hs_read_fault_filter(const EXCEPTION_POINTERS* ex) -> int
+    {
+        const auto& r = *ex->ExceptionRecord;
+        if (r.NumberParameters >= 2 &&
+            s2nmc::foe_hud_read_fault(r.ExceptionCode == EXCEPTION_ACCESS_VIOLATION, r.ExceptionInformation[0] == 0,
+                                    reinterpret_cast<uintptr_t>(r.ExceptionAddress), g_hsReadFaultAt, r.ExceptionInformation[1]))
+            return EXCEPTION_EXECUTE_HANDLER;
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    auto hs_hud_check(HostileFn original, void* t, uint32_t* uid, uint64_t p3, char p4, uint64_t& r) -> bool
+    {
+        __try { r = original(t, uid, p3, p4); return true; }
+        __except (hs_read_fault_filter(GetExceptionInformation())) { return false; }
+    }
     uint64_t hs_detour(void* t, uint32_t* uid, uint64_t p3, char p4)
     {
-        uint64_t r = reinterpret_cast<HostileFn>(g_hsTramp)(t, uid, p3, p4);
-        if ((r & 0xff) || !g_hsOn || reinterpret_cast<uintptr_t>(_ReturnAddress()) != g_hsRet) return r;
+        auto original = reinterpret_cast<HostileFn>(g_hsTramp);
+        if (!g_hsOn || reinterpret_cast<uintptr_t>(_ReturnAddress()) != g_hsRet) return original(t, uid, p3, p4);
+
+        uint64_t r = 0;
+        if (!hs_hud_check(original, t, uid, p3, p4, r))
+        {
+            // The collector skips this entry when the check fails.
+            InterlockedIncrement(&g_hsReadFaults);
+            return 0;
+        }
+        if (r & 0xff) return r;
         uint32_t obs = 0;
         if (!hs_obs_seh(t, uid, obs)) return r;
         LONG n = g_hsN;
@@ -7223,6 +7247,7 @@ namespace
         else
         {
             g_hsRet = reinterpret_cast<uintptr_t>(call + 5);
+            g_hsReadFaultAt = reinterpret_cast<uintptr_t>(fn + kHsReadFaultOffset);
             g_hsDet = new x0::hot::Detour((uint64_t)fn, (uint64_t)&hs_detour, &g_hsTramp);
             if (g_hsDet->hook()) g_hsState = "on";
             else { delete g_hsDet; g_hsDet = nullptr; g_hsTramp = 0; g_hsState = "FALHOU"; }
@@ -7355,11 +7380,14 @@ namespace
             {
                 g_hsLogAt = t;
                 LONG f = g_hsForced;
-                if (f != g_hsLogged || !g_foeListed.empty())
+                LONG readFaults = g_hsReadFaults;
+                if (f != g_hsLogged || readFaults != g_hsReadFaultsLogged || !g_foeListed.empty())
                 {
                     g_hsLogged = f;
-                    char b[200];
-                    snprintf(b, sizeof b, "NOLA natfoe: gancho hostilidade HUD %s forced=%ld listadas=%ld frescas=%ld natfoe=%d", g_hsState, (long)f, (long)g_hsN, s2n_obs_fresh_count(), C.natfoe);
+                    g_hsReadFaultsLogged = readFaults;
+                    char b[240];
+                    snprintf(b, sizeof b, "NOLA natfoe: gancho hostilidade HUD %s forced=%ld read_faults=%ld listadas=%ld frescas=%ld natfoe=%d",
+                             g_hsState, (long)f, (long)readFaults, (long)g_hsN, s2n_obs_fresh_count(), C.natfoe);
                     logl(b);
                 }
             }
