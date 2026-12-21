@@ -196,6 +196,7 @@ class World
     std::string out_am();
     bool anom_quiet(double x, double y);
     void note_proj(int id, double speed, double x0, double y0, double z0, double x1, double y1, double z1);
+    void anom_fired(Ref o);
     void set_use_deny(UseDeny f) { use_deny_ = std::move(f); }
     std::string status();
     const Tables& tables() const { return tab_; }
@@ -313,9 +314,8 @@ class World
         std::vector<AnomEnt> list;
         double list_at = 0;
         std::unordered_map<std::string, bool> inside;
-        std::unordered_map<std::string, double> sent;
-        std::unordered_map<std::string, double> tsent;
-        std::unordered_map<std::string, double> proj;
+        std::unordered_map<std::string, double> sent;     // key -> last #AN this activation sent (echo guard + cooldown)
+        std::unordered_map<std::string, double> entered;  // key -> last walk-in logged for the damage watch; not a send
         std::vector<AnomOut> relay;
         AnomQuiet quiet;
         std::vector<AnomWatch> watch;

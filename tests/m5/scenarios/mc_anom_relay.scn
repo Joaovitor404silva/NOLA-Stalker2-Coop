@@ -34,10 +34,11 @@ tick
 expect_new ANOM: 5;BP_CarouselAnomaly_C;12000,0,0;9 -> ForceActivateOnce
 expect_none repassado
 expect_none #AN:5;
-# the host's own walk-in goes to every client
+# the host's own discharge goes to every client. The pawn step is not what sends it.
 vremote 2 AN -
 pawn 12000 0 0
 time 8
+fired AN2
 tick
 expect_new OUTV0 #AN:1;BP_CarouselAnomaly_C;12000,0,0
 expect_new OUTV1 #AN:1;BP_CarouselAnomaly_C;12000,0,0

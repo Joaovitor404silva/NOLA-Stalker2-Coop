@@ -2,6 +2,32 @@
 
 [← Back to the overview](README.md)
 
+## v1.6.6 (2026-12-21)
+
+For STALKER 2 Steam build 27328483 (same game build as v1.6.5). Every player in the session must use the same version: update everyone to v1.6.6.
+
+Previous version: v1.6.5.
+
+Most of this version comes from two contributors: **MaksimsKu** (crash, menu music, quest marker, head shots, Steam joins) and **hmaiviet** (anomalies). Thank you both.
+
+### Fixed
+- **Joiner crash after some minutes of play:** a random crash on the joiner's PC (access violation while the HUD checked if an NPC is hostile) is fixed ([issue #136](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/136)).
+- **Anomalies set off by a bolt or by walking in:** the discharge now plays on the other player's PC too, in both directions ([issue #112](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/112)). Tested on expulsion anomalies; other anomaly types use the same code but were not tested one by one.
+- **Joiner's head shots counted as body hits:** the host now gets the aim from the moment of the shot, not up to 0.1 s later after recoil. In our test a joiner's head shot was applied on the host as a head hit.
+- **Quest "Like a Moth to the Flame":** the map marker of a psi-antenna the joiner destroyed is now removed on the joiner's map. Not covered: an antenna that only the host destroyed.
+- **Menu music that kept playing for the joiner:** after joining, the joiner now gets the game's own "press any button" prompt, like the host. That key press is what stops the menu music.
+
+### Changed
+- **Joining over Steam:** the host now sends the world to a joiner at a steady pace (about 275 KB/s) instead of all at once. This is meant to fix "signal lost" right after joining and "Disconnected from the host" after a host save over Steam. **Joining takes about 20 s longer**, on LAN too. We tested the pacing on LAN only, not over the Steam relay. `sxrate=0` in the host's `C:\nola_bridge\flags.txt` brings the old behaviour back.
+
+### Notes
+- A mutant standing on a trader's spot is no longer treated as that trader (a report had a joiner hit by a Snork they could not see attack). This is in v1.6.6 but our test could not confirm it in game.
+- The joiner's menu music fix was checked by the prompt and the key press, not by ear. If the music still plays for you, tell us.
+- Each fix has a flag that turns it off in `C:\nola_bridge\flags.txt`: `shotfire=0`, `qmarkbr=0`, `lsclkey=0`, `sxrate=0`.
+
+### Install
+Unzip `NOLA-Auto.zip` on every PC and run `install.bat`, or follow `MANUAL_INSTALL.md` in `NOLA-Manual.zip`. Installing over v1.6.5 is fine: the installer undoes the old install first, then installs the new one.
+
 ## v1.6.5 (2026-12-17)
 
 For STALKER 2 Steam build 27328483 (same game build as v1.6.4). Every player in the session must use the same version: update everyone to v1.6.5.

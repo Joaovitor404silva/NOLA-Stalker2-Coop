@@ -189,6 +189,7 @@ namespace s2r
         }
         c.slot_silent = x0::fd("peersilent", 5);
         c.slot_left = x0::fd("peerleft", 60);
+        c.sx_rate = x0::fd("sxrate", 250);
         if (c.maxclients > 1)
         {
             std::string t;

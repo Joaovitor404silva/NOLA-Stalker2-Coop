@@ -732,6 +732,12 @@ struct Runner
         else if (c == "kill") e.objs[(size_t)idx(1)].dead = true;
         else if (c == "deny") e.deny.insert(t[1]);
         else if (c == "throwat") w->note_proj((int)num(1), num(2), num(3), num(4), num(5), num(6), num(7), num(8));
+        else if (c == "fired")
+        {
+            int i = e.find(t[1]);
+            if (i < 0) { ++fails; std::printf("BAD fired %s\n", t[1].c_str()); }
+            else w->anom_fired(FakeEnv::ref(i));
+        }
         else if (c == "vpid") e.vpid[(int)num(1)] = (int)num(2);
         else if (c == "tick") tick();
         else if (c == "loop")

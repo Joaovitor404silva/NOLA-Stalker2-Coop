@@ -2429,7 +2429,7 @@ namespace s2r
             serve(wid, pkg_, pkg_crc_, obj, send, stats);
         }
 
-        void SaveXfer::serve(const std::string& wid, const std::string& pkg_, uint32_t pkg_crc_, const V& obj, const Send& send, SxStats& stats)
+        int SaveXfer::serve(const std::string& wid, const std::string& pkg_, uint32_t pkg_crc_, const V& obj, const Send& send, SxStats& stats, int maxk)
         {
             uint64_t n = (pkg_.size() + SX_CH - 1) / SX_CH;
             V o = V::Object();
@@ -2444,7 +2444,7 @@ namespace s2r
             bool wid_ok = pr.ec == std::errc();
             int k = 0;
             const V* r = obj.get("r");
-            if (!r) return;
+            if (!r) return 0;
             if (r->t != V::array) throw SxError("TypeError('r')");
             size_t lim = std::min<size_t>(r->a.size(), 16);
             for (size_t ri = 0; ri < lim; ++ri)
@@ -2457,7 +2457,7 @@ namespace s2r
                 int64_t hi = std::min<int64_t>((int64_t)n, b + 1);
                 for (int64_t i = lo; i < hi; ++i)
                 {
-                    if (k >= SX_WIN) return;
+                    if (k >= SX_WIN || k >= maxk) return k;
                     if (!wid_ok || i > 0xFFFFFFFFll) throw SxError("error('argument out of range')");
                     std::string d = "S2";
                     d.push_back((char)PROTO);
@@ -2472,6 +2472,7 @@ namespace s2r
                     stats.sent++;
                 }
             }
+            return k;
         }
 
         void SaveXfer::reset()
@@ -2855,6 +2856,7 @@ namespace s2r
                 std::string akey, sid, last_sid, want_id;
                 proto::Assembler asmb;
                 double last_rx = -1, silent_at = 0, peer_at = -1e9, want_at = -1e9;
+                double sx_tok = proto::SX_WIN, sx_tok_at = -1;  // sxrate budget of world package chunks for this joiner
                 uint64_t peer_n = 0, rx = 0;
                 std::map<std::string, double> fwd;
             };
@@ -3153,7 +3155,20 @@ namespace s2r
                 if (it != pkgs.end())
                 {
                     it->second.used = now;
-                    proto::SaveXfer::serve(wid, it->second.b, it->second.crc, obj, snd, sxs);
+                    int maxk = proto::SX_WIN;
+                    if (cfg.sx_rate > 0)
+                    {
+                        if (k.sx_tok_at >= 0) k.sx_tok = std::min<double>(proto::SX_WIN, k.sx_tok + (now - k.sx_tok_at) * cfg.sx_rate);
+                        k.sx_tok_at = now;
+                        maxk = (int)k.sx_tok;
+                        if (maxk <= 0)
+                        {
+                            sxs.paced++;
+                            return;
+                        }
+                    }
+                    int sent = proto::SaveXfer::serve(wid, it->second.b, it->second.crc, obj, snd, sxs, maxk);
+                    if (cfg.sx_rate > 0) k.sx_tok -= sent;
                     return;
                 }
                 if (std::find(q.begin(), q.end(), wid) == q.end())
@@ -4398,8 +4413,9 @@ namespace s2r
                                 (unsigned long long)hub->byes_rx));
                         if (hub->sxs.any())
                         {
-                            say(fmt("relay sx 10s: chunks sent=%llu recv=%llu done=%llu crc_bad=%llu requests=%llu", (unsigned long long)hub->sxs.sent,
-                                    (unsigned long long)hub->sxs.recv, (unsigned long long)hub->sxs.done, (unsigned long long)hub->sxs.crcbad, (unsigned long long)hub->sxs.req));
+                            say(fmt("relay sx 10s: chunks sent=%llu recv=%llu done=%llu crc_bad=%llu requests=%llu paced=%llu (sxrate %.0f/s)", (unsigned long long)hub->sxs.sent,
+                                    (unsigned long long)hub->sxs.recv, (unsigned long long)hub->sxs.done, (unsigned long long)hub->sxs.crcbad, (unsigned long long)hub->sxs.req,
+                                    (unsigned long long)hub->sxs.paced, cfg.sx_rate));
                             hub->sxs = proto::SxStats{};
                         }
                     }

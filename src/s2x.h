@@ -304,6 +304,7 @@ namespace x0
     bool key_down(int vk);
 
     int hook(Mod m, const wchar_t* ufunc, bool post_hook, std::function<void(const Ref& self)> cb);
+    int hook_event(Mod m, const wchar_t* event_name, std::function<void(const Ref& self)> cb);
 
     bool read_text(const std::wstring& path, std::string& out);
     bool read_bin(const std::wstring& path, std::string& out);

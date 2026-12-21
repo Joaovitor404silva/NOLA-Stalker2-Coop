@@ -25,6 +25,7 @@ KV = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$")
 CUT = re.compile(r"^C_|Cutscene")
 TRADE = re.compile(r"Trad|Barter|Vendor|Shop", re.I)
 KEEP = ("StartForcedDialog", "IsComment", "OverrideDialogTopic", "DialogChainPrototypeSID", "LoopSequence")
+MARKER_WHY = "marcador do diario de uma copia _S2C le este no tecnico de missao so do host por Bridge: o inicio local passa pelo mute (qmarkbr)"
 MEMBER = re.compile(r"^\s*\[\d+\]\s*=\s*(\S*)\s*$")
 
 
@@ -97,6 +98,27 @@ def bridges(root):
                     chain = v
                 elif k in ("ConditionType", "LinkedNodePrototypeSID"):
                     cond[-1][k] = v
+    return out
+
+
+def marker_bridges(root):
+    """LinkedNodePrototypeSID of Bridge conditions inside Markers of the NOLA replay copies (QuestReplay_ClientOnly)."""
+    out = set()
+    for p in sorted(glob.glob(os.path.join(root, "**", "*.cfg"), recursive=True)):
+        st = []
+        with open(p, encoding="utf-8-sig", errors="replace") as f:
+            for ln in f:
+                m = OPEN.match(ln)
+                if m:
+                    st.append(m.group(1))
+                    continue
+                if CLOSE.match(ln):
+                    if st:
+                        st.pop()
+                    continue
+                m = KV.match(ln)
+                if m and m.group(1) == "LinkedNodePrototypeSID" and "Markers" in st:
+                    out.add(m.group(2))
     return out
 
 
@@ -216,12 +238,18 @@ def main():
             if anypin and b in nodes and nodes[b]["t"] == "Technical" and nodes[b]["q"] in muted:
                 rows.append("B\t%s\t%s\tcondicao Bridge do dialogo le um no de missao so do host: o cliente roda o no antes da cena se o host ja passou\n" % (s, b))
                 nb += 1
+    nm = 0
+    for b in sorted(marker_bridges(os.path.join(ROOT, "modwork", "s2coop", "paksrc", "QuestReplay_ClientOnly"))):
+        if b in nodes and nodes[b]["t"] == "Technical" and nodes[b]["q"] in muted:
+            rows.append("M\t%s\t%s\n" % (b, MARKER_WHY))
+            nm += 1
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         f.writelines(rows)
 
     fam = Counter(v if not v.startswith("dentro") else "dentro" for v in muted.values())
     print("%d quest nodes, %d quests, live %d, muted %d %s, frontier containers %d, SetDialog %d, scenes %s -> %s" % (len(nodes), len(quests), len(live), len(muted), dict(fam), len(frontier), len(dlg), dict(Counter(scn.values())), OUT))
     print("B rows (scene dialog reads a host-only node by a Bridge condition): %d" % nb)
+    print("M rows (an _S2C journal marker reads a host-only Technical node by a Bridge condition): %d" % nm)
     print("seed %d: covered %d, uncovered %d %s; frontier not in seed %d %s" % (len(seed), len(seed) - len(uncovered), len(uncovered), uncovered[:8], len(extra_front), extra_front[:8]))
     print("NOLA paksrc nodes inside muted quests (dir, suffix): " + " ".join("%s/%s=%d" % (k[0], k[1], v) for k, v in sorted(inside.items())))
 

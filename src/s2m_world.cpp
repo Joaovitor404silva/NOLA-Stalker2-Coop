@@ -2039,11 +2039,6 @@ std::string World::out_p()
     return s;
 }
 
-static bool grav_field(const std::string& cls)
-{
-    return cls == "BP_CarouselAnomaly_C" || cls == "BP_SpringboardAnomaly_C" || cls == "BP_PillowAnomaly_C" || cls == "BP_FlycatcherAnomaly_C";
-}
-
 // trigger volume of a projectile: radius r and half-height h (both x actor scale) as listed; no 200 cm player-capsule floor
 static bool in_vol(double ax, double ay, double az, double ar, double ah, double x, double y, double z)
 {
@@ -2126,14 +2121,15 @@ void World::anom_tick()
     for (auto& a : A.list)
     {
         bool inside = (a.x - pp.x) * (a.x - pp.x) + (a.y - pp.y) * (a.y - pp.y) <= a.r * a.r && std::fabs(pp.z - a.z) <= std::max(a.h, 200.0);
-        auto st = A.sent.find(a.key);
-        double last = st == A.sent.end() ? -1e9 : st->second;
+        auto st = A.entered.find(a.key);
+        double last = st == A.entered.end() ? -1e9 : st->second;
+        // Walking in starts the damage watch only. The dismissal itself is OnActivationStateStarted (anom_fired): the game
+        // calls that when the anomaly actually discharges, for a bolt or a body, and that is what sends #AN.
         if (inside && !A.inside.count(a.key) && now - last >= a.cd)
         {
-            A.sent[a.key] = now;
+            A.entered[a.key] = now;
             ++A.seq;
             std::string e = fmt("%d;%s;%s", A.seq, a.cls.c_str(), a.key.c_str());
-            A.out.push_back(AnomOut{e, now + 3});
             env_.log("NOLA ANOM: entrei em " + e);
             anom_watch_begin(a, now);
         }
@@ -2160,11 +2156,6 @@ void World::anom_tick()
         if (now - it->second > 30) it = A.seen.erase(it);
         else ++it;
     }
-    for (auto it = A.proj.begin(); it != A.proj.end();)
-    {
-        if (now - it->second > 30) it = A.proj.erase(it);
-        else ++it;
-    }
     for (auto it = A.bolt.begin(); it != A.bolt.end();)
     {
         if (now - it->second > 30) it = A.bolt.erase(it);
@@ -2185,13 +2176,11 @@ void World::anom_prune(double now)
     }
 }
 
-// A bolt or grenade I threw sets off a gravitational field. The game's own activation is not observed (no proven hook on the
-// Anomaly state; the walk-in path is the same geometric rule), so this follows the stock trigger: the path between two samples
-// crosses the listed volume (in_vol) moving at least the anomaly's ActivationSpeedThreshold (anom_dmg.tsv speed, cm/s).
-// One #AN per projectile (id) per anomaly, per anomaly at most once per cooldown. Throw sends stay out of A.sent: that map is
-// the walk-in echo filter of anom_recv, and a bolt of mine must not swallow the partner walking into the same field.
+// A bolt that crosses the listed volume is remembered for the damage verdict only (#58: a walk-in right after takes no damage
+// because the anomaly is recharging). It does not send #AN. Dismissal sync is anom_fired, the game's OnActivationStateStarted.
 void World::note_proj(int id, double speed, double x0, double y0, double z0, double x1, double y1, double z1)
 {
+    (void)id;
     if (!anom_ready()) return;
     Vec3 pp;
     int64_t pid = 0;
@@ -2204,22 +2193,38 @@ void World::note_proj(int id, double speed, double x0, double y0, double z0, dou
         auto dr = tab_.anomdmg.find(a.cls);
         double thr = dr == tab_.anomdmg.end() ? 0.0 : dr->second.speed;
         if (speed < thr || !seg_vol(a.x, a.y, a.z, a.r, a.h, x0, y0, z0, x1, y1, z1)) continue;
-        // any class: my own bolt set this anomaly off here, so it recharges for its stock Cooldown and a walk-in right after
-        // takes no damage by design (the damage verdict of anom_watch_tick names it, #58)
         A.bolt[a.key] = now;
-        if (!grav_field(a.cls)) continue;
-        std::string pk = fmt("%d|%s", id, a.key.c_str());
-        if (A.proj.count(pk)) continue;
-        A.proj[pk] = now;
-        auto st = A.tsent.find(a.key);
-        double last = st == A.tsent.end() ? -1e9 : st->second;
-        if (now - last < a.cd) continue;
-        A.tsent[a.key] = now;
-        ++A.seq;
-        std::string e = fmt("%d;%s;%s", A.seq, a.cls.c_str(), a.key.c_str());
-        A.out.push_back(AnomOut{e, now + 3});
-        env_.log(fmt("NOLA ANOM: projetil %d a %.0f cm/s em %s", id, speed, e.c_str()));
     }
+}
+
+// The anomaly actor just entered its activation state. self is that actor: class + world position name it, and the other
+// game resolves the same class within 3 m (anom_recv) and calls ForceActivateOnce. One #AN per anomaly per cooldown.
+// ForceActivateOnce on this PC calls the same state function; A.fao marks that copy so it is not sent back.
+void World::anom_fired(Ref o)
+{
+    if (!anom_ready() || !env_.valid(o)) return;
+    std::string c = first_token(env_.full_name(o));
+    auto row = tab_.anomaly.find(c);
+    if (row == tab_.anomaly.end()) return;
+    Vec3 q;
+    if (!env_.location(o, q) || !placed(q)) return;
+    std::string key = fmt("%.0f,%.0f,%.0f", q.x, q.y, q.z);
+    double now = env_.now();
+    Anom& A = anom_;
+    auto forced = A.fao.find(key);
+    if (forced != A.fao.end() && now - forced->second < 3.0)
+    {
+        env_.log("NOLA ANOM: " + c + ";" + key + " eco do ForceActivateOnce");
+        return;
+    }
+    double cd = std::max((double)row->second.cd, env_.flag("anomcd", 3));
+    auto st = A.sent.find(key);
+    if (st != A.sent.end() && now - st->second < cd) return;
+    A.sent[key] = now;
+    ++A.seq;
+    std::string e = fmt("%d;%s;%s", A.seq, c.c_str(), key.c_str());
+    A.out.push_back(AnomOut{e, now + 3});
+    env_.log("NOLA ANOM: disparou " + e);
 }
 
 void World::anom_watch_begin(const AnomEnt& a, double now)
@@ -2371,9 +2376,16 @@ void World::anom_recv(const std::string& rem, const std::string& pre, double now
                 A.quiet.y = y;
                 A.quiet.r = row->second.r + 300.0;
                 env_.note_anom_quiet(x, y, A.quiet.r, A.quiet.until);
-                bool ok = env_.call(best, "ForceActivateOnce", {});
                 Vec3 bq;
-                if (ok && env_.location(best, bq)) A.fao[fmt("%.0f,%.0f,%.0f", bq.x, bq.y, bq.z)] = now;
+                std::string fk;
+                if (env_.location(best, bq))
+                {
+                    fk = fmt("%.0f,%.0f,%.0f", bq.x, bq.y, bq.z);
+                    A.fao[fk] = now;
+                }
+                bool ok = env_.call(best, "ForceActivateOnce", {});
+                if (!ok && !fk.empty()) A.fao.erase(fk);
+                else if (ok && env_.location(best, bq)) A.fao[fmt("%.0f,%.0f,%.0f", bq.x, bq.y, bq.z)] = now;
                 env_.log(fmt("NOLA ANOM: %s -> ForceActivateOnce a %.0f cm ok=%s %s", ent.c_str(), std::sqrt(bd), tf(ok), ok ? "" : "erro"));
             }
             else env_.log("NOLA ANOM: " + ent + " sem essa anomalia a 3 m aqui (nao carregada ou nao existe neste PC)");

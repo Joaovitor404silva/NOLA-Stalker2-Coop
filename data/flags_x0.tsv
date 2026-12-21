@@ -92,6 +92,7 @@ slead	i	1
 slockbrk	i	1
 slockwin	i	1
 slootshare	i	1
+slsclkey	i	1
 slsgate	i	1
 slshostskip	i	0
 slshold	i	1
@@ -448,6 +449,7 @@ swstrip	i	1
 sx0errmax	i	5
 sx0seh	i	0
 sx0ttl	f	1.0
+sqmarkbr	i	1
 sqmuteq	i	1
 sqnote	i	1
 sqcopyr	i	1
@@ -506,6 +508,7 @@ semmirror	i	1
 semalign	f	3
 snatclock	i	1
 sshotclaim	i	1
+sshotfire	i	1
 stgtfar	i	1
 sanomdmgchk	i	1
 sanomhp	i	1
@@ -575,3 +578,4 @@ sqbridge	i	1
 spsyguard	i	1
 spsyguardsec	f	8
 scrashlog	i	1
+ssxrate	f	250

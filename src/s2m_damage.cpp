@@ -500,6 +500,10 @@ namespace s2m::damage
             int64_t seq = 0;
             struct E { double t; std::string s; };
             std::vector<E> q;
+            // shotfire: the camera ray read in on_shot_sound, at the shot itself. shots_out_tick runs on t100 and read the camera
+            // up to 100 ms later, after recoil and scope sway, so the host traced a ray that could miss the head the guest hit.
+            struct Ray { bool ok; Vec3 o, d; };
+            std::vector<Ray> rays;
         } SO;
 
         struct WStat { double v[5]; };
@@ -1319,7 +1323,9 @@ namespace s2m::damage
             if (!ow.valid() || !ow.same(lp)) return;
             if (F_shotdetect.i() == 1) SO.pending++;
             Vec3 o, d;
-            if (!camera_ray(o, d)) return;
+            bool ok = camera_ray(o, d);
+            if (F_shotdetect.i() == 1 && x0::fi("shotfire", 1) == 1 && SO.rays.size() < 64) SO.rays.push_back({ok, o, d});
+            if (!ok) return;
             m01::note_local_shot(o, d);
         }
 
@@ -1331,6 +1337,8 @@ namespace s2m::damage
             int n = SO.pending;
             if (n == 0) return;
             SO.pending = 0;
+            std::vector<SOut::Ray> fired;
+            fired.swap(SO.rays);
             Vec3 o, d;
             if (!camera_ray(o, d)) { x0::log("SHOT camera erro camera ilegivel"); return; }
             load_tables();
@@ -1355,11 +1363,20 @@ namespace s2m::damage
                 tail = fmt("%.2f;%.2f;%.0f;%.0f;%.3f;%.2f", ws->v[0], ws->v[1], ws->v[2], ws->v[3], ws->v[4], mult);
             }
             double now = x0::now();
+            int atFire = 0;
             for (int k = 0; k < n; ++k)
             {
+                Vec3 ko = o, kd = d;
+                if (k < (int)fired.size() && fired[k].ok)
+                {
+                    ko = fired[k].o;
+                    kd = fired[k].d;
+                    ++atFire;
+                }
                 SO.seq++;
-                SO.q.push_back({now, fmt("%lld;%.1f;%.1f;%.1f;%.5f;%.5f;%.5f;", (long long)SO.seq, o.x, o.y, o.z, d.x, d.y, d.z) + tail});
+                SO.q.push_back({now, fmt("%lld;%.1f;%.1f;%.1f;%.5f;%.5f;%.5f;", (long long)SO.seq, ko.x, ko.y, ko.z, kd.x, kd.y, kd.z) + tail});
             }
+            if (atFire < n && x0::fi("shotfire", 1) == 1) x0::logf("SHOT real: %d de %d disparo(s) sem o raio do momento do tiro (shotfire): raio atual da camera", n - atFire, n);
             x0::logf("SHOT real: %d disparo(s), seq ate %lld, arma=%s (%s) origem %.0f,%.0f,%.0f dir %.3f,%.3f,%.3f", n, (long long)SO.seq, wname.c_str(),
                      ws ? "tabela" : "dano fixo", o.x, o.y, o.z, d.x, d.y, d.z);
         }
