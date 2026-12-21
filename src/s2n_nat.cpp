@@ -3038,7 +3038,7 @@ namespace
             if (d2 > (Rh + C.natvendr) * (Rh + C.natvendr)) { H.fd.seen(reinterpret_cast<uintptr_t>(o), false, now); continue; }
             bool alN = host_live(o);
             H.fd.seen(reinterpret_cast<uintptr_t>(o), alN && d2 <= Rh2, now);
-            if (C.natvend && alN) liveNear.push_back({o, x, y});
+            if (C.natvend && alN && !cls_mut(cls_of(o))) liveNear.push_back({o, x, y});  // traders are humans: a mutant next to a vendor row is never its vendor
             if (d2 <= (H.sel.count(o) ? Rh2 : R2)) nearL.push_back({o, d2});
         }
         H.nu.clear(); H.nNu = 0; H.nuDue = C.natpark != 0;
@@ -3151,7 +3151,7 @@ namespace
                 if (any && u > 0) { ++H.nNu; if (!g.empty()) ++H.nQgNu; }
             }
             if (d2 > VR2) continue;
-            if (C.natvend && al) liveNear.push_back({o, x, y});
+            if (C.natvend && al && !cls_mut(cls_of(o))) liveNear.push_back({o, x, y});  // traders are humans (see above)
             if (d2 <= Rh2) nearL.push_back({o, x, y});
         }
         H.vendRows = C.natvend ? vend_pick(liveNear, csA, NR, H.vend) : 0;
@@ -7170,6 +7170,7 @@ namespace
     const char* g_hsState = "nao instalado";
     bool g_hsTried = false;
     volatile LONG g_hsOn = 0, g_hsForced = 0, g_hsN = 0;
+    volatile LONG g_hsNoAi = 0;            // calls answered "no" without the original: observer has no AI state (see hs_no_ai_seh)
     volatile LONG g_hsLuid[kHsMax] = {};   // listed copies' luids (game thread writes, detour reads)
     volatile LONG g_hsHit[kHsMax] = {};    // 1 = the detour forced "hostile" for g_hsLuid[i] since the last log
     volatile LONG g_hsPid = -1;
@@ -7187,8 +7188,33 @@ namespace
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
+    // The original reads observer targeting +0x100 -> +0xc with no null test (exe+0x21a9442/9). A copy's targeting can have no
+    // AI state there (released or being destroyed) while it is still in an observer list the HUD collector walks, and the game then
+    // crashed with an access violation reading 0xc (crash report 2026-12-17, joiner, v1.6.5: exe+0x21a9449 called from exe+0x693f28
+    // through this detour). Such an observer cannot be judged hostile, so answer "no" instead of calling the original.
+    // A second report (public issue #136, 2026-12-18, joiner, v1.6.5) has the same address reading 0xb: the pointer there was -1,
+    // not null. So the pointer must be a user-space address and the byte the original reads at +0xc must be readable.
+    auto hs_no_ai_seh(void* t) -> bool
+    {
+        __try
+        {
+            if (!t) return true;
+            auto* ai = *reinterpret_cast<volatile uint8_t**>(static_cast<uint8_t*>(t) + 0x100);
+            const uintptr_t a = reinterpret_cast<uintptr_t>(ai);
+            if (a < 0x10000 || a > 0x00007FFFFFFFFFFFull) return true;
+            volatile uint8_t probe = ai[0xc];
+            (void)probe;
+            return false;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return true; }
+    }
     uint64_t hs_detour(void* t, uint32_t* uid, uint64_t p3, char p4)
     {
+        if (hs_no_ai_seh(t))
+        {
+            InterlockedIncrement(&g_hsNoAi);
+            return 0;
+        }
         uint64_t r = reinterpret_cast<HostileFn>(g_hsTramp)(t, uid, p3, p4);
         if ((r & 0xff) || !g_hsOn || reinterpret_cast<uintptr_t>(_ReturnAddress()) != g_hsRet) return r;
         uint32_t obs = 0;
@@ -7311,7 +7337,7 @@ namespace
         if (op > 0)
         {
             bool first = !e.foeOn;
-            if (C.natfoe & 8) hs_install();
+            if (C.natfoe & 9) hs_install();  // bit 1 lists copies (the guard in hs_detour), bit 8 also forces hostile
             int r = foe_call(e, 1, first, first ? "host: em ameaca e focado num jogador" : "renovacao");
             e.foeAt = now;
             if (r == 0) { e.foeOn = true; g_foeListed.insert(e.luid); first ? ++g_foeAdd : ++g_foeRef; hs_sync(); }
@@ -7354,12 +7380,13 @@ namespace
             if (t - g_hsLogAt >= 10.0)
             {
                 g_hsLogAt = t;
-                LONG f = g_hsForced;
-                if (f != g_hsLogged || !g_foeListed.empty())
+                LONG f = g_hsForced, na = g_hsNoAi;
+                if (f + na != g_hsLogged || !g_foeListed.empty())
                 {
-                    g_hsLogged = f;
-                    char b[200];
-                    snprintf(b, sizeof b, "NOLA natfoe: gancho hostilidade HUD %s forced=%ld listadas=%ld frescas=%ld natfoe=%d", g_hsState, (long)f, (long)g_hsN, s2n_obs_fresh_count(), C.natfoe);
+                    g_hsLogged = f + na;
+                    char b[240];
+                    snprintf(b, sizeof b, "NOLA natfoe: gancho hostilidade HUD %s forced=%ld sem_ia=%ld listadas=%ld frescas=%ld natfoe=%d", g_hsState, (long)f, (long)na, (long)g_hsN,
+                             s2n_obs_fresh_count(), C.natfoe);
                     logl(b);
                 }
             }

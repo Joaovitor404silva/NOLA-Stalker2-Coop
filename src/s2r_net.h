@@ -178,8 +178,8 @@ namespace s2r
 
         struct SxStats
         {
-            uint64_t sent = 0, recv = 0, done = 0, crcbad = 0, req = 0;
-            bool any() const { return sent || recv || done || crcbad || req; }
+            uint64_t sent = 0, recv = 0, done = 0, crcbad = 0, req = 0, paced = 0;  // paced: asks left unanswered by the sxrate budget
+            bool any() const { return sent || recv || done || crcbad || req || paced; }
         };
 
         class SaveXfer
@@ -193,7 +193,8 @@ namespace s2r
             void tick(double now, const Send& send);
             SxStats stats;
 
-            static void serve(const std::string& wid, const std::string& pkg, uint32_t crc, const js::V& obj, const Send& send, SxStats& stats);
+            // maxk: most chunks this call may send (the host's sxrate budget); returns the chunks sent
+            static int serve(const std::string& wid, const std::string& pkg, uint32_t crc, const js::V& obj, const Send& send, SxStats& stats, int maxk = SX_WIN);
 
           private:
             std::wstring p(const wchar_t* name) const;
@@ -252,6 +253,10 @@ namespace s2r
         bool local_only = false;
         double slot_silent = 5;
         double slot_left = 60;
+        // sxrate: world package chunks per second the host serves to one joiner (0 = no limit). The joiner asks for 64 chunks
+        // every 50 ms (~1.4 MB/s); over the Steam relay that filled Steam's send queue (EResult 25 LimitExceeded), ~97% of the
+        // chunks were dropped, and the game traffic starved with them (guest saw 'signal lost' right after joining).
+        double sx_rate = 250;
         double peer_gap = 0.1;
         std::set<std::string> relay_tags;
         std::string disc_name;

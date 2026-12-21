@@ -49,6 +49,11 @@ namespace
 
     x0::Flag F_lsskip("lsskip");
     x0::Flag F_lsgate("lsgate");
+    // lsclkey (guest menu music, same cause as #73 on the host): the stock "press any button" key press is what stops the menu /
+    // loading screen music. 1 = on a client the screen is not ended for the player (no exe+0x355621e call): when the host world is
+    // ready the gate only lets keys through again and puts the stock prompt back, and the skip path keeps the prompt; 0 = old
+    // behaviour (the client's screen is ended without a key, and the menu music keeps playing in the world).
+    x0::Flag F_lsclkey("lsclkey");
     x0::Flag F_lshostskip("lshostskip");
     x0::Flag F_lsrad("lsrad");
     uint64_t g_tramp = 0, g_pressTramp = 0;
@@ -161,12 +166,13 @@ namespace
             x0::logf("NOLA LS gate: carga #%d: tela de carga sumiu antes da liberacao (%s, %.1f s)", g_n, why, x0::now() - h.t0);
             return;
         }
-        bool ok = press(h.w);
+        bool key = x0::is_client() && F_lsclkey.on();
+        bool ok = key ? true : press(h.w);
         g_last = why;
         if (h.dose.on)
             x0::logf("NOLA LS gate: carga #%d: radiation %.2f while the screen was held, %.2f at release (rise put back %d times)", g_n, h.dose.at, h.dose.last, h.dose.held);
-        x0::logf("NOLA LS gate: carga #%d liberada apos %.1f s (%s; teclas engolidas %d; exe+0x355621e ok=%s, t=%lld ms)", g_n, x0::now() - h.t0, why, h.keys, ok ? "true" : "false",
-                 (long long)x0::wall_ms());
+        x0::logf("NOLA LS gate: carga #%d liberada apos %.1f s (%s; teclas engolidas %d; %s, t=%lld ms)", g_n, x0::now() - h.t0, why, h.keys,
+                 key ? "lsclkey: prompt 'aperte qualquer botao' devolvido ao jogador" : ok ? "exe+0x355621e ok=true" : "exe+0x355621e ok=false", (long long)x0::wall_ms());
     }
 
     void main_menu()
@@ -356,6 +362,11 @@ namespace
         }
         if (y == lsx::Why::nowait || y == lsx::Why::off) return;
         ++g_n;
+        if (y == lsx::Why::skip && x0::is_client() && F_lsclkey.on())
+        {
+            x0::logf("NOLA LS: carga #%d completa, cliente: tela 'aperte qualquer botao' mantida (lsclkey: a tecla do jogador para a musica do menu)", g_n);
+            return;
+        }
         if (y != lsx::Why::skip)
         {
             x0::logf("NOLA LS: carga #%d completa, tela 'aperte qualquer botao' mantida (%s)", g_n, lsx::why_name(y));

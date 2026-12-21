@@ -4,6 +4,7 @@
 #ifndef RC_UNREAL_DISABLE_PROPERTY_DEPRECATION_WARNINGS
 #define RC_UNREAL_DISABLE_PROPERTY_DEPRECATION_WARNINGS
 #endif
+#include <atomic>
 #include <Windows.h>
 #include "s2x_int.h"
 #include "s2x_hot.h"
@@ -123,6 +124,41 @@ namespace x0::in
     static std::vector<std::pair<int, Ref>> g_hq;
     static int64_t g_hdrop = 0;
 
+    constexpr int kEvBase = 100000, kEvMax = 8;
+    struct EvHook
+    {
+        Mod m;
+        std::wstring name;
+        std::function<void(const Ref&)> cb;
+        int errs = 0;
+        bool off = false;
+    };
+    static std::deque<EvHook>& ev_hooks()
+    {
+        static std::deque<EvHook> h;
+        return h;
+    }
+    static std::atomic<uint64_t> g_evKey[kEvMax];
+    static std::atomic<int> g_evN{0};
+    static bool g_evOn = false;
+    static std::atomic<int64_t> g_evHits{0};
+
+    static void ev_fire(UObject* ctx, UFunction* f)
+    {
+        int n = g_evN.load(std::memory_order_relaxed);
+        if (n <= 0 || !f || !ctx) return;
+        uint64_t k = name_key(f->GetNamePrivate());
+        for (int i = 0; i < n; ++i)
+        {
+            if (g_evKey[i].load(std::memory_order_relaxed) != k) continue;
+            Ref r = Ref::of(ctx);
+            g_evHits.fetch_add(1, std::memory_order_relaxed);
+            std::lock_guard<std::mutex> g(g_hmu);
+            if (g_hq.size() >= 4096) { ++g_hdrop; return; }
+            g_hq.push_back({kEvBase + i, r});
+        }
+    }
+
     static void hook_fire(UnrealScriptFunctionCallableContext& ctx, void* data)
     {
         int id = (int)(intptr_t)data;
@@ -154,6 +190,17 @@ namespace x0::in
             h.done = true;
             log("NOLA x0 hook: " + w2u(h.path) + (h.post ? " (post)" : " (pre)") + " registered for " + mod_name(h.m));
         }
+        auto& E = ev_hooks();
+        if (!E.empty() && !g_evOn)
+        {
+            g_evOn = true;
+            int n = (int)std::min<size_t>(E.size(), kEvMax);
+            for (int i = 0; i < n; ++i) g_evKey[i].store(name_key(FName(E[i].name.c_str(), FNAME_Add)), std::memory_order_relaxed);
+            g_evN.store(n, std::memory_order_release);
+            x0::hot::cb(Unreal::Hook::RegisterProcessEventPreCallback(
+                [](Unreal::Hook::TCallbackIterationData<void>&, UObject* c, UFunction* f, void*) { ev_fire(c, f); }, {false, false, STR("NolaNative"), STR("x0event")}));
+            for (int i = 0; i < n; ++i) log("NOLA x0 event: " + w2u(E[i].name) + " (ProcessEvent, any class) registered for " + mod_name(E[i].m));
+        }
         std::vector<std::pair<int, Ref>> q;
         {
             std::lock_guard<std::mutex> g(g_hmu);
@@ -161,6 +208,14 @@ namespace x0::in
         }
         for (auto& [id, r] : q)
         {
+            if (id >= kEvBase)
+            {
+                if (id - kEvBase >= (int)E.size()) continue;
+                EvHook& e = E[id - kEvBase];
+                if (!port(e.m) && e.m != Mod::x0) continue;
+                sched().guard("event", e.m, e.errs, e.off, [&] { e.cb(r); });
+                continue;
+            }
             if (id < 0 || id >= (int)H.size()) continue;
             Hook& h = H[id];
             if (!port(h.m) && h.m != Mod::x0) continue;
@@ -967,5 +1022,16 @@ namespace x0
         h.cb = std::move(cb);
         H.push_back(std::move(h));
         return (int)H.size() - 1;
+    }
+
+    int hook_event(Mod m, const wchar_t* event_name, std::function<void(const Ref& self)> cb)
+    {
+        auto& E = in::ev_hooks();
+        in::EvHook e;
+        e.m = m;
+        e.name = event_name ? event_name : L"";
+        e.cb = std::move(cb);
+        E.push_back(std::move(e));
+        return (int)E.size() - 1;
     }
 }

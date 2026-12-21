@@ -216,6 +216,7 @@ namespace
     std::vector<std::wstring> g_mp;
     std::vector<std::string> g_why;
     volatile LONG g_muteQ = 0;
+    volatile LONG g_qmarkbr = 1;  // qmarkbr flag (game thread writes, start hook reads)
     struct MLog
     {
         std::wstring sid, quest;
@@ -232,6 +233,13 @@ namespace
         char kind = 'S';
     };
     std::unordered_map<std::wstring, ScnRow> g_scn;
+    // qmarkbr: Technical nodes of host-only quests that a journal marker of an _S2C replay copy reads by a Bridge condition
+    // (qmute_client.txt M rows, e.g. Swamp_L_E05_MQ01_Technical_TowerDestroyed removes the psi-antenna marker of
+    // E05_MQ05_DestroyKrivenkoDevices). Muted on the client, the marker could never be removed there. When the client's own
+    // graph starts such a node (the guest broke the antenna) it passes the mute; its children stay muted by their quest.
+    std::unordered_set<std::wstring> g_mkNodes;
+    volatile LONG g_mkPass = 0;
+    std::vector<std::wstring> g_mkRan;
     std::wstring g_scAllow;
     s2m_qbridge::Allow g_bnAllow;
     std::vector<std::wstring> g_bnRan;
@@ -385,6 +393,14 @@ namespace
                 }
                 ReleaseSRWLockExclusive(&g_mlk);
                 if (al) hit = false;
+            }
+            if (hit && sidOk && g_qmarkbr && g_mkNodes.count(s))
+            {
+                hit = false;
+                InterlockedIncrement(&g_mkPass);
+                AcquireSRWLockExclusive(&g_mlk);
+                if (g_mkRan.size() < 64) g_mkRan.push_back(s);
+                ReleaseSRWLockExclusive(&g_mlk);
             }
             if (hit)
             {
@@ -594,6 +610,7 @@ namespace
                 g_mdSet.insert(lower_w(f[1]));
             }
             else if (f[0] == "S" || f[0] == "T" || f[0] == "V") g_scn[lower_w(f[1])] = ScnRow{std::wstring(f[1].begin(), f[1].end()), f[0][0]};
+            else if (f[0] == "M") g_mkNodes.insert(lower_w(f[1]));
             else g_bn.row(f);
         }
         return !g_mn.empty() || !g_mq.empty();
@@ -621,8 +638,8 @@ namespace
         bool rel = eq_seh(exe() + kSidRelease, kRelPro, sizeof kRelPro);
         bool sn = data && rel && hook(g_hSn);
         g.muteOk = sn;
-        x0::logf("NOLA solo: mute de missoes do cliente %s (qmute_client.txt: %d missoes so do host, %d nos, %d sufixos de relato, %d SetDialog encerrados a cada carga, %d cenas com %d nos de ponte%s)", sn ? "pronto" : "NAO instalado",
-                 (int)g_mq.size(), (int)g_mn.size(), (int)g_mp.size(), (int)g_md.size(), (int)g_bn.scenes.size(), (int)g_bn.nodes.size(), rel ? "" : ", liberador de SID com bytes diferentes");
+        x0::logf("NOLA solo: mute de missoes do cliente %s (qmute_client.txt: %d missoes so do host, %d nos, %d sufixos de relato, %d SetDialog encerrados a cada carga, %d cenas com %d nos de ponte, %d nos tecnicos de marcador%s)", sn ? "pronto" : "NAO instalado",
+                 (int)g_mq.size(), (int)g_mn.size(), (int)g_mp.size(), (int)g_md.size(), (int)g_bn.scenes.size(), (int)g_bn.nodes.size(), (int)g_mkNodes.size(), rel ? "" : ", liberador de SID com bytes diferentes");
     }
 
     struct Scene
@@ -688,6 +705,12 @@ namespace
         ReleaseSRWLockExclusive(&g_mlk);
         for (auto& s : ran)
             x0::logf("NOLA qbridge: o no de ponte %ls comecou aqui (inicio passou pelo mute do cliente)", s.c_str());
+        ran.clear();
+        AcquireSRWLockExclusive(&g_mlk);
+        ran.swap(g_mkRan);
+        ReleaseSRWLockExclusive(&g_mlk);
+        for (auto& s : ran)
+            x0::logf("NOLA qmarkbr: no tecnico %ls comecou aqui (um marcador do diario _S2C le este no por Bridge: o marcador some como no host; total %ld)", s.c_str(), (long)g_mkPass);
     }
 
     void scene_end(const char* why)
@@ -922,6 +945,7 @@ namespace
         if (co && x0::fi("rolesave", 1) == 1) pol = x0::is_host() ? polHost : polClient;
         LONG mute = (co && x0::is_client() && x0::fi("rolemute", 1) == 1 && g.muteOk) ? 1 : 0;
         LONG muteQ = x0::fi("qmuteq", 1) == 1 ? 1 : 0;
+        InterlockedExchange(&g_qmarkbr, x0::fi("qmarkbr", 1) == 1 ? 1 : 0);
         InterlockedExchange(&g_pol, pol);
         InterlockedExchange(&g_mute, mute);
         InterlockedExchange(&g_muteQ, muteQ);

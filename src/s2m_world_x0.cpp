@@ -396,6 +396,10 @@ X0_MODULE(world)
     x0::own_tag(x0::Mod::world, "Z", [w] { return w->out_z(); });
     x0::own_tag(x0::Mod::world, "P", [w] { return w->out_p(); });
     x0::own_tag(x0::Mod::world, "QO", [w] { return w->out_qo(); });
+    x0::hook_event(x0::Mod::world, L"OnActivationStateStarted", [](const x0::Ref& self) {
+        if (!x0::is_a(self, L"Anomaly")) return;
+        if (g_world) g_world->anom_fired(g_env.to_s(self));
+    });
     x0::own_tag(x0::Mod::world, "AN", [w] { return w->out_an(); });
     x0::own_tag_hub(x0::Mod::world, "AN", [w](int v) { return w->out_an_v(v); });
     x0::own_tag(x0::Mod::world, "AM", [w] { return w->out_am(); });
