@@ -40,7 +40,7 @@ namespace
         __try
         {
             if (!ipu) return false;
-            uintptr_t gp = *reinterpret_cast<volatile uintptr_t*>(exe() + 0xa2cf618);
+            uintptr_t gp = *reinterpret_cast<volatile uintptr_t*>(exe() + 0xa2b5600);
             if (!gp) return false;
             double t = *reinterpret_cast<volatile double*>(gp + 0xa0);
             float p = *reinterpret_cast<volatile float*>(ipu + 0x40);
@@ -81,10 +81,10 @@ namespace s2m_ixtap
         if (g_tried) return false;
         g_tried = true;
         static const uint8_t k[] = {0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x40};
-        uint8_t* f = exe() + 0xf8bce6;
+        uint8_t* f = exe() + 0xfe6b14;
         if (!eq_seh(f, k, sizeof k))
         {
-            x0::log("NOLA pupanim: toque de interacao (exe+0xf8bce6) com bytes diferentes do esperado: portas, itens e interruptores nao mandam acao (paix sem gancho)");
+            x0::log("NOLA pupanim: toque de interacao (exe+0xfe6b14) com bytes diferentes do esperado: portas, itens e interruptores nao mandam acao (paix sem gancho)");
             return false;
         }
         g_det = new x0::hot::Detour((uint64_t)f, (uint64_t)&tap_detour, &g_tramp);
@@ -96,7 +96,7 @@ namespace s2m_ixtap
             x0::log("NOLA pupanim: gancho do toque de interacao falhou: portas, itens e interruptores nao mandam acao");
             return false;
         }
-        x0::log("NOLA pupanim: gancho do toque de interacao instalado (exe+0xf8bce6 SingleClickIPU)");
+        x0::log("NOLA pupanim: gancho do toque de interacao instalado (exe+0xfe6b14 SingleClickIPU)");
         return true;
     }
     void gate(Gate g) { g_gate = g; }

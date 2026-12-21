@@ -71,9 +71,9 @@ namespace
         int32_t m;
     };
 
-    const uintptr_t kBuild = 0x3335f44;
-    const uintptr_t kWeakGet = 0x20b4396;
-    const uintptr_t kSetName = 0x3336294;
+    const uintptr_t kBuild = 0x32c6668;
+    const uintptr_t kWeakGet = 0x2139f90;
+    const uintptr_t kSetName = 0x32c6994;
     const uint8_t kBuildSig[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48,
                                  0x83, 0xec, 0x48, 0x0f, 0x29, 0x74, 0x24, 0x30, 0x48, 0x89, 0xd6, 0x48, 0x89};
     const uint8_t kWeakSig[] = {0x8b, 0x51, 0x04, 0x85, 0xd2, 0x74, 0x4a, 0x8b, 0x09, 0x31, 0xc0, 0x85, 0xc9, 0x78, 0x41};
@@ -88,15 +88,15 @@ namespace
     const int kVtSlots = 91;
     const int kExec = 89;
 
-    const uintptr_t kFlow = 0x346f8ce;
-    const uintptr_t kFlowState = 0xb0fd600;
+    const uintptr_t kFlow = 0x35d0866;
+    const uintptr_t kFlowState = 0xb0e3d20;
     const uint8_t kFlowSig[] = {0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0x88, 0x51, 0x68, 0xe8, 0x82, 0x00, 0x00, 0x00, 0x0f, 0xb6, 0x05};
     const uint8_t kFlowMainMenu = 6;
 
-    const uintptr_t kRefresh = 0x3334e82;
+    const uintptr_t kRefresh = 0x32c4bc8;
     const uint8_t kRefreshSig[] = {0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x8b, 0x81, 0xe0, 0x02, 0x00, 0x00, 0x48, 0x85, 0xc0, 0x74, 0x4a};
     const int kSelect = 158;
-    const uintptr_t kNewDefault = 0x333501a;
+    const uintptr_t kNewDefault = 0x32c630a;
 
     const size_t kImageBrush = 0x170;
     const size_t kBrushImageSize = 0x34;
@@ -966,7 +966,7 @@ namespace
         bool ok = refresh_seh(o, sel);
         ++g_refreshes;
         int hs = x0::save_store_has_save();
-        x0::logf("NOLA menu: main menu rebuilt #%d for the %s save store (%s; built for %s%s): stock refresh exe+0x3334e82 ok=%s, build #%d -> #%d, Continue %s", g_refreshes, store_name(now), why,
+        x0::logf("NOLA menu: main menu rebuilt #%d for the %s save store (%s; built for %s%s): stock refresh exe+0x32c4bc8 ok=%s, build #%d -> #%d, Continue %s", g_refreshes, store_name(now), why,
                  store_name(was), wasSwitching ? " during a switch" : "", ok ? "true" : "false", b, g_builds, hs == 1 ? "shown" : hs == 0 ? "hidden (no save in this store)" : "unknown");
     }
 
@@ -1009,7 +1009,7 @@ namespace
             settle_done(why, then, generation);
             return;
         }
-        if (gate.waits == 1) x0::logf("NOLA menu: main menu rebuild waits for a pressed button animation to end (%s): a rebuild now would leave the stock hover lock exe+0xb15956c set", why);
+        if (gate.waits == 1) x0::logf("NOLA menu: main menu rebuild waits for a pressed button animation to end (%s): a rebuild now would leave the stock hover lock exe+0xb13fd8c set", why);
         x0::after(x0::Mod::session, 0.1, [why, then, generation, gate] { settle_wait(why, then, generation, gate); });
     }
 
@@ -1411,7 +1411,7 @@ namespace
             x0::log("NOLA menu: game flow request hook failed: the save store switches back only at the main menu build");
             return;
         }
-        x0::logf("NOLA menu: world exit hook on (exe+0x346f8ce, request %d, csexit=%lld)", (int)kFlowMainMenu, (long long)F_exit.i());
+        x0::logf("NOLA menu: world exit hook on (exe+0x35d0866, request %d, csexit=%lld)", (int)kFlowMainMenu, (long long)F_exit.i());
     }
 
     void install()
@@ -1436,7 +1436,7 @@ namespace
             x0::log("NOLA menu: menu build hook failed: no NOLA entries in the main menu");
             return;
         }
-        x0::logf("NOLA menu: main menu entry hook on (exe+0x3335f44, MainMenuSubView only, joinmenu=%lld, relabel=%s, store refresh=%s csmenu=%lld)", (long long)F_menu.i(), g_sigName ? "on" : "off",
+        x0::logf("NOLA menu: main menu entry hook on (exe+0x32c6668, MainMenuSubView only, joinmenu=%lld, relabel=%s, store refresh=%s csmenu=%lld)", (long long)F_menu.i(), g_sigName ? "on" : "off",
                  g_sigRefresh ? "on" : "off", (long long)F_refresh.i());
     }
 

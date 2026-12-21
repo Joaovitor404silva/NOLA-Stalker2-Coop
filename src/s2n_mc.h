@@ -592,10 +592,10 @@ namespace s2nmc
 
     // #74 natfoe: on the guest every copy is neutral to the local player (rel_zero) and natcopy copies have no vision and a
     // zero-stimulus threat, so no copy ever enters the local player's observer list (ECS slot +0x6c0, TArray of 0x24-byte
-    // entries at +0x18). The threat indicator (white "noticed" semicircle, ThreatIndicator tick exe+0x692d3a) and the red compass
+    // entries at +0x18). The threat indicator (white "noticed" semicircle, ThreatIndicator tick exe+0x6b48c8) and the red compass
     // markers both read that list, so neither showed for the joiner. The host marks a row kFoe when its NPC is alive, in threat
     // and focused on a player (its own player, a puppet or a remote target); the guest then registers the copy in its player's
-    // observer list (the game's own add exe+0x7ef222 and notice exe+0xa4df78) and gives the pair an enemy relation while the
+    // observer list (the game's own add exe+0x7f6358, then the noticed flag set by obs_notice) and gives the pair an enemy relation while the
     // bit holds.
     constexpr uint32_t kFoe = 1u << 30;  // bit 29 is kZKd (zombie knockdown)
     inline bool foe_host(bool alive, bool inThreat, bool focusPlayer) { return alive && inThreat && focusPlayer; }

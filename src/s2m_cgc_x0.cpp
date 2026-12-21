@@ -41,9 +41,9 @@ namespace
             uint8_t* b = exe();
             int32_t idx = *reinterpret_cast<volatile int32_t*>(body + 0x50);
             int32_t ser = *reinterpret_cast<volatile int32_t*>(body + 0x54);
-            int32_t num = *reinterpret_cast<volatile int32_t*>(b + 0xa0db9a4);
+            int32_t num = *reinterpret_cast<volatile int32_t*>(b + 0xa0c19e4);
             if (!ser || idx < 0 || idx >= num) return 0;
-            uintptr_t chunks = *reinterpret_cast<volatile uintptr_t*>(b + 0xa0db990);
+            uintptr_t chunks = *reinterpret_cast<volatile uintptr_t*>(b + 0xa0c19d0);
             if (!chunks) return 0;
             uintptr_t ch = *reinterpret_cast<volatile uintptr_t*>(chunks + (uintptr_t)((uint32_t)idx >> 16) * 8);
             if (!ch) return 0;
@@ -75,10 +75,10 @@ namespace
         if (g_tried) return false;
         g_tried = true;
         static const uint8_t k[] = {0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xec, 0xd8, 0x00, 0x00, 0x00, 0x0f, 0x29, 0xbc, 0x24, 0xc0, 0x00, 0x00, 0x00, 0x0f, 0x29, 0xb4, 0x24, 0xb0, 0x00, 0x00, 0x00, 0x44, 0x89, 0xc6};
-        uint8_t* p = exe() + 0xd2352;
+        uint8_t* p = exe() + 0x1e59ec;
         if (!eq_seh(p, k, sizeof k))
         {
-            x0::log("NOLA cloot: teste de corpo online (exe+0xd2352) com bytes diferentes do esperado: o cliente segue a limpeza de corpos dele (clhostgc sem gancho)");
+            x0::log("NOLA cloot: teste de corpo online (exe+0x1e59ec) com bytes diferentes do esperado: o cliente segue a limpeza de corpos dele (clhostgc sem gancho)");
             return false;
         }
         g_det = new x0::hot::Detour((uint64_t)p, (uint64_t)&keep_detour, &g_tramp);
@@ -90,7 +90,7 @@ namespace
             x0::log("NOLA cloot: gancho do teste de corpo online falhou: o cliente segue a limpeza de corpos dele");
             return false;
         }
-        x0::log("NOLA cloot: gancho do teste de corpo online instalado (exe+0xd2352): no cliente os corpos do saque comum so saem quando o host tira");
+        x0::log("NOLA cloot: gancho do teste de corpo online instalado (exe+0x1e59ec): no cliente os corpos do saque comum so saem quando o host tira");
         return true;
     }
 }

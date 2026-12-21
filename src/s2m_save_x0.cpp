@@ -137,13 +137,13 @@ int amNative()
     if (ok >= 0) return ok;
     auto* b = reinterpret_cast<const uint8_t*>(GetModuleHandleW(nullptr));
     static const uint8_t kCount[] = {0x48, 0x8b, 0x81, 0x50, 0x06, 0x00, 0x00, 0x48, 0x8b, 0x88, 0x78, 0x06, 0x00, 0x00, 0x48, 0x85, 0xc9, 0x74, 0x2e, 0xe8};
-    static const uint8_t kTab[] = {0x48, 0x8d, 0x0d, 0x3d, 0xa1, 0x60, 0x04};
+    static const uint8_t kTab[] = {0x48, 0x8d, 0x0d, 0x3b, 0x40, 0x5c, 0x04};
     static const uint8_t kCtr[] = {0x48, 0x8b, 0x81, 0xc0, 0x01, 0x00, 0x00, 0xc3};
     static const uint8_t kHandle[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x40, 0x48, 0x89, 0xce, 0x48, 0x8b, 0x05};
     static const uint8_t kRef[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x20, 0x85, 0xd2, 0x7e, 0x3b, 0x89, 0xd6, 0x48, 0x89, 0xcf};
     static const uint8_t kSum[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x78};
-    ok = b && amEq(b + 0x6b0c499, kCount, sizeof kCount) && amEq(b + 0x6b0c4b4, kTab, sizeof kTab) && amEq(b + 0xff1646, kCtr, sizeof kCtr) &&
-                 amEq(b + 0x25a68ba, kHandle, sizeof kHandle) && amEq(b + 0x25a0a3c, kRef, sizeof kRef) && amEq(b + 0x68efb48, kSum, sizeof kSum)
+    ok = b && amEq(b + 0x6b3851b, kCount, sizeof kCount) && amEq(b + 0x6b38536, kTab, sizeof kTab) && amEq(b + 0x1050c4c, kCtr, sizeof kCtr) &&
+                 amEq(b + 0x25fa558, kHandle, sizeof kHandle) && amEq(b + 0x25e8c78, kRef, sizeof kRef) && amEq(b + 0x691b06c, kSum, sizeof kSum)
              ? 1
              : 0;
     return ok;
@@ -160,13 +160,13 @@ bool amLoadedSeh(uintptr_t pawn, const wchar_t* w, int n, int& out)
         if (!c) return false;
         void* ctr = *reinterpret_cast<void* volatile*>(c + 0x1c0);
         if (!ctr) return false;
-        void* tab = b + 0xb1165f8;
+        void* tab = b + 0xb0fc578;
         NStr s{w, n, n};
-        int h = reinterpret_cast<AmHandleFn>(b + 0x25a68ba)(tab, &s, true);
+        int h = reinterpret_cast<AmHandleFn>(b + 0x25fa558)(tab, &s, true);
         if (h <= 0) { out = 0; return true; }
         int cp = h;
-        reinterpret_cast<AmRefFn>(b + 0x25a0a3c)(tab, cp);
-        out = reinterpret_cast<AmSumFn>(b + 0x68efb48)(ctr, &cp);
+        reinterpret_cast<AmRefFn>(b + 0x25e8c78)(tab, cp);
+        out = reinterpret_cast<AmSumFn>(b + 0x691b06c)(ctr, &cp);
         return true;
     }
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
@@ -181,8 +181,8 @@ int boltNat()
     if (ok >= 0) return ok;
     auto* b = reinterpret_cast<const uint8_t*>(GetModuleHandleW(nullptr));
     static const uint8_t kGet[] = {0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x68, 0x48, 0x8B, 0x05};
-    static const uint8_t kSite[] = {0x48, 0x8B, 0x0D, 0x68, 0x47, 0x0F, 0x07, 0x48, 0x8D, 0x15, 0x49, 0x8D, 0xF3, 0x07};
-    ok = b && amEq(b + 0xf8cca, kGet, sizeof kGet) && amEq(b + 0x31daef1, kSite, sizeof kSite) ? 1 : 0;
+    static const uint8_t kSite[] = {0x48, 0x8B, 0x0D, 0x9A, 0xE7, 0x11, 0x07, 0x48, 0x8D, 0x15, 0x93, 0x35, 0xF6, 0x07};
+    ok = b && amEq(b + 0x19ed54, kGet, sizeof kGet) && amEq(b + 0x3196ea7, kSite, sizeof kSite) ? 1 : 0;
     if (ok != 1) x0::log("NOLA bolt: Bolt_Action_Blocked could not be read (exe bytes differ)");
     return ok;
 }
@@ -191,10 +191,10 @@ bool boltBlockedSeh(bool& blocked)
     __try
     {
         auto* b = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
-        void* mgr = *reinterpret_cast<void* volatile*>(b + 0xa2cf660);
-        void* fname = b + 0xb113c48;
+        void* mgr = *reinterpret_cast<void* volatile*>(b + 0xa2b5648);
+        void* fname = b + 0xb0fa448;
         if (!mgr || !*reinterpret_cast<volatile uint64_t*>(fname)) return false;
-        blocked = reinterpret_cast<BoltGetFn>(b + 0xf8cca)(mgr, fname);
+        blocked = reinterpret_cast<BoltGetFn>(b + 0x19ed54)(mgr, fname);
         return true;
     }
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
@@ -642,8 +642,8 @@ namespace
 {
     using ActFn = void (*)(uint64_t);
 
-    const uintptr_t kQuitMenu = 0x6cb1bea;
-    const uintptr_t kQuitGame = 0x6cb22c0;
+    const uintptr_t kQuitMenu = 0x6cd44ac;
+    const uintptr_t kQuitGame = 0x6cd4b94;
     const uint8_t kQuitMenuSig[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0x98, 0x00, 0x00, 0x00, 0x48, 0x89, 0xce};
     const uint8_t kQuitGameSig[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xec, 0x80, 0x00, 0x00, 0x00, 0x48, 0x89, 0xce};
 

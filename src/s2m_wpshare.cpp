@@ -20,11 +20,11 @@ namespace
 
     // Same functions s2m_pcompass already calls on build 26123434. The page
     // UFunction takes a normalized map position and is absent while the map is closed.
-    const uint32_t kMarkAdd = 0xd05340;
-    const uint32_t kMarkDel = 0xd01d10;
-    const uint32_t kMarkBucket = 0x9b51cc;
-    const uint32_t kMarkMove = 0xd2296;
-    const uint32_t kMapMgr = 0xa2cf6c0;
+    const uint32_t kMarkAdd = 0xd7e4da;
+    const uint32_t kMarkDel = 0xd7d6e4;
+    const uint32_t kMarkBucket = 0xb8bf2e;
+    const uint32_t kMarkMove = 0xe7b9c;
+    const uint32_t kMapMgr = 0xa2b56a8;
 
     using AddFn = void* (*)(uint64_t, int32_t, uint32_t, uint32_t*);
     using DelFn = void (*)(uint64_t, uint32_t);

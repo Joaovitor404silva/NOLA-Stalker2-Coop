@@ -362,14 +362,14 @@ static void t_aggro()
     if (!g_base) return;
     commit(g_base + 0x9eec000, 0x1000);
     commit(g_base + 0xb84000, 0x2000);
-    commit(g_base + 0x9ee1000, 0x1000);
-    commit(g_base + 0xaee000, 0x2000);
+    commit(g_base + 0x9ec7000, 0x1000);
+    commit(g_base + 0xadd000, 0x2000);
     commit(g_base + 0x1000000, 0x4000);
     pad(0xb852e8, 1); pad(0xb84f05, 2); pad(0xb850e0, 3); pad(0xb851c9, 4);
-    pad(0xaeefbe, 1); pad(0xaeea4f, 2); pad(0xaeec19, 3); pad(0xaeecfc, 4);
+    pad(0xade0b9, 1); pad(0xadd917, 2); pad(0xaddae6, 3); pad(0xaddbd8, 4);
     const uint32_t PL = 0x1111;
     *reinterpret_cast<uint32_t*>(g_base + 0x9eec140) = PL;
-    *reinterpret_cast<uint32_t*>(g_base + 0x9ee1140) = PL;
+    *reinterpret_cast<uint32_t*>(g_base + 0x9ec7140) = PL;
     uint8_t* stN = g_base + 0x1000000;
     uint8_t* stO = g_base + 0x1001000;
     auto* dN = reinterpret_cast<ag::AgData*>(stN + 0x800);

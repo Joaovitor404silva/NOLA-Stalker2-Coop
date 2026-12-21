@@ -16,11 +16,11 @@ namespace
 {
     uint8_t* exe() { return reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)); }
 
-    const uint32_t kMarkAdd = 0xd05340;
-    const uint32_t kMarkDel = 0xd01d10;
-    const uint32_t kMarkBucket = 0x9b51cc;
-    const uint32_t kMarkMove = 0xd2296;
-    const uint32_t kMapMgr = 0xa2cf6c0;
+    const uint32_t kMarkAdd = 0xd7e4da;
+    const uint32_t kMarkDel = 0xd7d6e4;
+    const uint32_t kMarkBucket = 0xb8bf2e;
+    const uint32_t kMarkMove = 0xe7b9c;
+    const uint32_t kMapMgr = 0xa2b56a8;
 
     struct FadeSite
     {
@@ -28,7 +28,7 @@ namespace
         uint8_t pre[3];
         uint8_t post[2];
     };
-    const FadeSite kFade[2] = {{0x24af77a, {0xF9, 0x81, 0xE1}, {0x0F, 0x84}}, {0x24af90c, {0x41, 0xF7, 0xC7}, {0x0F, 0x85}}};
+    const FadeSite kFade[2] = {{0x2519f1b, {0xF9, 0x81, 0xE1}, {0x0F, 0x84}}, {0x251a0ad, {0x41, 0xF7, 0xC7}, {0x0F, 0x85}}};
     const int kFadeOff = 3;
 
     using AddFn = void* (*)(uint64_t, int32_t, uint32_t, uint32_t*);

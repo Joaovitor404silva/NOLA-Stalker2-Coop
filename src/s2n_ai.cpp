@@ -36,7 +36,7 @@ namespace
         {0x1af, {0x0F,0xB6,0x81,0x60,0x01,0x00,0x00,0x48,0x8D,0x15}, 10},
         {0x1bd, {0xFF,0x14,0xC2}, 3},
     };
-    constexpr uint32_t kImplRva = 0x6bbf394;
+    constexpr uint32_t kImplRva = 0x6bed1d0;
     constexpr uint32_t kFeatOff = 0x2a0;
 
     constexpr size_t kCompMembers = 0x80;
@@ -461,21 +461,28 @@ int s2n_goal_snap(uint32_t uid, char* out, int n)
 
 // natfoe (#74): the local player's observer list. Every agent slot (0x700 bytes, slot_of) holds at +0x6c0 a component whose TArray at
 // +0x18 (num +0x20, max +0x24) lists the agents that perceive this one, 0x24 bytes each: +0 observer uid, +4 detection 0..1,
-// +0xc noticed, +0xd / +0xe held flags, +0x18 last seen (+0x1c set), +0x20 first seen. The ThreatIndicator tick (exe+0x692d3a ->
-// exe+0x693a98 -> exe+0x693e2e) and the compass (exe+0xe44e3c, exe+0xe6928e) read the local player's list; the NPC perception
-// fills it with exe+0x7ef222 (add or refresh, detection 1.0) / exe+0xa4f4f4 (add with a detection value) and marks noticed with
-// exe+0xa4df78. Offsets from the 26123434 decompile (b_0007e.c:11161, b_000a4.c:8712, b_00069.c:2566); prologues are checked
+// +0xc noticed, +0xd / +0xe held flags, +0x18 last seen (+0x1c set), +0x20 first seen. The ThreatIndicator tick (exe+0x6b48c8 ->
+// exe+0x6b561c -> exe+0x6b597c) and the compass (exe+0xe199dc, exe+0xeb8d54) read the local player's list; the NPC perception
+// fills it with exe+0x7f6358 (add or refresh, detection 1.0) / exe+0x9f70b8 (add with a detection value) and marks noticed with
+// obs_notice below (the game inlines its own helper into its callers since build 27465765). Offsets from the 26123434 decompile (b_0007e.c:11161, b_000a4.c:8712, b_00069.c:2566); prologues are checked
 // before use and an AOB search runs when the RVA does not match.
 namespace
 {
     struct ObsN { bool tried = false, ok = false; std::string why; uint32_t* playerId = nullptr; void (*add)(void*, int) = nullptr; void (*notice)(void*, int) = nullptr; } O;
     const uint8_t kObsAdd[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x0F, 0x29, 0x74, 0x24, 0x20, 0x89, 0xD6, 0x48, 0x89, 0xCB, 0x48, 0x8B, 0x41, 0x18, 0x48, 0x63, 0x79, 0x20};
-    const uint8_t kObsNotice[] = {0x4C, 0x63, 0x41, 0x20, 0x4D, 0x85, 0xC0, 0x74, 0x25, 0x48, 0x8B, 0x41, 0x18, 0x49, 0xC1, 0xE0, 0x02, 0x4B, 0x8D, 0x0C, 0xC0, 0x39, 0x10,
-                                  0x74, 0x0C, 0x48, 0x83, 0xC0, 0x24, 0x48, 0x83, 0xC1, 0xDC, 0x75, 0xF2, 0xEB, 0x09, 0x48, 0x85, 0xC0, 0x74, 0x04, 0xC6, 0x40, 0x0C, 0x01, 0xC3};
-    const uint8_t kObsPid[] = {0xB8, 0xFF, 0xFF, 0xFF, 0x07, 0x23, 0x05};          // exe+0x693a98 +0x38: and eax,[player id]
+    const uint8_t kObsPid[] = {0xB8, 0xFF, 0xFF, 0xFF, 0x07, 0x23, 0x05};          // exe+0x6b561c +0x38: and eax,[player id]
     const uint8_t kObsComp[] = {0x48, 0x8B, 0x8C, 0x01, 0xC0, 0x06, 0x00, 0x00};   // +0x5e: mov rcx,[rcx+rax+0x6c0]
-    constexpr uint32_t kObsAddRva = 0x7ef222, kObsNoticeRva = 0xa4df78, kObsListRva = 0x693a98;
+    constexpr uint32_t kObsAddRva = 0x7f6358, kObsListRva = 0x6b561c;
     constexpr size_t kObsSlot = 0x6c0, kObsEnt = 0x24;
+
+    void obs_notice(void* comp, int npc)
+    {
+        auto* c = static_cast<uint8_t*>(comp);
+        auto* data = *reinterpret_cast<uint8_t**>(c + 0x18);
+        int n = *reinterpret_cast<int32_t*>(c + 0x20);
+        for (int i = 0; data && i < n; ++i)
+            if (*reinterpret_cast<int32_t*>(data + (size_t)i * kObsEnt) == npc) { data[(size_t)i * kObsEnt + 0xc] = 1; return; }
+    }
 
     auto bytes_at(const uint8_t* p, const uint8_t* b, size_t n) -> bool
     {
@@ -497,18 +504,16 @@ namespace
         if (!resolve()) { O.why = "s2n_ai sem storage: " + N.why; return false; }
         auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
         uint8_t* a = base + kObsAddRva;
-        uint8_t* nt = base + kObsNoticeRva;
         uint8_t* l = base + kObsListRva;
         std::string via = "rva";
         if (!bytes_at(a, kObsAdd, sizeof kObsAdd)) { a = find_text(kObsAdd, sizeof kObsAdd); via = "aob"; }
-        if (!bytes_at(nt, kObsNotice, sizeof kObsNotice)) { nt = find_text(kObsNotice, sizeof kObsNotice); via = "aob"; }
         if (!bytes_at(l + 0x38, kObsPid, sizeof kObsPid) || !bytes_at(l + 0x5e, kObsComp, sizeof kObsComp)) l = nullptr;
-        if (!a || !nt || !l) { O.why = std::string("assinatura nao confere:") + (a ? "" : " add") + (nt ? "" : " notice") + (l ? "" : " lista/jogador"); return false; }
+        if (!a || !l) { O.why = std::string("assinatura nao confere:") + (a ? "" : " add") + (l ? "" : " lista/jogador"); return false; }
         O.add = reinterpret_cast<void (*)(void*, int)>(a);
-        O.notice = reinterpret_cast<void (*)(void*, int)>(nt);
+        O.notice = &obs_notice;
         O.playerId = reinterpret_cast<uint32_t*>(l + 0x43 + *reinterpret_cast<int32_t*>(l + 0x3f));
         char b[160];
-        snprintf(b, sizeof b, "via=%s add=+%#llx notice=+%#llx jogador=+%#llx", via.c_str(), (unsigned long long)(a - base), (unsigned long long)(nt - base),
+        snprintf(b, sizeof b, "via=%s add=+%#llx notice=local jogador=+%#llx", via.c_str(), (unsigned long long)(a - base),
                  (unsigned long long)(reinterpret_cast<uint8_t*>(O.playerId) - base));
         O.why = b;
         O.ok = true;
@@ -662,7 +667,7 @@ namespace
 {
     const uint8_t kHostile[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xEC, 0x48,
                                 0x44, 0x89, 0xCB, 0x44, 0x89, 0xC5, 0x48, 0x89, 0xD6, 0x48, 0x89, 0xCF};
-    constexpr uint32_t kHostileRva = 0x21a9400, kRelFilterRva = 0x25f319a;
+    constexpr uint32_t kHostileRva = 0x21a733a, kRelFilterRva = 0x2640116;
     struct ObsProbe
     {
         int hostile = -1, t100c = -1, entOk = -1, o280 = -1, o98 = -1, o234 = -1, o5ac = -1, nFilt = -1, nRelFilt = -1, sameGrp = -1;

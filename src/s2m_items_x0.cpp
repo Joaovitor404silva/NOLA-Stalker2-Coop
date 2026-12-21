@@ -89,8 +89,8 @@ int rmNative()
     static const uint8_t kRel[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x48, 0x85, 0xd2, 0x7e, 0x50};
     static const uint8_t kIntern[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x40, 0x48, 0x89, 0xce, 0x48, 0x8b, 0x05};
     static const uint8_t kRef[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x20, 0x85, 0xd2, 0x7e, 0x3b, 0x89, 0xd6, 0x48, 0x89, 0xcf};
-    ok = b && bytesEq(b + 0x35f5f86, kRemove, sizeof kRemove) && bytesEq(b + 0x2003566, kRel, sizeof kRel) && bytesEq(b + 0x25a68ba, kIntern, sizeof kIntern) &&
-                 bytesEq(b + 0x25a0a3c, kRef, sizeof kRef)
+    ok = b && bytesEq(b + 0x3652856, kRemove, sizeof kRemove) && bytesEq(b + 0x2071754, kRel, sizeof kRel) && bytesEq(b + 0x25fa558, kIntern, sizeof kIntern) &&
+                 bytesEq(b + 0x25e8c78, kRef, sizeof kRef)
              ? 1
              : 0;
     return ok;
@@ -107,14 +107,14 @@ bool rmSeh(uintptr_t pawn, const wchar_t* w, int n, int cnt, int& out)
         if (!c) return false;
         void* ctr = *reinterpret_cast<void* volatile*>(c + 0x1c0);
         if (!ctr) return false;
-        void* tab = b + 0xb1165f8;
+        void* tab = b + 0xb0fc578;
         RmStr s{w, n, n};
-        int h = reinterpret_cast<RmInternFn>(b + 0x25a68ba)(tab, &s, true);
+        int h = reinterpret_cast<RmInternFn>(b + 0x25fa558)(tab, &s, true);
         if (h <= 0) { out = 0; return true; }
         int cp = h;
-        reinterpret_cast<RmRefFn>(b + 0x25a0a3c)(tab, cp);
-        out = reinterpret_cast<RmRemoveFn>(b + 0x35f5f86)(ctr, &cp, cnt, 1);
-        if (cp > 0) reinterpret_cast<RmRefFn>(b + 0x2003566)(tab, cp);
+        reinterpret_cast<RmRefFn>(b + 0x25e8c78)(tab, cp);
+        out = reinterpret_cast<RmRemoveFn>(b + 0x3652856)(ctr, &cp, cnt, 1);
+        if (cp > 0) reinterpret_cast<RmRefFn>(b + 0x2071754)(tab, cp);
         return true;
     }
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
@@ -136,23 +136,23 @@ int ctNative()
     static int ok = -1;
     if (ok >= 0) return ok;
     const uint8_t* b = exeBase();
-    static const uint8_t kList[] = {0x48, 0x63, 0xa9, 0x18, 0x01, 0x00, 0x00, 0x48, 0x85, 0xed, 0x0f, 0x84, 0x8a, 0x03, 0x00, 0x00, 0x4c, 0x8b, 0xa9, 0x10, 0x01, 0x00, 0x00, 0x48, 0xc1, 0xe5, 0x04};
-    static const uint8_t kPool[] = {0x4c, 0x8d, 0x3d, 0xe3, 0xdc, 0x25, 0x08, 0x81, 0xfe, 0x00, 0x10, 0x00, 0x00};
+    static const uint8_t kList[] = {0x48, 0x63, 0xa9, 0x18, 0x01, 0x00, 0x00, 0x48, 0x85, 0xed, 0x0f, 0x84, 0x83, 0x03, 0x00, 0x00, 0x4c, 0x8b, 0xa9, 0x10, 0x01, 0x00, 0x00, 0x48, 0xc1, 0xe5, 0x04};
+    static const uint8_t kPool[] = {0x4c, 0x8d, 0x3d, 0xff, 0x9b, 0x11, 0x08, 0x81, 0xfe, 0x00, 0x10, 0x00, 0x00};
     static const uint8_t kRec[] = {0x48, 0xc1, 0xe1, 0x07, 0x48, 0x8d, 0x04, 0xc1};
     static const uint8_t kSid[] = {0x44, 0x8b, 0x72, 0x38};
     static const uint8_t kTake[] = {0x8a, 0x41, 0x40, 0x24, 0x01, 0xc3};
     static const uint8_t kCnt[] = {0x03, 0x7c, 0x11, 0x54};
-    static const uint8_t kTab[] = {0x48, 0x8d, 0x05, 0xdc, 0xf2, 0xc5, 0x0a};
+    static const uint8_t kTab[] = {0x48, 0x8d, 0x05, 0xb8, 0xf7, 0x88, 0x0a};
     static const uint8_t kPage[] = {0x89, 0xf0, 0x25, 0xff, 0x03, 0x00, 0x00, 0xc1, 0xee, 0x0a, 0x48, 0x8b, 0x0c, 0xf7, 0xc1, 0xe0, 0x05};
-    static const uint8_t kStore[] = {0x4c, 0x8b, 0x35, 0xbf, 0x67, 0x70, 0x03};
-    static const uint8_t kMk[] = {0xe8, 0x33, 0x0c, 0x37, 0xfc, 0x48, 0x89, 0xd9, 0xe8, 0x29, 0x2c, 0xc8, 0xf9, 0x48, 0x89, 0xd9, 0xe8, 0x25, 0x3e, 0xea, 0xf9};
+    static const uint8_t kStore[] = {0x4c, 0x8b, 0x35, 0x6d, 0xe9, 0x6b, 0x03};
+    static const uint8_t kMk[] = {0xe8, 0x4b, 0x6f, 0x38, 0xfc, 0x48, 0x89, 0xd9, 0xe8, 0xb3, 0xcb, 0x04, 0xfa, 0x48, 0x89, 0xd9, 0xe8, 0x15, 0xf1, 0xda, 0xf9};
     static const uint8_t kId[] = {0x48, 0x89, 0xd0, 0x8b, 0x49, 0x08, 0x89, 0x0a, 0xc3};
     static const uint8_t kWin[] = {0x48, 0x8b, 0x8e, 0xe0, 0x06, 0x00, 0x00};
     static const uint8_t kRef[] = {0xff, 0x90, 0x70, 0x05, 0x00, 0x00};
-    ok = b && rmNative() == 1 && bytesEq(b + 0x24f4440, kList, sizeof kList) && bytesEq(b + 0x24f44a6, kPool, sizeof kPool) && bytesEq(b + 0x24f44f6, kRec, sizeof kRec) &&
-                 bytesEq(b + 0x68f989e, kSid, sizeof kSid) && bytesEq(b + 0x1fb9f8a, kTake, sizeof kTake) && bytesEq(b + 0x4b74ea, kCnt, sizeof kCnt) && bytesEq(b + 0x4b7315, kTab, sizeof kTab) &&
-                 bytesEq(b + 0x25a0a5c, kPage, sizeof kPage) && bytesEq(b + 0x6bc8ea2, kStore, sizeof kStore) && bytesEq(b + 0x6bc8eec, kMk, sizeof kMk) && bytesEq(b + 0xec4464, kId, sizeof kId) &&
-                 bytesEq(b + 0x2ef96d5, kWin, sizeof kWin) && bytesEq(b + 0x2ef9742, kRef, sizeof kRef)
+    ok = b && rmNative() == 1 && bytesEq(b + 0x2612234, kList, sizeof kList) && bytesEq(b + 0x261229a, kPool, sizeof kPool) && bytesEq(b + 0x26122ea, kRec, sizeof kRec) &&
+                 bytesEq(b + 0x6924d46, kSid, sizeof kSid) && bytesEq(b + 0x200ccfe, kTake, sizeof kTake) && bytesEq(b + 0x86cf8e, kCnt, sizeof kCnt) && bytesEq(b + 0x86cdb9, kTab, sizeof kTab) &&
+                 bytesEq(b + 0x25e8c98, kPage, sizeof kPage) && bytesEq(b + 0x6bf6cdc, kStore, sizeof kStore) && bytesEq(b + 0x6bf6d26, kMk, sizeof kMk) && bytesEq(b + 0x125f8c, kId, sizeof kId) &&
+                 bytesEq(b + 0x32e1f4f, kWin, sizeof kWin) && bytesEq(b + 0x32e1fbc, kRef, sizeof kRef)
              ? 1
              : 0;
     return ok;
@@ -182,13 +182,13 @@ bool ctListSeh(uintptr_t ctr, NatRaw* out, int cap, int& n)
         uintptr_t arr = *reinterpret_cast<volatile uintptr_t*>(ctr + 0x110);
         if (cnt < 0 || cnt > cap) return false;
         if (cnt > 0 && !arr) return false;
-        uintptr_t tab = reinterpret_cast<uintptr_t>(b + 0xb1165f8);
+        uintptr_t tab = reinterpret_cast<uintptr_t>(b + 0xb0fc578);
         for (int i = 0; i < cnt; ++i)
         {
             uint32_t uid = *reinterpret_cast<volatile uint32_t*>(arr + static_cast<uintptr_t>(i) * 16);
             if (uid >= 0xfffffff0u) continue;
             uint32_t u = uid & 0x7ffffff;
-            uintptr_t blk = reinterpret_cast<uintptr_t>(b + 0xa752190);
+            uintptr_t blk = reinterpret_cast<uintptr_t>(b + 0xa72bea0);
             while (u > 0xfff)
             {
                 blk = *reinterpret_cast<volatile uintptr_t*>(blk);
@@ -223,27 +223,27 @@ bool ctPutSeh(uintptr_t w, const wchar_t* s, int len, int d, int& done)
         uint8_t* b = exeBase();
         void* ctr = *reinterpret_cast<void* volatile*>(w + 0x6e0);
         if (!ctr) return false;
-        void* tab = b + 0xb1165f8;
+        void* tab = b + 0xb0fc578;
         RmStr st{s, len, len};
-        int h = reinterpret_cast<RmInternFn>(b + 0x25a68ba)(tab, &st, true);
+        int h = reinterpret_cast<RmInternFn>(b + 0x25fa558)(tab, &st, true);
         if (h <= 0) return false;
         if (d > 0)
         {
-            void* store = *reinterpret_cast<void* volatile*>(b + 0xa2cf668);
+            void* store = *reinterpret_cast<void* volatile*>(b + 0xa2b5650);
             if (!store) return false;
             uint32_t id = *reinterpret_cast<volatile uint32_t*>(reinterpret_cast<uintptr_t>(ctr) + 8);
             uint32_t made = 0;
             int hh = h;
-            reinterpret_cast<CtCreateFn>(b + 0x2f39b24)(store, &made, id, &hh, d, 1.0f);
-            reinterpret_cast<CtPostFn>(b + 0x84bb22)(ctr);
-            reinterpret_cast<CtPostFn>(b + 0xa6cd26)(ctr);
+            reinterpret_cast<CtCreateFn>(b + 0x2f7dc76)(store, &made, id, &hh, d, 1.0f);
+            reinterpret_cast<CtPostFn>(b + 0xc438e6)(ctr);
+            reinterpret_cast<CtPostFn>(b + 0x9a5e50)(ctr);
             done = d;
             return true;
         }
         int cp = h;
-        reinterpret_cast<RmRefFn>(b + 0x25a0a3c)(tab, cp);
-        done = reinterpret_cast<RmRemoveFn>(b + 0x35f5f86)(ctr, &cp, -d, 1);
-        if (cp > 0) reinterpret_cast<RmRefFn>(b + 0x2003566)(tab, cp);
+        reinterpret_cast<RmRefFn>(b + 0x25e8c78)(tab, cp);
+        done = reinterpret_cast<RmRemoveFn>(b + 0x3652856)(ctr, &cp, -d, 1);
+        if (cp > 0) reinterpret_cast<RmRefFn>(b + 0x2071754)(tab, cp);
         return true;
     }
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
@@ -254,12 +254,12 @@ uintptr_t stashCtrSeh()
     __try
     {
         uint8_t* b = exeBase();
-        uintptr_t mgr = *reinterpret_cast<volatile uintptr_t*>(b + 0xa2cf668);
+        uintptr_t mgr = *reinterpret_cast<volatile uintptr_t*>(b + 0xa2b5650);
         if (!mgr) return 0;
         uint32_t id = *reinterpret_cast<volatile uint32_t*>(mgr + 0x80);
         if (id >= 0xfffffff0u || (id >> 27) == 0) return 0;
         uint32_t u = id & 0x7ffffff;
-        uintptr_t blk = reinterpret_cast<uintptr_t>(b + 0xa7da1a0);
+        uintptr_t blk = reinterpret_cast<uintptr_t>(b + 0xa7b3eb0);
         while (u > 0x7ff)
         {
             blk = *reinterpret_cast<volatile uintptr_t*>(blk);
@@ -279,14 +279,14 @@ bool stashRmSeh(uintptr_t ctr, const wchar_t* s, int len, int n, int& done)
     __try
     {
         uint8_t* b = exeBase();
-        void* tab = b + 0xb1165f8;
+        void* tab = b + 0xb0fc578;
         RmStr st{s, len, len};
-        int h = reinterpret_cast<RmInternFn>(b + 0x25a68ba)(tab, &st, true);
+        int h = reinterpret_cast<RmInternFn>(b + 0x25fa558)(tab, &st, true);
         if (h <= 0) return true;
         int cp = h;
-        reinterpret_cast<RmRefFn>(b + 0x25a0a3c)(tab, cp);
-        done = reinterpret_cast<RmRemoveFn>(b + 0x35f5f86)(reinterpret_cast<void*>(ctr), &cp, n, 1);
-        if (cp > 0) reinterpret_cast<RmRefFn>(b + 0x2003566)(tab, cp);
+        reinterpret_cast<RmRefFn>(b + 0x25e8c78)(tab, cp);
+        done = reinterpret_cast<RmRemoveFn>(b + 0x3652856)(reinterpret_cast<void*>(ctr), &cp, n, 1);
+        if (cp > 0) reinterpret_cast<RmRefFn>(b + 0x2071754)(tab, cp);
         return true;
     }
     __except (EXCEPTION_EXECUTE_HANDLER) { return false; }

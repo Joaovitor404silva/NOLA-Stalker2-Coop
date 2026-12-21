@@ -28,8 +28,8 @@ namespace
         __try { std::memcpy(out, p, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
-    const uintptr_t kLeave = 0x67abfa0;
-    const uintptr_t kWorld = 0xb0fd5a0;
+    const uintptr_t kLeave = 0x67d6664;
+    const uintptr_t kWorld = 0xb0e3cc0;
 
     using LeaveFn = void (*)(void*);
 
@@ -74,7 +74,7 @@ namespace
         }
         if (leave_seh(war)) return;
         ++g_n;
-        x0::logf("NOLA fwar: a faction war with no usable prototype was being removed (exe+0x67abfa0 faulted, #%d): fault swallowed, the war is dropped without its participant list and the load goes on", g_n);
+        x0::logf("NOLA fwar: a faction war with no usable prototype was being removed (exe+0x67d6664 faulted, #%d): fault swallowed, the war is dropped without its participant list and the load goes on", g_n);
     }
 
     void install()
@@ -84,7 +84,7 @@ namespace
         uint8_t* b = exe();
         if (!match(b + kLeave))
         {
-            x0::log("NOLA fwar: faction war removal exe+0x67abfa0 with unexpected bytes: teardown guard NOT installed");
+            x0::log("NOLA fwar: faction war removal exe+0x67d6664 with unexpected bytes: teardown guard NOT installed");
             return;
         }
         g_det = new x0::hot::Detour((uint64_t)(b + kLeave), (uint64_t)&leave_detour, &g_tramp);
@@ -93,10 +93,10 @@ namespace
             delete g_det;
             g_det = nullptr;
             g_tramp = 0;
-            x0::log("NOLA fwar: detour of the faction war removal exe+0x67abfa0 failed: teardown guard NOT installed");
+            x0::log("NOLA fwar: detour of the faction war removal exe+0x67d6664 failed: teardown guard NOT installed");
             return;
         }
-        x0::logf("NOLA fwar: faction war removal exe+0x67abfa0 hooked (fwarsafe=%d)", (int)F_fwar.i());
+        x0::logf("NOLA fwar: faction war removal exe+0x67d6664 hooked (fwarsafe=%d)", (int)F_fwar.i());
     }
 
     void init()

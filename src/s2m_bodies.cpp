@@ -1809,7 +1809,7 @@ namespace
         static RoHook h;
         return h;
     }
-    constexpr uintptr_t kFinBone = 0x96a08;
+    constexpr uintptr_t kFinBone = 0xac4da;
     const uint8_t kFinBoneSig[] = {0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0xe8};
     uint64_t g_finTramp = 0;
     x0::hot::Detour* g_finDet = nullptr;
@@ -1841,7 +1841,7 @@ namespace
         uint8_t* b = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
         if (!fin_sig_ok(b + kFinBone))
         {
-            LOG("NOLA pupanim: SkeletalMeshComponent::FinalizeBoneTransform exe+0x96a08 com bytes inesperados: pose do braco e inclinacao NAO instaladas");
+            LOG("NOLA pupanim: SkeletalMeshComponent::FinalizeBoneTransform exe+0xac4da com bytes inesperados: pose do braco e inclinacao NAO instaladas");
             return false;
         }
         g_finDet = new x0::hot::Detour((uint64_t)(b + kFinBone), (uint64_t)&fin_detour, &g_finTramp);
@@ -1850,10 +1850,10 @@ namespace
             delete g_finDet;
             g_finDet = nullptr;
             g_finTramp = 0;
-            LOG("NOLA pupanim: desvio de FinalizeBoneTransform exe+0x96a08 falhou: pose do braco e inclinacao NAO instaladas");
+            LOG("NOLA pupanim: desvio de FinalizeBoneTransform exe+0xac4da falhou: pose do braco e inclinacao NAO instaladas");
             return false;
         }
-        LOG("NOLA pupanim: FinalizeBoneTransform exe+0x96a08 desviado (pose do braco por item + inclinacao do tronco)");
+        LOG("NOLA pupanim: FinalizeBoneTransform exe+0xac4da desviado (pose do braco por item + inclinacao do tronco)");
         return true;
     }
     struct RoSkel
