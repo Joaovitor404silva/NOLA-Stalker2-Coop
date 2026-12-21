@@ -42,7 +42,7 @@ namespace
     }
 
     // FUN_140c968da (build 26123434): push one subtitle (speaker, text, flags) to the subtitle channel
-    const uint32_t kSubShow = 0xc968da;
+    const uint32_t kSubShow = 0xcd0fb2;
     const uint8_t kSubPro[] = {0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x48, 0x4c, 0x89, 0xc6, 0x48, 0x89, 0xd7, 0x48, 0x89, 0xcb};
     using ShowFn = void (*)(uint64_t, void*, void*, uint64_t, uint64_t, uint64_t);
 

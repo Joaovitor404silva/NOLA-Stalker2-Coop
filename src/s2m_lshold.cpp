@@ -38,11 +38,11 @@ namespace
         __try { return std::memcmp(p, b, n) == 0; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
-    const uintptr_t kGate = 0x389f7f4;
-    const uintptr_t kMalloc = 0x23d4342;
-    const uintptr_t kFree = 0x1ff2126;
-    const uintptr_t kLoadDelegateVt = 0x8eb7570;
-    const uintptr_t kLoadDelegateVt2 = 0x8ebeb00;
+    const uintptr_t kGate = 0x6c26d8a;
+    const uintptr_t kMalloc = 0x2423db6;
+    const uintptr_t kFree = 0x204c938;
+    const uintptr_t kLoadDelegateVt = 0x8ec2860;
+    const uintptr_t kLoadDelegateVt2 = 0x8ec9e90;
     const uint8_t kGateA[] = {0x56, 0x48, 0x83, 0xec, 0x40, 0x4c, 0x89, 0xc6, 0x48, 0x8b, 0x05};
     const uint8_t kGateB[] = {0x48, 0x31, 0xe0, 0x48, 0x89, 0x44, 0x24, 0x38, 0x83, 0x79, 0x08, 0x00, 0x74, 0x32, 0x48, 0x8b, 0x09, 0x48, 0x85, 0xc9, 0x74, 0x2a, 0x48, 0x8b, 0x06};
     const uint8_t kMallocSig[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x78};
@@ -408,7 +408,7 @@ namespace
         if (!eq_seh(b + kGate, kGateA, sizeof kGateA) || !eq_seh(b + kGate + 15, kGateB, sizeof kGateB) ||
             !eq_seh(b + kMalloc, kMallocSig, sizeof kMallocSig) || !eq_seh(b + kFree, kFreeSig, sizeof kFreeSig))
         {
-            x0::log("NOLA lshold: save load gate exe+0x389f7f4 / FMemory with unexpected bytes: load-screen hold NOT installed");
+            x0::log("NOLA lshold: save load gate exe+0x6c26d8a / FMemory with unexpected bytes: load-screen hold NOT installed");
             return;
         }
         g_det = new x0::hot::Detour((uint64_t)(b + kGate), (uint64_t)&gate_detour, &g_tramp);
@@ -417,10 +417,10 @@ namespace
             delete g_det;
             g_det = nullptr;
             g_tramp = 0;
-            x0::log("NOLA lshold: detour of the save load gate exe+0x389f7f4 failed: load-screen hold NOT installed");
+            x0::log("NOLA lshold: detour of the save load gate exe+0x6c26d8a failed: load-screen hold NOT installed");
             return;
         }
-        x0::logf("NOLA lshold: save load gate exe+0x389f7f4 hooked (client hold %s, co-op bodies stripped from loaded saves %s)", x0::is_client() && F_lshold.on() ? "on" : "off",
+        x0::logf("NOLA lshold: save load gate exe+0x6c26d8a hooked (client hold %s, co-op bodies stripped from loaded saves %s)", x0::is_client() && F_lshold.on() ? "on" : "off",
                  F_ldstrip.on() ? "on" : "off");
     }
 

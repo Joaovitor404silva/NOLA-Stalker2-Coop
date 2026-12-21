@@ -105,7 +105,7 @@ namespace s2r
             tried = true;
             static const uint8_t kPE[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x89, 0xCE, 0x80, 0x3D};
             auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
-            uint8_t* at = base + 0x56d1030;
+            uint8_t* at = base + 0x5713c54;
             if (!mem_eq_seh(at, kPE, sizeof kPE))
             {
                 x0::log("NOLA peer: GameEngine::PreExit bytes differ (new exe?): no BYE on exit, the other side uses the peerleft timeout");

@@ -23,28 +23,28 @@
     }
     inline auto ag_emit(uint8_t* st, uint8_t* base, AgData* d) -> AgStubs
     {
-        uint8_t* Pid = base + 0x9ee1140;
+        uint8_t* Pid = base + 0x9ec7140;
         uint8_t* on = reinterpret_cast<uint8_t*>(const_cast<uint8_t*>(&d->on));
         uint8_t* hits = reinterpret_cast<uint8_t*>(const_cast<LONG*>(&d->hits));
         AgEmit e{st};
         AgStubs s{};
         s.a = e.p;
         e.b({0x3B, 0x05}); e.rel(Pid);
-        e.b({0x0F, 0x84}); e.rel(base + 0xaeefbe);
+        e.b({0x0F, 0x84}); e.rel(base + 0xade0b9);
         e.b({0x80, 0x3D}); e.rel(on, 1); e.b({0x00});
         e.b({0x74}); uint8_t* aNo = e.j8();
         for (int k = 0; k < kAgTids; ++k)
         {
             e.b({0x3B, 0x05}); e.rel(ag_tid_at(d, k));
-            e.b({0x0F, 0x84}); e.rel(base + 0xaeefbe);
+            e.b({0x0F, 0x84}); e.rel(base + 0xade0b9);
         }
         e.at(aNo);
-        e.b({0xE9}); e.rel(base + 0xaeea4f);
+        e.b({0xE9}); e.rel(base + 0xadd917);
         s.b = e.p;
-        e.b({0x44, 0x8B, 0x25}); e.rel(Pid);
+        e.b({0x8B, 0x2D}); e.rel(Pid);
         e.b({0x66, 0x45, 0x0F, 0x57, 0xFF});
-        e.b({0x44, 0x39, 0xE7});
-        e.b({0x0F, 0x84}); e.rel(base + 0xaeec19);
+        e.b({0x39, 0xEF});
+        e.b({0x0F, 0x84}); e.rel(base + 0xaddae6);
         e.b({0x80, 0x3D}); e.rel(on, 1); e.b({0x00});
         e.b({0x74}); uint8_t* bNp = e.j8();
         uint8_t* bHit[kAgTids - 1];
@@ -53,12 +53,12 @@
         e.b({0x75}); uint8_t* bNp2 = e.j8();
         for (uint8_t* h : bHit) e.at(h);
         e.b({0xF0, 0xFF, 0x05}); e.rel(hits);
-        e.b({0xE9}); e.rel(base + 0xaeec19);
+        e.b({0xE9}); e.rel(base + 0xaddae6);
         e.at(bNp); e.at(bNp2);
         e.b({0x66, 0x45, 0x0F, 0x28, 0xF8});
-        e.b({0xE9}); e.rel(base + 0xaeec19);
+        e.b({0xE9}); e.rel(base + 0xaddae6);
         s.c = e.p;
-        e.b({0x31, 0xC0, 0x44, 0x39, 0xE7});
+        e.b({0x31, 0xC0, 0x39, 0xEF});
         e.b({0x74}); uint8_t* c1 = e.j8();
         e.b({0x80, 0x3D}); e.rel(on, 1); e.b({0x00});
         e.b({0x74}); uint8_t* c0a = e.j8();
@@ -80,6 +80,6 @@
         e.at(d1); for (uint8_t* h : dHit) e.at(h);
         e.b({0xB2, 0x01});
         e.at(d0a); e.at(d0b);
-        e.b({0xE9}); e.rel(base + 0xaeecfc);
+        e.b({0xE9}); e.rel(base + 0xaddbd8);
         return s;
     }

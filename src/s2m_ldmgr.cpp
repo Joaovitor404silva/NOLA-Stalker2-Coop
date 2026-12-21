@@ -25,12 +25,12 @@ namespace
         __try { std::memcpy(p, in, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
-    const uintptr_t kCleanup = 0x361e968;
-    const uintptr_t kResetAll = 0x6b34c84;
-    const uintptr_t kStopAll = 0x6b34e22;
-    const uintptr_t kWorld = 0xb0fd5a0;
-    const uintptr_t kStarted = 0xb0fdaf1;
-    const uintptr_t kProj = 0xa2cf7e0;
+    const uintptr_t kCleanup = 0x36751b8;
+    const uintptr_t kResetAll = 0x6b60c3c;
+    const uintptr_t kStopAll = 0x6b60dda;
+    const uintptr_t kWorld = 0xb0e3cc0;
+    const uintptr_t kStarted = 0xb0e4211;
+    const uintptr_t kProj = 0xa2b57c8;
 
     using CleanupFn = void (*)(void*, void*, bool, bool);
 
@@ -99,7 +99,7 @@ namespace
         uint8_t* b = exe();
         if (!match(b + kCleanup))
         {
-            x0::log("NOLA ldmgr: GameInstance world cleanup handler exe+0x361e968 with unexpected bytes: manager reset fix NOT installed");
+            x0::log("NOLA ldmgr: GameInstance world cleanup handler exe+0x36751b8 with unexpected bytes: manager reset fix NOT installed");
             return;
         }
         g_det = new x0::hot::Detour((uint64_t)(b + kCleanup), (uint64_t)&cleanup_detour, &g_tramp);
@@ -108,10 +108,10 @@ namespace
             delete g_det;
             g_det = nullptr;
             g_tramp = 0;
-            x0::log("NOLA ldmgr: detour of the world cleanup handler exe+0x361e968 failed: manager reset fix NOT installed");
+            x0::log("NOLA ldmgr: detour of the world cleanup handler exe+0x36751b8 failed: manager reset fix NOT installed");
             return;
         }
-        x0::logf("NOLA ldmgr: world cleanup handler exe+0x361e968 hooked (ldmgr=%d)", F_ldmgr.i());
+        x0::logf("NOLA ldmgr: world cleanup handler exe+0x36751b8 hooked (ldmgr=%d)", F_ldmgr.i());
     }
 
     void init()

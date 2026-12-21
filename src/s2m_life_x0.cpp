@@ -30,9 +30,9 @@ namespace
         __try { std::memcpy(d, s, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
-    const uint8_t kGm[91] = {0x48, 0x83, 0xec, 0x28, 0x83, 0x3d, 0x37, 0x0e, 0x7b, 0x06, 0xff, 0x74, 0x49, 0xe8, 0x4a, 0x71, 0xed, 0xfe, 0xb9, 0xff, 0xff, 0xff, 0x07,
-                             0x23, 0x0d, 0x25, 0x0e, 0x7b, 0x06, 0x81, 0xf9, 0x00, 0x04, 0x00, 0x00, 0x73, 0x1e, 0x89, 0xc9, 0x48, 0x69, 0xc9, 0x00, 0x07, 0x00, 0x00,
-                             0x48, 0x01, 0xc1, 0x48, 0x83, 0xc1, 0x10, 0xba, 0x06, 0x00, 0x00, 0x00, 0x48, 0x83, 0xc4, 0x28, 0xe9, 0x35, 0x2a, 0xa5, 0xff, 0x48, 0x8b,
+    const uint8_t kGm[91] = {0x48, 0x83, 0xec, 0x28, 0x83, 0x3d, 0x9f, 0x9e, 0x74, 0x06, 0xff, 0x74, 0x49, 0xe8, 0xfa, 0xb7, 0xed, 0xfe, 0xb9, 0xff, 0xff, 0xff, 0x07,
+                             0x23, 0x0d, 0x8d, 0x9e, 0x74, 0x06, 0x81, 0xf9, 0x00, 0x04, 0x00, 0x00, 0x73, 0x1e, 0x89, 0xc9, 0x48, 0x69, 0xc9, 0x00, 0x07, 0x00, 0x00,
+                             0x48, 0x01, 0xc1, 0x48, 0x83, 0xc1, 0x10, 0xba, 0x06, 0x00, 0x00, 0x00, 0x48, 0x83, 0xc4, 0x28, 0xe9, 0xd5, 0xc9, 0xa4, 0xff, 0x48, 0x8b,
                              0x00, 0x81, 0xc1, 0x00, 0xfc, 0xff, 0xff, 0x81, 0xf9, 0xff, 0x03, 0x00, 0x00, 0x76, 0xd1, 0xeb, 0xed, 0x48, 0x83, 0xc4, 0x28, 0xc3};
     const size_t kGmMask = 54;
     bool g_gmBad = false;
@@ -40,7 +40,7 @@ namespace
     bool gm_mask(uint8_t v)
     {
         if (g_gmBad) return false;
-        uint8_t* p = exe() + 0x37302fe;
+        uint8_t* p = exe() + 0x377d296;
         uint8_t k[sizeof kGm];
         std::memcpy(k, kGm, sizeof k);
         k[kGmMask] = 0x06;
@@ -50,7 +50,7 @@ namespace
         if (!a && !b)
         {
             g_gmBad = true;
-            x0::log("NOLA LIFE: GameManager god off (exe+0x37302fe) com bytes diferentes do esperado: o jogo pode limpar o bit 0x2 do jogador (nao corrigido nesta versao do jogo)");
+            x0::log("NOLA LIFE: GameManager god off (exe+0x377d296) com bytes diferentes do esperado: o jogo pode limpar o bit 0x2 do jogador (nao corrigido nesta versao do jogo)");
             return false;
         }
         if (p[kGmMask] == v) return true;
@@ -81,10 +81,10 @@ namespace
         if (g_luTried) return false;
         g_luTried = true;
         static const uint8_t k[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xec, 0xd8, 0x00, 0x00, 0x00, 0x44, 0x88, 0x4c, 0x24, 0x26};
-        uint8_t* p = exe() + 0x38af4d5;
+        uint8_t* p = exe() + 0x364828d;
         if (!eq_seh(p, k, sizeof k))
         {
-            x0::log("NOLA LIFE: carga de save pela UI (exe+0x38af4d5) com bytes diferentes do esperado: bloqueio da tela de morte NAO instalado");
+            x0::log("NOLA LIFE: carga de save pela UI (exe+0x364828d) com bytes diferentes do esperado: bloqueio da tela de morte NAO instalado");
             return false;
         }
         g_luDet = new x0::hot::Detour((uint64_t)p, (uint64_t)&lu_detour, &g_luTramp);
@@ -96,7 +96,7 @@ namespace
             x0::log("NOLA LIFE: gancho da carga de save pela UI falhou: bloqueio da tela de morte NAO instalado");
             return false;
         }
-        x0::log("NOLA LIFE: gancho da carga de save pela UI instalado (exe+0x38af4d5; XLoadLastSave do mod nao passa por ele)");
+        x0::log("NOLA LIFE: gancho da carga de save pela UI instalado (exe+0x364828d; XLoadLastSave do mod nao passa por ele)");
         return true;
     }
 
@@ -199,10 +199,10 @@ namespace
         if (g_bvTried) return false;
         g_bvTried = true;
         static const uint8_t k[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x50, 0x48, 0x89, 0xce, 0x48, 0x8b, 0x05};
-        uint8_t* p = exe() + 0x33350a2;
+        uint8_t* p = exe() + 0x32c4ea8;
         if (!eq_seh(p, k, sizeof k))
         {
-            x0::log("NOLA LIFE: montagem dos botoes de menu (exe+0x33350a2) com bytes diferentes do esperado: botoes de carregar da tela de morte NAO escondidos");
+            x0::log("NOLA LIFE: montagem dos botoes de menu (exe+0x32c4ea8) com bytes diferentes do esperado: botoes de carregar da tela de morte NAO escondidos");
             return false;
         }
         g_bvDet = new x0::hot::Detour((uint64_t)p, (uint64_t)&bv_detour, &g_bvTramp);
@@ -214,7 +214,7 @@ namespace
             x0::log("NOLA LIFE: gancho da montagem dos botoes de menu falhou: botoes de carregar da tela de morte NAO escondidos");
             return false;
         }
-        x0::log("NOLA LIFE: gancho da montagem dos botoes de menu instalado (exe+0x33350a2 MenuSubViewBase::vf_159; so DeathScreenButtonData, so cliente morto)");
+        x0::log("NOLA LIFE: gancho da montagem dos botoes de menu instalado (exe+0x32c4ea8 MenuSubViewBase::vf_159; so DeathScreenButtonData, so cliente morto)");
         return true;
     }
 
@@ -246,10 +246,10 @@ namespace
         g_lbTried = true;
         static const uint8_t kA[] = {0x41, 0x56, 0x56, 0x57, 0x53, 0x48, 0x83, 0xec, 0x48, 0x4c, 0x89, 0xc6, 0x48, 0x89, 0xcf, 0x48, 0x8b, 0x05};
         static const uint8_t kB[] = {0x48, 0x31, 0xe0, 0x48, 0x89, 0x44, 0x24, 0x40, 0x0f, 0x10, 0x02, 0x0f, 0x11, 0x81, 0xb0, 0x01, 0x00, 0x00};
-        uint8_t* p = exe() + 0x38afcf8;
+        uint8_t* p = exe() + 0x3648ac8;
         if (!eq_seh(p, kA, sizeof kA) || !eq_seh(p + 22, kB, sizeof kB))
         {
-            x0::log("NOLA n7: inicio da carga de save (exe+0x38afcf8) com bytes diferentes do esperado: o host NAO avisa o inicio da carga (o cliente espera o host entrar no mundo)");
+            x0::log("NOLA n7: inicio da carga de save (exe+0x3648ac8) com bytes diferentes do esperado: o host NAO avisa o inicio da carga (o cliente espera o host entrar no mundo)");
             return false;
         }
         g_lbDet = new x0::hot::Detour((uint64_t)p, (uint64_t)&lb_detour, &g_lbTramp);
@@ -261,7 +261,7 @@ namespace
             x0::log("NOLA n7: gancho do inicio da carga de save falhou: o host NAO avisa o inicio da carga");
             return false;
         }
-        x0::log("NOLA n7: gancho do inicio da carga de save instalado (exe+0x38afcf8: tela de morte, menus e XLoadLastSave passam por ele)");
+        x0::log("NOLA n7: gancho do inicio da carga de save instalado (exe+0x3648ac8: tela de morte, menus e XLoadLastSave passam por ele)");
         return true;
     }
 }
@@ -279,15 +279,15 @@ namespace
     {
         if (g_kdOk == 0)
         {
-            g_kdOk = eq_seh(exe() + 0x330b7f4, kKd, sizeof kKd) && eq_seh(exe() + 0x26067c0, kWk, sizeof kWk) ? 1 : -1;
-            if (g_kdOk < 0) x0::log("NOLA LIFE: estado KnockDown do jogador (exe+0x330b7f4) com bytes diferentes do esperado: camera caida NAO disponivel nesta versao do jogo");
+            g_kdOk = eq_seh(exe() + 0x32211f0, kKd, sizeof kKd) && eq_seh(exe() + 0x2647cb6, kWk, sizeof kWk) ? 1 : -1;
+            if (g_kdOk < 0) x0::log("NOLA LIFE: estado KnockDown do jogador (exe+0x32211f0) com bytes diferentes do esperado: camera caida NAO disponivel nesta versao do jogo");
         }
         return g_kdOk > 0;
     }
 
     uint64_t wk_seh(uint64_t o)
     {
-        __try { return reinterpret_cast<WkFn>(exe() + 0x26067c0)(o); } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
+        __try { return reinterpret_cast<WkFn>(exe() + 0x2647cb6)(o); } __except (EXCEPTION_EXECUTE_HANDLER) { return 0; }
     }
 
     bool kd_holder(uint64_t pawn, uint64_t& h, uint64_t& hit)
@@ -302,7 +302,7 @@ namespace
 
     int kd_call(uint64_t h, bool on)
     {
-        __try { reinterpret_cast<KdFn>(exe() + 0x330b7f4)(h, on ? 1u : 0u); return 1; } __except (EXCEPTION_EXECUTE_HANDLER) { return -2; }
+        __try { reinterpret_cast<KdFn>(exe() + 0x32211f0)(h, on ? 1u : 0u); return 1; } __except (EXCEPTION_EXECUTE_HANDLER) { return -2; }
     }
 }
 

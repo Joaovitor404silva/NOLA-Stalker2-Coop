@@ -692,7 +692,7 @@ namespace
     // the actor has no UFunction for it. The NPC SID (Sidorovic, kit_0) is read the way the crawler npcs list reads it (Anomaly-Scanner
     // NameOne, build 26123434): actor+0x650 -> +0x688 -> a handle in the game's SID string pool (the pool s2m_qbranch reads quest SIDs from).
     // The handle is local to each process, so the string is compared, never the handle.
-    const uint32_t kSidPool = 0xb1165f8, kSidPoolNeg = 0xb136688, kSidPage = 0x25a0a5c;
+    const uint32_t kSidPool = 0xb0fc578, kSidPoolNeg = 0xb11c608, kSidPage = 0x25e8c98;
     auto sid_code_seh(const uint8_t* p, const uint8_t* want, size_t n) -> bool { __try { return std::memcmp(p, want, n) == 0; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
     auto npc_sid_raw(uintptr_t a, char* out, int n) -> int
     {
@@ -1119,7 +1119,7 @@ namespace
     auto rd_d_seh(const uint8_t* p) -> double { __try { return *reinterpret_cast<const double*>(p); } __except (EXCEPTION_EXECUTE_HANDLER) { return 0.0; } }
     auto wr_f_seh(uint8_t* p, float v) -> bool { __try { *reinterpret_cast<float*>(p) = v; return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
     auto wr_u8_seh(uint8_t* p, int v) -> bool { __try { *p = (uint8_t)v; return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; } }
-    constexpr uintptr_t kCoverVtRva = 0x8e7b0a0;
+    constexpr uintptr_t kCoverVtRva = 0x8e85ef0;
     int g_covSent = 0, g_covW = 0, g_covClr = 0, g_covBad = 0;
     auto cov_hex(uint8_t* S, int uid, char* vb, size_t n) -> int
     {
@@ -2895,7 +2895,7 @@ namespace
         {
             H.rSrcLog = H.rSrc; H.rLog = H.nr;
             char b[300];
-            if (H.rSrc == 1) snprintf(b, sizeof b, "NOLA natrhost (host): raio da lista = %.0f cm = raio online do A-Life %.0f cm (exe+0xb1152c8) x fator do teste offline %.3f (exe+0x9ee5734), centros = host + clientes", H.nr, H.rR, H.rK);
+            if (H.rSrc == 1) snprintf(b, sizeof b, "NOLA natrhost (host): raio da lista = %.0f cm = raio online do A-Life %.0f cm (exe+0xb0fbac8) x fator do teste offline %.3f (exe+0x9ecb744), centros = host + clientes", H.nr, H.rR, H.rK);
             else snprintf(b, sizeof b, "NOLA natrhost (host): raio da lista = natr %.0f cm (%s), centros = clientes", H.nr, H.rSrc == 0 ? "natrhost=0" : "leitura do raio do A-Life falhou");
             logl(b);
         }
@@ -3899,12 +3899,12 @@ namespace
     {
         g_agTried = true;
         auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
-        uint8_t* sA = base + 0xaeea43; uint8_t* sB = base + 0xaeec03; uint8_t* sC = base + 0xaeece9;
-        static const uint8_t kA[] = {0x3B, 0x05, 0xF7, 0x26, 0x3F, 0x09, 0x0F, 0x84, 0x6F, 0x05, 0x00, 0x00, 0x31, 0xC0};
-        static const uint8_t kB[] = {0x44, 0x8B, 0x25, 0x36, 0x25, 0x3F, 0x09, 0x66, 0x45, 0x0F, 0x57, 0xFF, 0x44, 0x39, 0xE7, 0x74, 0x05, 0x66, 0x45, 0x0F, 0x28, 0xF8,
-                                     0xE8, 0x24, 0x09, 0x00, 0x00};
-        static const uint8_t kC[] = {0x31, 0xC0, 0x44, 0x39, 0xE7, 0x0F, 0x94, 0xC0, 0x31, 0xD2, 0x3B, 0x0D, 0x47, 0x24, 0x3F, 0x09, 0x0F, 0x94, 0xC2,
-                                     0x0F, 0x57, 0xC9, 0xF3, 0x0F, 0x5A, 0x4C, 0x95, 0x58};
+        uint8_t* sA = base + 0xadd90b; uint8_t* sB = base + 0xaddad2; uint8_t* sC = base + 0xaddbc6;
+        static const uint8_t kA[] = {0x3B, 0x05, 0x2F, 0x98, 0x3E, 0x09, 0x0F, 0x84, 0xA2, 0x07, 0x00, 0x00, 0x31, 0xC0};
+        static const uint8_t kB[] = {0x8B, 0x2D, 0x68, 0x96, 0x3E, 0x09, 0x66, 0x45, 0x0F, 0x57, 0xFF, 0x39, 0xEF, 0x74, 0x05, 0x66, 0x45, 0x0F, 0x28, 0xF8, 0xE8, 0x63,
+                                     0x0D, 0x00, 0x00, 0x41, 0x8B};
+        static const uint8_t kC[] = {0x31, 0xC0, 0x39, 0xEF, 0x0F, 0x94, 0xC0, 0x31, 0xD2, 0x3B, 0x0D, 0x6B, 0x95, 0x3E, 0x09, 0x0F, 0x94, 0xC2, 0x0F,
+                                     0x57, 0xC9, 0xF3, 0x41, 0x0F, 0x5A, 0x4C, 0x95, 0x58};
         if (!ag_eq(sA, kA, sizeof kA) || !ag_eq(sB, kB, sizeof kB) || !ag_eq(sC, kC, sizeof kC)) { g_agState = "bytes diferentes (exe novo?)"; C.aggrop = 0; return; }
         uint8_t* st = ag_near_alloc(base, 0x1000);
         if (!st) { g_agState = "sem memoria perto do exe"; C.aggrop = 0; return; }
@@ -3915,7 +3915,7 @@ namespace
         AgStubs ss = ag_emit(st, base, g_agD);
         uint8_t* stA = ss.a; uint8_t* stB = ss.b; uint8_t* stC = ss.c;
         FlushInstructionCache(GetCurrentProcess(), st, 0x1000);
-        struct Site { uint8_t* at; uint8_t* to; size_t n; } sites[] = {{sA, stA, 12}, {sB, stB, 0x16}, {sC, stC, 0x13}};
+        struct Site { uint8_t* at; uint8_t* to; size_t n; } sites[] = {{sA, stA, 12}, {sB, stB, 0x14}, {sC, stC, 0x12}};
         for (auto& x : sites)
         {
             DWORD old = 0;
@@ -3936,9 +3936,9 @@ namespace
                 FlushInstructionCache(GetCurrentProcess(), at, orig.size());
             });
         }
-        FlushInstructionCache(GetCurrentProcess(), base + 0xaee000, 0x2000);
+        FlushInstructionCache(GetCurrentProcess(), base + 0xadd000, 0x2000);
         g_agState = "on";
-        logl("NOLA b200 aggrop: scorer FUN_140b83c56 player tests extended (exe+0xaeea43, +0xaeec03, +0xaeece9)");
+        logl("NOLA b200 aggrop: scorer FUN_140b83c56 player tests extended (exe+0xadd90b, +0xaddad2, +0xaddbc6)");
     }
     auto ag_tid_of(UObject* tgt) -> uint32_t
     {
@@ -3953,7 +3953,7 @@ namespace
     auto ag_update(UObject* const* tgts, int n) -> void
     {
         if (!g_agD) return;
-        uint32_t pl = *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)) + 0x9ee1140);
+        uint32_t pl = *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)) + 0x9ec7140);
         uint32_t ids[kAgTids];
         int k = 0;
         for (int i = 0; i < n && k < kAgTids; ++i)
@@ -5098,16 +5098,16 @@ namespace
         static const uint8_t kP[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0x38, 0x04, 0x00, 0x00};
         static const uint8_t kH[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xEC, 0x58, 0x48, 0x89, 0xD3, 0x48, 0x89, 0xCE};
         static const uint8_t kI[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xB8, 0x02, 0x00, 0x00};
-        static const uint8_t kS[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xA8, 0x02, 0x00, 0x00};
+        static const uint8_t kS[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0x98, 0x02, 0x00, 0x00};
         static const uint8_t kCall[] = {0xE8};
-        uint8_t* e87 = base + 0xe6c378;
-        bool okE = mem_eq_seh(e87, kE, sizeof kE) && mem_eq_seh(base + 0xb30cd0, kCall, 1);
-        bool v = okE && bul_hook(base + 0xe6c1c8, kV, sizeof kV, (void*)&bv_detour, g_bvTramp, g_bvDet);
-        bool pt = v && bul_hook(base + 0xb31106, kP, sizeof kP, (void*)&bp_detour, g_bpTramp, g_bpDet);
-        bool h = pt && bul_hook(base + 0x7613b2, kH, sizeof kH, (void*)&bh_detour, g_bhTramp, g_bhDet);
-        bool i = h && bul_hook(base + 0xb375f0, kI, sizeof kI, (void*)&bi_detour, g_biTramp, g_biDet);
-        bool sp = i && bul_hook(base + 0xe6d378, kS, sizeof kS, (void*)&bs_detour, g_bsTramp, g_bsDet);
-        if (sp) { g_bE87 = e87; g_bTime = base + 0xa2cf618; g_bState = "on"; }
+        uint8_t* e87 = base + 0xdf7b22;
+        bool okE = mem_eq_seh(e87, kE, sizeof kE) && mem_eq_seh(base + 0x9373fe, kCall, 1);
+        bool v = okE && bul_hook(base + 0xdf7972, kV, sizeof kV, (void*)&bv_detour, g_bvTramp, g_bvDet);
+        bool pt = v && bul_hook(base + 0x937832, kP, sizeof kP, (void*)&bp_detour, g_bpTramp, g_bpDet);
+        bool h = pt && bul_hook(base + 0x227b94, kH, sizeof kH, (void*)&bh_detour, g_bhTramp, g_bhDet);
+        bool i = h && bul_hook(base + 0x93e0c6, kI, sizeof kI, (void*)&bi_detour, g_biTramp, g_biDet);
+        bool sp = i && bul_hook(base + 0xdf898e, kS, sizeof kS, (void*)&bs_detour, g_bsTramp, g_bsDet);
+        if (sp) { g_bE87 = e87; g_bTime = base + 0xa2b5600; g_bState = "on"; }
         else
         {
             if (g_bsDet) { g_bsDet->unHook(); } if (g_biDet) { g_biDet->unHook(); } if (g_bhDet) { g_bhDet->unHook(); }
@@ -5231,7 +5231,7 @@ namespace
     {
         static const uint8_t kGs[] = {0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xEC, 0x28, 0xB3, 0x01, 0x80, 0xB9, 0x18, 0x02, 0x00, 0x00, 0x01, 0x77, 0x0C,
                                       0x48, 0x89, 0xCE, 0x80, 0xB9, 0xA8, 0x00, 0x00, 0x00, 0x01};
-        uint8_t* gs = base + 0x239cefc;
+        uint8_t* gs = base + 0x2438dd2;
         if (!mem_eq_seh(gs, kGs, sizeof kGs)) { g_gsState = "bytes diferentes (exe novo?)"; return; }
         g_gsDet = new x0::hot::Detour((uint64_t)gs, (uint64_t)&gs_detour, &g_gsTramp);
         if (g_gsDet->hook()) g_gsState = "on"; else { delete g_gsDet; g_gsDet = nullptr; g_gsTramp = 0; g_gsState = "FALHOU"; }
@@ -5464,12 +5464,12 @@ namespace
                                       0x0F, 0x29, 0xBC, 0x24, 0xF0, 0x04, 0x00, 0x00, 0x0F, 0x29, 0xB4, 0x24, 0xE0, 0x04, 0x00, 0x00, 0x48, 0x89, 0xCE};
         static const uint8_t kClr[] = {0x48, 0x83, 0xEC, 0x38, 0x48, 0x8B, 0x05};
         static const uint8_t kAdd[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x40, 0x48, 0x89, 0xD6, 0x48, 0x8B, 0x05};
-        uint8_t* lu = base + 0x239b9f4;
-        if (!mem_eq_seh(lu, kLu, sizeof kLu) || !mem_eq_seh(base + 0x53671c, kClr, sizeof kClr) || !mem_eq_seh(base + 0x53677a, kAdd, sizeof kAdd)) { g_luState = "bytes diferentes (exe novo?)"; return; }
-        g_luClr = reinterpret_cast<TagFn>(base + 0x53671c);
-        g_luAdd = reinterpret_cast<TagFn>(base + 0x53677a);
+        uint8_t* lu = base + 0x24378dc;
+        if (!mem_eq_seh(lu, kLu, sizeof kLu) || !mem_eq_seh(base + 0x542d8c, kClr, sizeof kClr) || !mem_eq_seh(base + 0x542dea, kAdd, sizeof kAdd)) { g_luState = "bytes diferentes (exe novo?)"; return; }
+        g_luClr = reinterpret_cast<TagFn>(base + 0x542d8c);
+        g_luAdd = reinterpret_cast<TagFn>(base + 0x542dea);
         static const uint8_t kPrm[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x89, 0xD3, 0x48, 0x89, 0xCE, 0x48, 0x8B, 0xB9, 0x68, 0x06, 0x00, 0x00, 0x80, 0xBF, 0xE8, 0x01, 0x00, 0x00, 0x00};
-        if (mem_eq_seh(base + 0x8ea172, kPrm, sizeof kPrm)) g_luPrm = reinterpret_cast<PrmFn>(base + 0x8ea172);
+        if (mem_eq_seh(base + 0x928f8e, kPrm, sizeof kPrm)) g_luPrm = reinterpret_cast<PrmFn>(base + 0x928f8e);
         g_luDet = new x0::hot::Detour((uint64_t)lu, (uint64_t)&lu_detour, &g_luTramp);
         if (g_luDet->hook()) g_luState = "on"; else { delete g_luDet; g_luDet = nullptr; g_luTramp = 0; g_luState = "FALHOU"; }
     }
@@ -5649,7 +5649,7 @@ namespace
     auto tb_install(uint8_t* base) -> void
     {
         static const uint8_t kTb[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0xB8, 0x68, 0x22, 0x00, 0x00, 0xE8};
-        uint8_t* tb = base + 0x237560c;
+        uint8_t* tb = base + 0x23a8826;
         if (!mem_eq_seh(tb, kTb, sizeof kTb)) { g_tbState = "bytes diferentes (exe novo?)"; return; }
         g_tbDet = new x0::hot::Detour((uint64_t)tb, (uint64_t)&tb_detour, &g_tbTramp);
         if (g_tbDet->hook()) g_tbState = "on"; else { delete g_tbDet; g_tbDet = nullptr; g_tbTramp = 0; g_tbState = "FALHOU"; }
@@ -5684,8 +5684,8 @@ namespace
         static const uint8_t kNw[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xD8, 0x01, 0x00, 0x00};
         static const uint8_t kNwRst[] = {0x80, 0xB9, 0xC8, 0x12, 0x00, 0x00, 0x00};
         static const uint8_t kTp[] = {0x80, 0x89, 0x44, 0x05, 0x00, 0x00, 0x20, 0xC6, 0x81, 0xC8, 0x12, 0x00, 0x00, 0x01};
-        uint8_t* nw = base + 0x216c3ca;
-        if (!mem_eq_seh(nw, kNw, sizeof kNw) || !mem_eq_seh(nw + 0x61, kNwRst, sizeof kNwRst) || !mem_eq_seh(base + 0x116bb94, kTp, sizeof kTp)) { g_nwState = "bytes diferentes (exe novo?)"; return; }
+        uint8_t* nw = base + 0x21ea8e4;
+        if (!mem_eq_seh(nw, kNw, sizeof kNw) || !mem_eq_seh(nw + 0x61, kNwRst, sizeof kNwRst) || !mem_eq_seh(base + 0x11c0222, kTp, sizeof kTp)) { g_nwState = "bytes diferentes (exe novo?)"; return; }
         g_nwDet = new x0::hot::Detour((uint64_t)nw, (uint64_t)&nw_detour, &g_nwTramp);
         if (g_nwDet->hook()) g_nwState = "on"; else { delete g_nwDet; g_nwDet = nullptr; g_nwTramp = 0; g_nwState = "FALHOU"; }
     }
@@ -5715,8 +5715,8 @@ namespace
     {
         static const uint8_t kWp[] = {0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xEC, 0x50, 0x0F, 0x29, 0x74, 0x24, 0x40, 0x44, 0x89, 0xCF, 0x0F, 0x28, 0xF2, 0x89, 0xD5};
         static const uint8_t kWi[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xC8, 0x00, 0x00, 0x00, 0x0F, 0x29, 0xB4, 0x24, 0xB0};
-        uint8_t* wp = base + 0xc60660;
-        uint8_t* wi = base + 0xc60752;
+        uint8_t* wp = base + 0xcc491a;
+        uint8_t* wi = base + 0xcc4a0c;
         if (!mem_eq_seh(wp, kWp, sizeof kWp) || !mem_eq_seh(wi, kWi, sizeof kWi)) { g_wpState = "bytes diferentes (exe novo?)"; return; }
         g_wpDet = new x0::hot::Detour((uint64_t)wp, (uint64_t)&wp_wrap_detour, &g_wpTramp);
         if (!g_wpDet->hook()) { delete g_wpDet; g_wpDet = nullptr; g_wpTramp = 0; g_wpState = "FALHOU"; return; }
@@ -5796,7 +5796,7 @@ namespace
         InterlockedIncrement(&g_ddTgtN);
         DRaw r{};
         if (!d || !dd_read_seh(d, &r)) { InterlockedIncrement(&g_ddRead); return false; }
-        uint32_t pl = *reinterpret_cast<const uint32_t*>(reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)) + 0x9ee1140);
+        uint32_t pl = *reinterpret_cast<const uint32_t*>(reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)) + 0x9ec7140);
         switch (s2nmc::dd_keep(r.atk, pl, r.ty, r.src, GetTickCount64() - g_ddSendAt[view]))
         {
         case s2nmc::kDdNoAtk: InterlockedIncrement(&g_ddNoAtk); return false;
@@ -5828,7 +5828,7 @@ namespace
     SRWLOCK g_ffLock = SRWLOCK_INIT;
     std::vector<FRaw> g_ffQ;
     volatile LONG g_ffSeen = 0, g_ffKept = 0, g_ffOther = 0, g_ffBleed = 0, g_ffRead = 0, g_ffFull = 0, g_ffApOk = 0, g_ffApExc = 0;
-    auto pl_id() -> uint32_t { return *reinterpret_cast<const uint32_t*>(reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)) + 0x9ee1140); }
+    auto pl_id() -> uint32_t { return *reinterpret_cast<const uint32_t*>(reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)) + 0x9ec7140); }
     auto ff_slot(uintptr_t e) -> int
     {
         if (!g_ffOn || GetTickCount64() - g_ffAt > 2000) return -1;
@@ -6070,8 +6070,8 @@ namespace
     {
         static const uint8_t kF[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0x48, 0x02, 0x00, 0x00, 0x44, 0x0F, 0x29, 0x8C, 0x24};
         static const uint8_t kG[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x89, 0xD3, 0xE8};
-        if (mem_eq_seh(base + 0x67d434a, kG, sizeof kG)) g_bxDrag = reinterpret_cast<DragFn>(base + 0x67d434a);
-        if (bul_hook(base + 0x25bbfde, kF, sizeof kF, (void*)&bx_detour, g_bxTramp, g_bxDet)) g_bxState = "on";
+        if (mem_eq_seh(base + 0x67feb98, kG, sizeof kG)) g_bxDrag = reinterpret_cast<DragFn>(base + 0x67feb98);
+        if (bul_hook(base + 0x260cdb8, kF, sizeof kF, (void*)&bx_detour, g_bxTramp, g_bxDet)) g_bxState = "on";
         else g_bxState = "bytes diferentes (exe novo?)";
         logl(std::string("NOLA natbrfx: despachante de efeitos FUN_1425b7a3e ") + g_bxState + ", desarme local FUN_1467cfdb0 " + (g_bxDrag ? "ok" : "bytes diferentes"));
     }
@@ -6448,12 +6448,12 @@ namespace
     }
     auto dmg_install(uint8_t* base) -> void
     {
-        static const uint8_t kD[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0x88, 0x02, 0x00, 0x00};
+        static const uint8_t kD[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0x98, 0x02, 0x00, 0x00};
         static const uint8_t kB[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x89, 0xCE, 0xF3, 0x0F, 0x10, 0x42, 0x10, 0x8B, 0x42, 0x14, 0x0F, 0xB7, 0x7A, 0x20};
-        static const uint8_t kX[] = {0x56, 0x57, 0x48, 0x83, 0xEC, 0x28, 0x48, 0x89, 0xCE, 0x80, 0xB9, 0x80, 0x00, 0x00, 0x00, 0x00};
-        bool ok = mem_eq_seh(base + 0x6c52e08, kB, sizeof kB) && mem_eq_seh(base + 0x260149a, kX, sizeof kX);
-        if (ok && bul_hook(base + 0xc4c814, kD, sizeof kD, (void*)&dd_detour, g_ddTramp, g_ddDet))
-        { g_ddBuild = base + 0x6c52e08; g_ddDtor = base + 0x260149a; g_ddState = "on"; }
+        static const uint8_t kX[] = {0x56, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x89, 0xCE, 0x80, 0xB9, 0x80, 0x00, 0x00, 0x00, 0x00, 0x75};
+        bool ok = mem_eq_seh(base + 0x6c77c1e, kB, sizeof kB) && mem_eq_seh(base + 0x22d117c, kX, sizeof kX);
+        if (ok && bul_hook(base + 0xb6c5ca, kD, sizeof kD, (void*)&dd_detour, g_ddTramp, g_ddDet))
+        { g_ddBuild = base + 0x6c77c1e; g_ddDtor = base + 0x22d117c; g_ddState = "on"; }
         else { g_ddState = ok ? "650bee falhou" : "bytes diferentes (exe novo?)"; C.natdmg = 0; }
         logl(std::string("NOLA b206 natdmg: damage entry FUN_140650bee ") + g_ddState);
     }
@@ -6650,7 +6650,7 @@ namespace
         static const uint8_t kIvA[] = {0x56, 0x57, 0x48, 0x83, 0xEC, 0x38, 0x48, 0x89, 0xD6, 0x48};
         static const uint8_t kIvB[] = {0x31, 0xFF, 0x48, 0x85, 0xC9, 0x74, 0x41, 0x48, 0x8B, 0x81, 0x50, 0x06, 0x00, 0x00,
                                        0x48, 0x8B, 0x88, 0x78, 0x06, 0x00, 0x00, 0x48, 0x85, 0xC9, 0x74, 0x2E};
-        uint8_t* iv = base + 0x6b0c47a;
+        uint8_t* iv = base + 0x6b384fc;
         if (mem_eq_seh(iv, kIvA, sizeof kIvA) && mem_eq_seh(iv + 0x18, kIvB, sizeof kIvB))
         {
             g_ivDet = new x0::hot::Detour((uint64_t)iv, (uint64_t)&iv_detour, &g_ivTramp);
@@ -6715,8 +6715,8 @@ namespace
         __try
         {
             int idx = *reinterpret_cast<const int*>(w), ser = *reinterpret_cast<const int*>(w + 4);
-            if (!ser || idx < 0 || idx >= *reinterpret_cast<int*>(base + 0xa0db9a4)) return nullptr;
-            uint8_t* ch = reinterpret_cast<uint8_t**>(*reinterpret_cast<uint8_t**>(base + 0xa0db990))[idx >> 16];
+            if (!ser || idx < 0 || idx >= *reinterpret_cast<int*>(base + 0xa0c19e4)) return nullptr;
+            uint8_t* ch = reinterpret_cast<uint8_t**>(*reinterpret_cast<uint8_t**>(base + 0xa0c19d0))[idx >> 16];
             if (!ch) return nullptr;
             uint8_t* it = ch + (size_t)(idx & 0xffff) * 0x18;
             if (*reinterpret_cast<int*>(it + 0x10) != ser || (*reinterpret_cast<uint32_t*>(it + 8) & 0x10200000)) return nullptr;
@@ -6763,11 +6763,11 @@ namespace
     }
     auto cv_install(uint8_t* base) -> void
     {
-        uint8_t* site = base + 0x2377395;
-        uint8_t* zero = base + 0x2375858;
-        uint8_t* store = base + 0x237585a;
-        uint8_t* cont = base + 0x23773a2;
-        static const uint8_t kSite[] = {0x80, 0xB8, 0x31, 0x09, 0x00, 0x00, 0x00, 0x0F, 0x84, 0xB6, 0xE4, 0xFF, 0xFF, 0x8A, 0x88, 0x30, 0x09, 0x00, 0x00};
+        uint8_t* site = base + 0x23aa6b3;
+        uint8_t* zero = base + 0x23a8a72;
+        uint8_t* store = base + 0x23a8a74;
+        uint8_t* cont = base + 0x23aa6c0;
+        static const uint8_t kSite[] = {0x80, 0xB8, 0x31, 0x09, 0x00, 0x00, 0x00, 0x0F, 0x84, 0xB2, 0xE3, 0xFF, 0xFF, 0x8A, 0x88, 0x30, 0x09, 0x00, 0x00};
         static const uint8_t kStore[] = {0x31, 0xC0, 0x48, 0x8B, 0x4B, 0x08, 0x88, 0x81, 0x11, 0x01, 0x00, 0x00};
         if (!mem_eq_seh(site, kSite, sizeof kSite) || !mem_eq_seh(zero, kStore, sizeof kStore)) { g_cvState = "bytes diferentes (exe novo?)"; return; }
         uint8_t* st = ag_near_alloc(base, 0x1000);
@@ -6958,18 +6958,18 @@ namespace
                                       0x07, 0xC6, 0x86, 0xAD, 0x01, 0x00, 0x00, 0x00, 0x80, 0xBE, 0xAF, 0x01, 0x00, 0x00, 0x00, 0x74};
         static const uint8_t kThCall[] = {0x80, 0xBE, 0xAF, 0x01, 0x00, 0x00, 0x00};
         static const uint8_t kSec[] = {0x56, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x89, 0xCE, 0x80, 0xB9, 0xAF, 0x01, 0x00, 0x00, 0x00, 0x74};
-        uint8_t* th = base + 0x21c78c;
-        if (mem_eq_seh(th, kTh, sizeof kTh) && mem_eq_seh(th + 0x40, kThCall, sizeof kThCall) && mem_eq_seh(base + 0x49482e, kSec, sizeof kSec))
+        uint8_t* th = base + 0x3081ba;
+        if (mem_eq_seh(th, kTh, sizeof kTh) && mem_eq_seh(th + 0x40, kThCall, sizeof kThCall) && mem_eq_seh(base + 0x4ef12c, kSec, sizeof kSec))
         {
-            g_thSecond = reinterpret_cast<U8Fn>(base + 0x49482e);
+            g_thSecond = reinterpret_cast<U8Fn>(base + 0x4ef12c);
             g_thDet = new x0::hot::Detour((uint64_t)th, (uint64_t)&th_detour, &g_thTramp);
             if (g_thDet->hook()) g_thState = "on"; else { delete g_thDet; g_thDet = nullptr; g_thTramp = 0; g_thState = "FALHOU"; }
         }
         else g_thState = "bytes diferentes (exe novo?)";
         static const uint8_t kHo[] = {0x56, 0x48, 0x83, 0xEC, 0x20, 0x48, 0x89, 0xCE, 0x8B, 0x41, 0x54, 0x85, 0xC0, 0x0F, 0x84, 0xE8,
-                                      0x00, 0x00, 0x00, 0x8B, 0x56, 0x50, 0x31, 0xC9, 0x85, 0xD2, 0x78, 0x4D, 0x39, 0x15, 0x28, 0xB4,
-                                      0x47, 0x09, 0x7E, 0x45, 0x44, 0x0F, 0xB7, 0xC2, 0x48, 0x8B, 0x0D, 0x07, 0xB4, 0x47, 0x09};
-        uint8_t* ho = base + 0xc6055a;
+                                      0x00, 0x00, 0x00, 0x8B, 0x56, 0x50, 0x31, 0xC9, 0x85, 0xD2, 0x78, 0x4D, 0x39, 0x15, 0xAE, 0xD1,
+                                      0x3F, 0x09, 0x7E, 0x45, 0x44, 0x0F, 0xB7, 0xC2, 0x48, 0x8B, 0x0D, 0x8D, 0xD1, 0x3F, 0x09};
+        uint8_t* ho = base + 0xcc4814;
         if (mem_eq_seh(ho, kHo, sizeof kHo))
         {
             g_hoDet = new x0::hot::Detour((uint64_t)ho, (uint64_t)&ho_detour, &g_hoTramp);
@@ -6977,22 +6977,22 @@ namespace
         }
         else g_hoState = "bytes diferentes (exe novo?)";
         cv_install(base);
-        logl(std::string("NOLA b191w: threat-cache writer detour ") + g_thState + ", holster tick detour " + g_hoState + ", cover pose gate exe+0x2377395 " + g_cvState);
+        logl(std::string("NOLA b191w: threat-cache writer detour ") + g_thState + ", holster tick detour " + g_hoState + ", cover pose gate exe+0x23aa6b3 " + g_cvState);
     }
     auto gen_install(uint8_t* base) -> void
     {
         static const uint8_t kPick[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xB8, 0x01, 0x00, 0x00, 0x0F, 0x29, 0xBC, 0x24, 0xA0};
         static const uint8_t kRed[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xEC, 0xB8, 0x00, 0x00, 0x00, 0x48, 0x89, 0xD6};
-        static const uint8_t kSid[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xD8, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x05, 0x22, 0x14};
+        static const uint8_t kSid[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xD8, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x05, 0xA2, 0x5C};
         static const uint8_t kRes[] = {0x56, 0x57, 0x48, 0x83, 0xEC, 0x28, 0x48, 0x89, 0xCE, 0x85, 0xD2, 0x0F, 0x84, 0x88, 0x00, 0x00, 0x00};
-        if (!mem_eq_seh(base + 0x854bbe, kPick, sizeof kPick) || !mem_eq_seh(base + 0x689d098, kRed, sizeof kRed) ||
-            !mem_eq_seh(base + 0x25df684, kSid, sizeof kSid) || !mem_eq_seh(base + 0x989d88, kRes, sizeof kRes))
+        if (!mem_eq_seh(base + 0x8fe4ae, kPick, sizeof kPick) || !mem_eq_seh(base + 0x68c53a8, kRed, sizeof kRed) ||
+            !mem_eq_seh(base + 0x2610e04, kSid, sizeof kSid) || !mem_eq_seh(base + 0x868124, kRes, sizeof kRes))
         { g_genState = "bytes diferentes (exe novo?)"; return; }
-        g_genSid = reinterpret_cast<GenSidFn>(base + 0x25df684);
-        g_genResize = reinterpret_cast<GenResizeFn>(base + 0x989d88);
-        g_genRedress = reinterpret_cast<GenRedressFn>(base + 0x689d098);
-        g_genTab = base + 0xb1165f8;
-        g_genDet = new x0::hot::Detour((uint64_t)(base + 0x854bbe), (uint64_t)&gen_pick_detour, &g_genTramp);
+        g_genSid = reinterpret_cast<GenSidFn>(base + 0x2610e04);
+        g_genResize = reinterpret_cast<GenResizeFn>(base + 0x868124);
+        g_genRedress = reinterpret_cast<GenRedressFn>(base + 0x68c53a8);
+        g_genTab = base + 0xb0fc578;
+        g_genDet = new x0::hot::Detour((uint64_t)(base + 0x8fe4ae), (uint64_t)&gen_pick_detour, &g_genTramp);
         if (g_genDet->hook()) g_genState = "on"; else { delete g_genDet; g_genDet = nullptr; g_genTramp = 0; g_genState = "FALHOU"; }
     }
     auto mont_install() -> void
@@ -7002,8 +7002,8 @@ namespace
         tried = true;
         auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
         static const uint8_t kMp[] = {0x41, 0x57, 0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xA8, 0x00, 0x00, 0x00, 0x44};
-        static const uint8_t kMpCall[] = {0xE8, 0xD4, 0x09, 0x5D, 0x00};
-        uint8_t* mp = base + 0x4d1476;
+        static const uint8_t kMpCall[] = {0xE8, 0xF2, 0x86, 0x5A, 0x00};
+        uint8_t* mp = base + 0x5161e6;
         if (mem_eq_seh(mp, kMp, sizeof kMp) && mem_eq_seh(mp + 0xe9, kMpCall, sizeof kMpCall))
         {
             g_mpDet = new x0::hot::Detour((uint64_t)mp, (uint64_t)&mp_detour, &g_mpTramp);
@@ -7012,16 +7012,16 @@ namespace
         else g_mpState = "bytes diferentes (exe novo?)";
         static const uint8_t kMa[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xD8,
                                       0x00, 0x00, 0x00, 0x89, 0xD5, 0x48, 0x89, 0xCB};
-        uint8_t* ma = base + 0xf31c40;
+        uint8_t* ma = base + 0xefc8f6;
         if (mem_eq_seh(ma, kMa, sizeof kMa))
         {
             g_maDet = new x0::hot::Detour((uint64_t)ma, (uint64_t)&ma_detour, &g_maTramp);
             if (g_maDet->hook()) g_maState = "on"; else { delete g_maDet; g_maDet = nullptr; g_maTramp = 0; g_maState = "FALHOU"; }
         }
         else g_maState = "bytes diferentes (exe novo?)";
-        static const uint8_t kSt[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x89, 0xCE, 0x48, 0x8B, 0x05, 0x67, 0x7F, 0xCA,
+        static const uint8_t kSt[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x48, 0x89, 0xCE, 0x48, 0x8B, 0x05, 0x01, 0x7C, 0xC9,
                                       0x09, 0x48, 0x31, 0xE0, 0x48, 0x89, 0x44, 0x24, 0x28, 0x48, 0x8B, 0x09, 0x8B, 0x81, 0x1C, 0x04};
-        uint8_t* sf = base + 0x1e8b48;
+        uint8_t* sf = base + 0x1deeae;
         if (mem_eq_seh(sf, kSt, sizeof kSt))
         {
             g_stDet = new x0::hot::Detour((uint64_t)sf, (uint64_t)&st_detour, &g_stTramp);
@@ -7030,24 +7030,24 @@ namespace
         else g_stState = "bytes diferentes (exe novo?)";
         static const uint8_t kLk[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xB8,
                                       0x03, 0x00, 0x00, 0x48, 0x89, 0xD3, 0x49, 0x89, 0xCE};
-        uint8_t* lk = base + 0x222e62;
+        uint8_t* lk = base + 0x30c2b6;
         if (mem_eq_seh(lk, kLk, sizeof kLk)) { g_lkFn = reinterpret_cast<LookReqFn>(lk); g_lkState = "on"; }
         else g_lkState = "bytes diferentes (exe novo?)";
         static const uint8_t kIm[] = {0x56, 0x57, 0x48, 0x83, 0xEC, 0x48, 0x0F, 0x29, 0x7C, 0x24, 0x30, 0x0F, 0x29, 0x74, 0x24, 0x20,
                                       0x48, 0x8B, 0x79, 0x28, 0x48, 0x85, 0xFF, 0x75, 0x11};
-        uint8_t* im = base + 0x21df6a;
+        uint8_t* im = base + 0x308e2c;
         if (mem_eq_seh(im, kIm, sizeof kIm))
         {
             g_imDet = new x0::hot::Detour((uint64_t)im, (uint64_t)&im_detour, &g_imTramp);
             if (g_imDet->hook()) g_imState = "on"; else { delete g_imDet; g_imDet = nullptr; g_imTramp = 0; g_imState = "FALHOU"; }
         }
         else g_imState = "bytes diferentes (exe novo?)";
-        static const uint8_t kIa[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xEC, 0x08, 0x01, 0x00, 0x00,
-                                      0x0F, 0x29, 0xBC, 0x24, 0xF0, 0x00, 0x00, 0x00};
-        static const uint8_t kIaChk[] = {0x48, 0x83, 0xB9, 0x98, 0x00, 0x00, 0x00, 0x00};
+        static const uint8_t kIa[] = {0x56, 0x57, 0x53, 0x48, 0x83, 0xEC, 0x30, 0x0F, 0x29, 0x74, 0x24, 0x20, 0x48, 0x89, 0xCE, 0x48,
+                                      0x83, 0xB9, 0x98, 0x00, 0x00, 0x00, 0x00, 0x74};
+        static const uint8_t kIaChk[] = {0xD0, 0x00, 0x00, 0x00, 0x48, 0x85, 0xFF, 0x74};
         static const uint8_t kIaCur[] = {0xF3, 0x0F, 0x10, 0x8E, 0xA8, 0x00, 0x00, 0x00};
-        uint8_t* ia = base + 0xe939e2;
-        if (mem_eq_seh(ia, kIa, sizeof kIa) && mem_eq_seh(ia + 0x35, kIaChk, sizeof kIaChk) && mem_eq_seh(ia + 0x54, kIaCur, sizeof kIaCur))
+        uint8_t* ia = base + 0xe9c1c8;
+        if (mem_eq_seh(ia, kIa, sizeof kIa) && mem_eq_seh(ia + 0x35, kIaChk, sizeof kIaChk) && mem_eq_seh(ia + 0x25, kIaCur, sizeof kIaCur))
         { g_iaFn = reinterpret_cast<InvApplyFn>(ia); g_iaState = "on"; }
         else g_iaState = "bytes diferentes (exe novo?)";
         bul_install(base);
@@ -7061,12 +7061,12 @@ namespace
         tb_install(base);
         nw_install(base);
         logl(std::string("NOLA natnavw: posicionador NavWalking assincrono 0x2167e2a ") + g_nwState + ", copia com posicao do host usa o reset de teleporte do jogo (CMC+0x12c8) e nao e movida pelo navmesh");
-        logl(std::string("NOLA natloco: atualizador de locomocao 0x2397454 + tags 0x53671c/0x53677a ") + g_luState);
+        logl(std::string("NOLA natloco: atualizador de locomocao 0x2397454 + tags 0x542d8c/0x542dea ") + g_luState);
         logl(std::string("NOLA nattraj: construtor de trajetoria PoseSearch 0x237106c ") + g_tbState);
         logl(std::string("NOLA natgaitcp: seletor de marcha 0x239895c ") + g_gsState);
-        logl(std::string("NOLA natwpnlocal: ChangeMainHandWeapon wrapper 0xc60660 + impl 0xc60752 ") + g_wpState);
+        logl(std::string("NOLA natwpnlocal: ChangeMainHandWeapon wrapper 0xcc491a + impl 0xcc4a0c ") + g_wpState);
         logl(std::string("NOLA b191 montnull: Montage_Play guard ") + g_mpState + ", MakeAttack detour " + g_maState + ", natstance " + g_stState +
-             ", b195 invnull GetItemsCountInInventory guard " + g_ivState + ", b191g natgen pick detour " + g_genState + ", a1 look request " + g_lkState + ", ma1 invisibilidade FUN_14043f3c2 " + g_imState + ", i16d1 natcloak aplicar material 0xe939e2 " + g_iaState);
+             ", b195 invnull GetItemsCountInInventory guard " + g_ivState + ", b191g natgen pick detour " + g_genState + ", a1 look request " + g_lkState + ", ma1 invisibilidade FUN_14043f3c2 " + g_imState + ", i16d1 natcloak aplicar material 0xe9c1c8 " + g_iaState);
     }
 
     auto rebuild_index(double now) -> void
@@ -7158,11 +7158,11 @@ namespace
     // natfoe bit 8 (#74, client only): the HUD collector FUN_140693e2e (b_00069.c:2703) keeps an observer only when the hostility check
     // FUN_1421a4e60 says yes, and a copy fails it on its targeting AI off flag (targeting +0x100 -> +0xc = 1, live probe 2026-12-14);
     // the copy's AI must stay off. The detour calls the original first and turns a "no" into "yes" only when (1) the call comes from
-    // the collector's single call site (return exe+0x693f28, the call at exe+0x693f23 is checked at install), (2) the target uid is
+    // the collector's single call site (return exe+0x6b5a76, the call at exe+0x6b5a71 is checked at install), (2) the target uid is
     // the local player id and (3) the observer (targeting +0xe0 -> +0x10 = uid) is a copy natfoe has listed. The other 37 call sites
     // (AI target choice, perception, etc.) never match (1), so AI targeting is unchanged.
     using HostileFn = uint64_t (*)(void*, uint32_t*, uint64_t, char);
-    constexpr uint32_t kHsRva = 0x21a9400, kHsCallRva = 0x693f23;
+    constexpr uint32_t kHsRva = 0x21a733a, kHsCallRva = 0x6b5a71;
     constexpr int kHsMax = 32;
     uint64_t g_hsTramp = 0;
     PLH::x64Detour* g_hsDet = nullptr;
@@ -7188,9 +7188,9 @@ namespace
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
-    // The original reads observer targeting +0x100 -> +0xc with no null test (exe+0x21a9442/9). A copy's targeting can have no
+    // The original reads observer targeting +0x100 -> +0xc with no null test (exe+0x21a737c/9). A copy's targeting can have no
     // AI state there (released or being destroyed) while it is still in an observer list the HUD collector walks, and the game then
-    // crashed with an access violation reading 0xc (crash report 2026-12-17, joiner, v1.6.5: exe+0x21a9449 called from exe+0x693f28
+    // crashed with an access violation reading 0xc (crash report 2026-12-17, joiner, v1.6.5: exe+0x21a7383 called from exe+0x6b5a76
     // through this detour). Such an observer cannot be judged hostile, so answer "no" instead of calling the original.
     // A second report (public issue #136, 2026-12-18, joiner, v1.6.5) has the same address reading 0xb: the pointer there was -1,
     // not null. So the pointer must be a user-space address and the byte the original reads at +0xc must be readable.
@@ -7253,7 +7253,7 @@ namespace
             if (g_hsDet->hook()) g_hsState = "on";
             else { delete g_hsDet; g_hsDet = nullptr; g_hsTramp = 0; g_hsState = "FALHOU"; }
         }
-        logl(std::string("NOLA natfoe: gancho hostilidade HUD exe+0x21a9400 (so a chamada do coletor exe+0x693f23, alvo = jogador local, observador = copia listada) ") + g_hsState);
+        logl(std::string("NOLA natfoe: gancho hostilidade HUD exe+0x21a733a (so a chamada do coletor exe+0x6b5a71, alvo = jogador local, observador = copia listada) ") + g_hsState);
     }
     // Copies the listed set into the detour's fixed table (game thread).
     auto hs_sync() -> void

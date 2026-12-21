@@ -20,10 +20,10 @@ namespace
 {
     x0::Flag F_life("alifelife");
 
-    // exe+0xbd61b0: target lair choice of one squad member (squad brain, unit, min, max); returns nonzero when an order was given.
-    // exe+0x25f9074: lair filter (registry, lair, unit), nonzero = not allowed; the call inside the search loop returns to exe+0xbd6701.
-    // exe+0x9ee10d0: search radius, 70000 cm.
-    // exe+0xbd7cbc: called once, right after a target was found and before the game uses the squad's camp again.
+    // exe+0xc19314: target lair choice of one squad member (squad brain, unit, min, max); returns nonzero when an order was given.
+    // exe+0x264a6a2: lair filter (registry, lair, unit), nonzero = not allowed; the call inside the search loop returns to exe+0xc1987f.
+    // exe+0x9ec70d0: search radius, 70000 cm.
+    // exe+0xc1ae1e: called once, right after a target was found and before the game uses the squad's camp again.
     // unit+0x98 squad ; squad+0x10 id, +0x88 members, +0x178 camp (lair).
     using PickFn = uint64_t(__fastcall*)(int64_t, int64_t, int, int);
     using FoundFn = void(__fastcall*)(int64_t);
@@ -60,7 +60,7 @@ namespace
     thread_local uint32_t t_seed = 0;
 
     uint8_t* exe() { return reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr)); }
-    volatile float* radius() { return reinterpret_cast<volatile float*>(exe() + 0x9ee10d0); }
+    volatile float* radius() { return reinterpret_cast<volatile float*>(exe() + 0x9ec70d0); }
 
     bool eq_seh(const uint8_t* p, const uint8_t* b, size_t n)
     {
@@ -70,13 +70,13 @@ namespace
 
     uint64_t __fastcall skip_detour(int64_t reg, int64_t lair, int64_t unit)
     {
-        if (t_visit && lair && unit && _ReturnAddress() == exe() + 0xbd6701)
+        if (t_visit && lair && unit && _ReturnAddress() == exe() + 0xc1987f)
         {
             const float* l = reinterpret_cast<const float*>(lair + 0x20);
             const float* u = reinterpret_cast<const float*>(unit + 0x28);
             if (!alife_trips::passes(u[0], u[1], l[0], l[1], t_px, t_py, t_pass)) return 1;
         }
-        if (t_trip.on && lair && unit && _ReturnAddress() == exe() + 0xbd6701)
+        if (t_trip.on && lair && unit && _ReturnAddress() == exe() + 0xc1987f)
         {
             const float* l = reinterpret_cast<const float*>(lair + 0x20);
             const float* u = reinterpret_cast<const float*>(unit + 0x28);
@@ -273,15 +273,15 @@ namespace
         static const uint8_t p[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xec, 0x58, 0x02, 0x00, 0x00, 0x44, 0x0f, 0x29, 0x8c, 0x24};
         static const uint8_t s[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x78, 0x66, 0x44, 0x0f, 0x29, 0x44, 0x24, 0x60};
         static const uint8_t f[] = {0x56, 0x57, 0x48, 0x83, 0xec, 0x28, 0x48, 0x89, 0xce, 0x8b, 0xb9, 0x6c, 0x01, 0x00, 0x00, 0x8b, 0x91, 0x68, 0x01, 0x00, 0x00, 0x48, 0x8b, 0x89};
-        static const uint8_t c[] = {0xe8, 0x73, 0x29, 0xa2, 0x01};
-        if (!eq_seh(exe() + 0xbd61b0, p, sizeof p) || !eq_seh(exe() + 0x25f9074, s, sizeof s) || !eq_seh(exe() + 0xbd66fc, c, sizeof c) || !eq_seh(exe() + 0xbd7cbc, f, sizeof f) ||
-            !hook_one(exe() + 0xbd7cbc, (uint64_t)&found_detour, &g_ftramp, g_fdet) ||
-            !hook_one(exe() + 0x25f9074, (uint64_t)&skip_detour, &g_stramp, g_sdet) || !hook_one(exe() + 0xbd61b0, (uint64_t)&pick_detour, &g_ptramp, g_pdet))
+        static const uint8_t c[] = {0xe8, 0x23, 0x0e, 0xa3, 0x01};
+        if (!eq_seh(exe() + 0xc19314, p, sizeof p) || !eq_seh(exe() + 0x264a6a2, s, sizeof s) || !eq_seh(exe() + 0xc1987a, c, sizeof c) || !eq_seh(exe() + 0xc1ae1e, f, sizeof f) ||
+            !hook_one(exe() + 0xc1ae1e, (uint64_t)&found_detour, &g_ftramp, g_fdet) ||
+            !hook_one(exe() + 0x264a6a2, (uint64_t)&skip_detour, &g_stramp, g_sdet) || !hook_one(exe() + 0xc19314, (uint64_t)&pick_detour, &g_ptramp, g_pdet))
         {
             x0::log("NOLA alifelife: target choice of the A-Life squads not found in this game version: stock choice kept");
             return false;
         }
-        x0::log("NOLA alifelife: hooks in (target choice exe+0xbd61b0, lair filter exe+0x25f9074): camp squads send people out, some squads take longer trips");
+        x0::log("NOLA alifelife: hooks in (target choice exe+0xc19314, lair filter exe+0x264a6a2): camp squads send people out, some squads take longer trips");
         return true;
     }
 
@@ -289,8 +289,8 @@ namespace
     {
         __try
         {
-            uint32_t i = *reinterpret_cast<volatile uint32_t*>(exe() + 0x9ee1140) & 0x7ffffff;
-            uint8_t* c = exe() + 0xa2ff130;
+            uint32_t i = *reinterpret_cast<volatile uint32_t*>(exe() + 0x9ec7140) & 0x7ffffff;
+            uint8_t* c = exe() + 0xa2d8e40;
             for (; c && i >= 0x400; i -= 0x400) c = *reinterpret_cast<uint8_t**>(c);
             if (!c) return false;
             const uint8_t* e = c + 0x10 + size_t(i) * 0x700;

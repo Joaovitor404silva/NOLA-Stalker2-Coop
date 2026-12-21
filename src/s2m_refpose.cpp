@@ -39,8 +39,8 @@ namespace
         __try { std::memcpy(out, p, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
-    const uintptr_t kReset = 0x65a786;   // USkeletalMeshComponent::ResetToRefPose
-    const uintptr_t kLeader = 0x7cde5c;  // USkinnedMeshComponent::SetLeaderPoseComponent(this, leader, bForce, bTick)
+    const uintptr_t kReset = 0x48eebe;   // USkeletalMeshComponent::ResetToRefPose
+    const uintptr_t kLeader = 0x7d9016;  // USkinnedMeshComponent::SetLeaderPoseComponent(this, leader, bForce, bTick)
     // USkinnedMeshComponent: SkeletalMesh +0x520, SkinnedAsset +0x528, LeaderPoseComponent (weak) +0x530,
     // ComponentSpaceTransformsArray[2] +0x598 (16 bytes each), CurrentEditableComponentTransforms +0x5dc (build 26123434)
     const size_t oMesh = 0x520, oAsset = 0x528, oLeader = 0x530, oBuf = 0x598, oEdit = 0x5dc;
@@ -212,7 +212,7 @@ namespace
         if (!rd_seh(b + kReset, r, sizeof r) || !rd_seh(b + kReset + 20, r2, sizeof r2) || !rd_seh(b + kLeader, l, sizeof l) ||
             std::memcmp(r, kR, sizeof kR) || std::memcmp(r2, kR2, sizeof kR2) || std::memcmp(l, kL, sizeof kL))
         {
-            x0::log("NOLA refpose: ResetToRefPose exe+0x65a786 / SetLeaderPoseComponent exe+0x7cde5c with unexpected bytes: guard NOT installed");
+            x0::log("NOLA refpose: ResetToRefPose exe+0x48eebe / SetLeaderPoseComponent exe+0x7d9016 with unexpected bytes: guard NOT installed");
             return;
         }
         g_det = new x0::hot::Detour((uint64_t)(b + kReset), (uint64_t)&reset_detour, &g_tramp);
@@ -221,10 +221,10 @@ namespace
             delete g_det;
             g_det = nullptr;
             g_tramp = 0;
-            x0::log("NOLA refpose: detour of ResetToRefPose exe+0x65a786 failed: guard NOT installed");
+            x0::log("NOLA refpose: detour of ResetToRefPose exe+0x48eebe failed: guard NOT installed");
             return;
         }
-        x0::logf("NOLA refpose: ResetToRefPose exe+0x65a786 hooked (refposesafe=%d)", (int)F_safe.i());
+        x0::logf("NOLA refpose: ResetToRefPose exe+0x48eebe hooked (refposesafe=%d)", (int)F_safe.i());
     }
 
     void tick()

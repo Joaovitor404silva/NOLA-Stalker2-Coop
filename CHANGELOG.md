@@ -2,6 +2,23 @@
 
 [← Back to the overview](README.md)
 
+## v1.6.7 (2026-12-21)
+
+For STALKER 2 Steam build 27465765, the game patch released on 2026-12-21. Every player in the session must use the same version: update everyone to v1.6.7.
+
+Previous version: v1.6.6.
+
+### Changed
+- **Works on the new game patch:** the 2026-12-21 STALKER 2 update (Steam build 27465765) moved the game code NOLA hooks into. v1.6.6 checks the game build at start and turns itself off on this patch, so co-op did not start. v1.6.7 is v1.6.6 moved to the new build, with no gameplay changes.
+- **UE4SS signature:** one of the UE4SS signature files that NOLA ships (`ProcessLocalScriptFunction.lua`) no longer matched the new game, and UE4SS stopped with an error at start. The package has the new signature.
+
+### Notes
+- v1.6.7 is for the new game patch only. On the older build (27328483), NOLA v1.6.7 turns itself off at start, as v1.6.6 does on the new one. Keep the game updated on every PC.
+- Our test on the new build: host and joiner both load into the world and connect, every hook NOLA uses installs on both PCs, and the automatic co-op checks pass. We did not replay every quest or every fight on the new patch. If something that worked in v1.6.6 broke, open an issue with your log.
+
+### Install
+Unzip `NOLA-Auto.zip` on every PC and run `install.bat`, or follow `MANUAL_INSTALL.md` in `NOLA-Manual.zip`. Installing over v1.6.6 is fine: the installer undoes the old install first, then installs the new one.
+
 ## v1.6.6 (2026-12-21)
 
 For STALKER 2 Steam build 27328483 (same game build as v1.6.5). Every player in the session must use the same version: update everyone to v1.6.6.

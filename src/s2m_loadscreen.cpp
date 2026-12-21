@@ -35,14 +35,14 @@ namespace
         __try { std::memcpy(out, p, n); return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
-    const uintptr_t kVf154 = 0x367b4ea;
-    const uintptr_t kPress = 0x355621e;
-    const uintptr_t kFlow = 0xff7408;
-    const uint8_t kVf154Sig[] = {0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0xe8, 0x11, 0xbf, 0x97, 0xfd, 0x48, 0x89,
+    const uintptr_t kVf154 = 0x36d2e6c;
+    const uintptr_t kPress = 0x35b65d2;
+    const uintptr_t kFlow = 0x10386f2;
+    const uint8_t kVf154Sig[] = {0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0xe8, 0x79, 0x58, 0x96, 0xfd, 0x48, 0x89,
                                  0xc1, 0xe8, 0xab, 0x00, 0x00, 0x00, 0x84, 0xc0, 0x0f, 0x84, 0x88, 0x00, 0x00, 0x00};
-    const uint8_t kPressSig[] = {0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0xe8, 0xdd, 0x11, 0xaa, 0xfd, 0x48, 0x89, 0xc1, 0xb2, 0x01, 0xe8, 0xcd,
+    const uint8_t kPressSig[] = {0x56, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0xe8, 0x13, 0x21, 0xa8, 0xfd, 0x48, 0x89, 0xc1, 0xb2, 0x01, 0xe8, 0xcd,
                                  0x06, 0x00, 0x00, 0x48, 0x8b, 0x8e, 0x00, 0x03, 0x00, 0x00, 0x48, 0x8b, 0x01, 0xb2, 0x01, 0xff, 0x90, 0xd8, 0x02, 0x00};
-    const uint8_t kFlowSig[] = {0x48, 0x8b, 0x05, 0x91, 0x61, 0x10, 0x0a, 0x48, 0x8b, 0x88, 0xd8, 0x01, 0x00, 0x00, 0xe9};
+    const uint8_t kFlowSig[] = {0x48, 0x8b, 0x05, 0xc7, 0xb5, 0x0a, 0x0a, 0x48, 0x8b, 0x88, 0xd8, 0x01, 0x00, 0x00, 0xe9};
 
     using WidgetFn = void (*)(int64_t);
     using FlowFn = int64_t (*)();
@@ -50,7 +50,7 @@ namespace
     x0::Flag F_lsskip("lsskip");
     x0::Flag F_lsgate("lsgate");
     // lsclkey (guest menu music, same cause as #73 on the host): the stock "press any button" key press is what stops the menu /
-    // loading screen music. 1 = on a client the screen is not ended for the player (no exe+0x355621e call): when the host world is
+    // loading screen music. 1 = on a client the screen is not ended for the player (no exe+0x35b65d2 call): when the host world is
     // ready the gate only lets keys through again and puts the stock prompt back, and the skip path keeps the prompt; 0 = old
     // behaviour (the client's screen is ended without a key, and the menu music keeps playing in the world).
     x0::Flag F_lsclkey("lsclkey");
@@ -172,7 +172,7 @@ namespace
         if (h.dose.on)
             x0::logf("NOLA LS gate: carga #%d: radiation %.2f while the screen was held, %.2f at release (rise put back %d times)", g_n, h.dose.at, h.dose.last, h.dose.held);
         x0::logf("NOLA LS gate: carga #%d liberada apos %.1f s (%s; teclas engolidas %d; %s, t=%lld ms)", g_n, x0::now() - h.t0, why, h.keys,
-                 key ? "lsclkey: prompt 'aperte qualquer botao' devolvido ao jogador" : ok ? "exe+0x355621e ok=true" : "exe+0x355621e ok=false", (long long)x0::wall_ms());
+                 key ? "lsclkey: prompt 'aperte qualquer botao' devolvido ao jogador" : ok ? "exe+0x35b65d2 ok=true" : "exe+0x35b65d2 ok=false", (long long)x0::wall_ms());
     }
 
     void main_menu()
@@ -379,7 +379,7 @@ namespace
             return;
         }
         bool ok = press(w);
-        x0::logf("NOLA LS: carga #%d completa, %s em sessao: tela de carga encerrada sem tecla (exe+0x355621e ok=%s, t=%lld ms)", g_n, x0::is_client() ? "cliente" : "host",
+        x0::logf("NOLA LS: carga #%d completa, %s em sessao: tela de carga encerrada sem tecla (exe+0x35b65d2 ok=%s, t=%lld ms)", g_n, x0::is_client() ? "cliente" : "host",
                  ok ? "true" : "false", (long long)x0::wall_ms());
     }
 
@@ -420,8 +420,8 @@ namespace
             x0::log("NOLA LS: gancho de LoadingScreenWidget::vf_154 falhou: fim automatico da tela de carga NAO instalado");
             return;
         }
-        x0::logf("NOLA LS: gancho de LoadingScreenWidget::vf_154 instalado (exe+0x367b4ea; %s em sessao: fim da carga chama exe+0x355621e como a tecla; portao do mundo do host %s)",
-                 x0::is_client() ? "cliente" : "host (lshostskip)", g_pressDet ? "ligado (exe+0x355621e segura a tecla)" : "desligado");
+        x0::logf("NOLA LS: gancho de LoadingScreenWidget::vf_154 instalado (exe+0x36d2e6c; %s em sessao: fim da carga chama exe+0x35b65d2 como a tecla; portao do mundo do host %s)",
+                 x0::is_client() ? "cliente" : "host (lshostskip)", g_pressDet ? "ligado (exe+0x35b65d2 segura a tecla)" : "desligado");
     }
 
     void ls_init()

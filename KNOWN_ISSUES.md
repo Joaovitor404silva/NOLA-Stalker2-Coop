@@ -2,7 +2,7 @@
 
 [← Back to the overview](README.md)
 
-- **Game patch:** v1.6.6 needs the latest STALKER 2 game update (Steam build 27328483). On another game build NOLA turns itself off at start with a message and the game runs unmodded; use the NOLA version made for that build.
+- **Game patch:** v1.6.7 needs the latest STALKER 2 game update (Steam build 27465765, released 2026-12-21). On another game build NOLA turns itself off at start with a message and the game runs unmodded; use the NOLA version made for that build.
 
 - **Items a joiner picked up after the host's last save** come back as fresh items without their upgrades when the host reloads.
 - **Weapon upgrades** carry over when items are put into a box or dropped (v1.1). A joiner's money and items are kept on rejoin (v1.3.0), but upgrades have not been verified after a join or reload.
@@ -31,7 +31,7 @@
 - **Anomaly discharges (since v1.6.6):** a bolt or a walk that sets off an anomaly now shows on the other player's PC. Tested on expulsion anomalies only; other types were not tested one by one.
 - **Mutant on a trader's spot (since v1.6.6):** a mutant is no longer treated as the trader of a nearby trader spot; not confirmed in game yet.
 - **Psi-antenna markers (Like a Moth to the Flame):** since v1.6.6 the marker of an antenna the joiner destroyed is removed for the joiner. An antenna that only the host destroyed is not covered.
-- **Mixed versions:** every player must use the same version; update everyone to v1.6.6.
+- **Mixed versions:** every player must use the same version; update everyone to v1.6.7.
 - **Vendors:** trades are local to each player (own money, own copy of the stock). Two players at one vendor at the same time has not been tested.
 - **Team marks:** the opt-out has not been tested in a live session yet.
 - **Guest bolt after a skipped prologue:** a guest whose host loaded a save past the prologue can still have no bolt ([issue #113](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/113)).

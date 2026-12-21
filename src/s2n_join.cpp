@@ -554,7 +554,7 @@ namespace s2n_join
         static const uint8_t kOn[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x40, 0x44, 0x89};
         static const uint8_t kRc[] = {0x56, 0x48, 0x83, 0xec, 0x20, 0x89, 0xd6, 0x8b, 0x05};
         auto* b = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
-        if (!b || !eq_mem(b + 0x84a8d8, kOff, sizeof kOff) || !eq_mem(b + 0x340aeca, kOn, sizeof kOn) || !eq_mem(b + 0x25fdee4, kRc, sizeof kRc))
+        if (!b || !eq_mem(b + 0x8f45de, kOff, sizeof kOff) || !eq_mem(b + 0x35ece70, kOn, sizeof kOn) || !eq_mem(b + 0x2654ef6, kRc, sizeof kRc))
         {
             g_eqInit = -1;
             note("slots: bytes diferentes (exe novo?): slots desligados");
@@ -580,11 +580,11 @@ namespace s2n_join
         out[0] = 0;
         __try
         {
-            const uint8_t* rec = reinterpret_cast<EqRecFn>(g_eqBase + 0x25fdee4)(nullptr, uid);
+            const uint8_t* rec = reinterpret_cast<EqRecFn>(g_eqBase + 0x2654ef6)(nullptr, uid);
             if (reinterpret_cast<uintptr_t>(rec) < 0x10000) return -1;
             int32_t idx = *reinterpret_cast<const int32_t*>(rec + 0x38);
             if (idx == 0) return -1;
-            const uint8_t* tab = g_eqBase + 0xb1165f8 + (idx < 0 ? 0x20090 : 0);
+            const uint8_t* tab = g_eqBase + 0xb0fc578 + (idx < 0 ? 0x20090 : 0);
             int32_t u = (idx >> 31) ^ idx;
             int32_t cnt = *reinterpret_cast<const int32_t*>(tab + 0x20008);
             if (u <= 0 || u >= cnt) return -1;
@@ -636,7 +636,7 @@ namespace s2n_join
         uintptr_t pf0 = s2n_pf::save();
         __try
         {
-            reinterpret_cast<EqOffFn>(g_eqBase + 0x84a8d8)(obj, out, slot);
+            reinterpret_cast<EqOffFn>(g_eqBase + 0x8f45de)(obj, out, slot);
             return true;
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { s2n_pf::fix(pf0); return false; }
@@ -646,9 +646,9 @@ namespace s2n_join
         uintptr_t pf0 = s2n_pf::save();
         __try
         {
-            void* mgr = *reinterpret_cast<void* const*>(g_eqBase + 0xa2cf668);
+            void* mgr = *reinterpret_cast<void* const*>(g_eqBase + 0xa2b5650);
             if (!mgr) return false;
-            reinterpret_cast<EqOnFn>(g_eqBase + 0x340aeca)(mgr, id, slot, 0);
+            reinterpret_cast<EqOnFn>(g_eqBase + 0x35ece70)(mgr, id, slot, 0);
             return true;
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { s2n_pf::fix(pf0); return false; }

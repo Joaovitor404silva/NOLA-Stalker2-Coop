@@ -46,23 +46,23 @@ static void expect(const char* name, bool ok, const char* extra = "")
     std::printf("%s %s %s\n", ok ? "PASS" : "FAIL", name, extra);
 }
 
-static const uint8_t kA[] = {0x3B, 0x05, 0xF7, 0x26, 0x3F, 0x09, 0x0F, 0x84, 0x6F, 0x05, 0x00, 0x00, 0x31, 0xC0};
-static const uint8_t kB[] = {0x44, 0x8B, 0x25, 0x36, 0x25, 0x3F, 0x09, 0x66, 0x45, 0x0F, 0x57, 0xFF, 0x44, 0x39, 0xE7, 0x74, 0x05, 0x66, 0x45, 0x0F, 0x28, 0xF8,
-                             0xE8, 0x24, 0x09, 0x00, 0x00};
-static const uint8_t kC[] = {0x31, 0xC0, 0x44, 0x39, 0xE7, 0x0F, 0x94, 0xC0, 0x31, 0xD2, 0x3B, 0x0D, 0x47, 0x24, 0x3F, 0x09, 0x0F, 0x94, 0xC2,
-                             0x0F, 0x57, 0xC9, 0xF3, 0x0F, 0x5A, 0x4C, 0x95, 0x58};
+static const uint8_t kA[] = {0x3B, 0x05, 0x2F, 0x98, 0x3E, 0x09, 0x0F, 0x84, 0xA2, 0x07, 0x00, 0x00, 0x31, 0xC0};
+static const uint8_t kB[] = {0x8B, 0x2D, 0x68, 0x96, 0x3E, 0x09, 0x66, 0x45, 0x0F, 0x57, 0xFF, 0x39, 0xEF, 0x74, 0x05, 0x66, 0x45, 0x0F, 0x28, 0xF8, 0xE8, 0x63,
+                                     0x0D, 0x00, 0x00, 0x41, 0x8B};
+static const uint8_t kC[] = {0x31, 0xC0, 0x39, 0xEF, 0x0F, 0x94, 0xC0, 0x31, 0xD2, 0x3B, 0x0D, 0x6B, 0x95, 0x3E, 0x09, 0x0F, 0x94, 0xC2, 0x0F,
+                                     0x57, 0xC9, 0xF3, 0x41, 0x0F, 0x5A, 0x4C, 0x95, 0x58};
 
 static bool make_fake_exe(bool good)
 {
     g_fake = static_cast<uint8_t*>(VirtualAlloc(nullptr, 0xA000000, MEM_RESERVE, PAGE_READWRITE));
     if (!g_fake) return false;
-    if (!VirtualAlloc(g_fake + 0xaee000, 0x3000, MEM_COMMIT, PAGE_EXECUTE_READWRITE)) return false;
-    if (!VirtualAlloc(g_fake + 0x9ee1000, 0x1000, MEM_COMMIT, PAGE_READWRITE)) return false;
+    if (!VirtualAlloc(g_fake + 0xadd000, 0x3000, MEM_COMMIT, PAGE_EXECUTE_READWRITE)) return false;
+    if (!VirtualAlloc(g_fake + 0x9ec7000, 0x1000, MEM_COMMIT, PAGE_READWRITE)) return false;
     if (good)
     {
-        std::memcpy(g_fake + 0xaeea43, kA, sizeof kA);
-        std::memcpy(g_fake + 0xaeec03, kB, sizeof kB);
-        std::memcpy(g_fake + 0xaeece9, kC, sizeof kC);
+        std::memcpy(g_fake + 0xadd90b, kA, sizeof kA);
+        std::memcpy(g_fake + 0xaddad2, kB, sizeof kB);
+        std::memcpy(g_fake + 0xaddbc6, kC, sizeof kC);
     }
     return true;
 }
@@ -135,7 +135,7 @@ static void test_ag_bad_bytes()
     ag_install();
     expect("ag_install refuses an exe with other bytes", std::strcmp(g_agState, "bytes diferentes (exe novo?)") == 0, g_agState);
     expect("ag_install switches aggrop off on other bytes", C.aggrop == 0);
-    expect("ag_install leaves the exe bytes untouched on other bytes", g_fake[0xaeea43] == 0);
+    expect("ag_install leaves the exe bytes untouched on other bytes", g_fake[0xadd90b] == 0);
     expect("ag_install marks that it tried", g_agTried);
     drop_fake_exe();
 }
@@ -149,14 +149,14 @@ static void test_ag_good_bytes()
     C.aggrop = 1;
     ag_install();
     expect("ag_install accepts the 3 known byte runs", std::strcmp(g_agState, "on") == 0, g_agState);
-    expect("site A is a near jump", g_fake[0xaeea43] == 0xE9);
-    expect("site B is a near jump", g_fake[0xaeec03] == 0xE9);
-    expect("site C is a near jump", g_fake[0xaeece9] == 0xE9);
-    expect("site A padding is nop", g_fake[0xaeea43 + 5] == 0x90 && g_fake[0xaeea43 + 11] == 0x90);
-    expect("site A keeps the bytes after the patch", g_fake[0xaeea43 + 12] == kA[12] && g_fake[0xaeea43 + 13] == kA[13]);
+    expect("site A is a near jump", g_fake[0xadd90b] == 0xE9);
+    expect("site B is a near jump", g_fake[0xaddad2] == 0xE9);
+    expect("site C is a near jump", g_fake[0xaddbc6] == 0xE9);
+    expect("site A padding is nop", g_fake[0xadd90b + 5] == 0x90 && g_fake[0xadd90b + 11] == 0x90);
+    expect("site A keeps the bytes after the patch", g_fake[0xadd90b + 12] == kA[12] && g_fake[0xadd90b + 13] == kA[13]);
     int32_t ra = 0;
-    std::memcpy(&ra, g_fake + 0xaeea43 + 1, 4);
-    uint8_t* toA = g_fake + 0xaeea43 + 5 + ra;
+    std::memcpy(&ra, g_fake + 0xadd90b + 1, 4);
+    uint8_t* toA = g_fake + 0xadd90b + 5 + ra;
     expect("site A jumps to the emitted stub a", g_agStub && toA == g_agStub);
     expect("stub a starts with cmp eax,[player id]", g_agStub && g_agStub[0] == 0x3B && g_agStub[1] == 0x05);
     expect("scorer data block sits at stub+0x800", g_agD == reinterpret_cast<AgData*>(g_agStub + 0x800));
@@ -257,7 +257,7 @@ static void test_nd_detour()
     uint64_t hadTramp = g_ddTramp;
     int hadNat = C.natdmg;
     int hadLog = g_ddLogN;
-    *reinterpret_cast<uint32_t*>(g_fake + 0x9ee1140) = 7u;
+    *reinterpret_cast<uint32_t*>(g_fake + 0x9ec7140) = 7u;
     g_ddDet = reinterpret_cast<PLH::x64Detour*>(1);
     g_ddBuild = g_fake_dd;
     g_ddTramp = reinterpret_cast<uint64_t>(&fake_tramp);

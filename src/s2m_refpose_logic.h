@@ -7,7 +7,7 @@ namespace rp
     // USkeletalMeshComponent::ResetToRefPose (FUN_14065a786) copies the mesh ref pose into
     // ComponentSpaceTransforms[CurrentEditableIndex]. That array is empty while the component follows a leader
     // (AllocateTransformData skips followers); when the leader dies before the follower's InitAnim, InitAnim takes the
-    // "no leader" branch and the copy writes through a null pointer (client crash at exe+0xa588c inside the copy FUN_1400a5864 called from ResetToRefPose exe+0x65a786).
+    // "no leader" branch and the copy writes through a null pointer (client crash at exe+0xa588c inside the copy FUN_1400a5864 called from ResetToRefPose exe+0x48eebe).
     struct In
     {
         bool mesh = false;      // SkinnedAsset/SkeletalMesh set

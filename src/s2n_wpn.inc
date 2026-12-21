@@ -38,11 +38,11 @@
     auto ws_ready() -> bool
     {
         if (g_wsInit) return g_wsInit > 0;
-        static const uint8_t kIn[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xD8, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x05, 0x22, 0x14};
+        static const uint8_t kIn[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x81, 0xEC, 0xD8, 0x00, 0x00, 0x00, 0x48, 0x8B, 0x05, 0xA2, 0x5C};
         static const uint8_t kEq[] = {0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xEC, 0x48, 0x4C, 0x89, 0xC6, 0x89, 0xD3, 0x49, 0x89};
         static const uint8_t kRc[] = {0x56, 0x48, 0x83, 0xEC, 0x20, 0x89, 0xD6, 0x8B, 0x05};
         auto* base = reinterpret_cast<uint8_t*>(GetModuleHandleW(nullptr));
-        if (!base || !ws_mem(base + 0x25df684, kIn, sizeof kIn) || !ws_mem(base + 0x3741e2f, kEq, sizeof kEq) || !ws_mem(base + 0x25fdee4, kRc, sizeof kRc))
+        if (!base || !ws_mem(base + 0x2610e04, kIn, sizeof kIn) || !ws_mem(base + 0x378da17, kEq, sizeof kEq) || !ws_mem(base + 0x2654ef6, kRc, sizeof kRc))
         {
             g_wsInit = -1;
             g_wsState = "bytes diferentes (exe novo?)";
@@ -50,9 +50,9 @@
             return false;
         }
         g_wsBase = base;
-        g_wsIntern = reinterpret_cast<WsInternFn>(base + 0x25df684);
-        g_wsEquip = reinterpret_cast<WsEquipFn>(base + 0x3741e2f);
-        g_wsRec = reinterpret_cast<WsRecFn>(base + 0x25fdee4);
+        g_wsIntern = reinterpret_cast<WsInternFn>(base + 0x2610e04);
+        g_wsEquip = reinterpret_cast<WsEquipFn>(base + 0x378da17);
+        g_wsRec = reinterpret_cast<WsRecFn>(base + 0x2654ef6);
         g_wsInit = 1;
         g_wsState = "on";
         logl("NOLA wpnsid: on (intern 0x25db0e4, equip 0x3740bb1, item 0x25f9944)");
@@ -83,7 +83,7 @@
             if (reinterpret_cast<uintptr_t>(rec) < 0x10000) return -1;
             int32_t idx = *reinterpret_cast<const int32_t*>(rec + 0x38);
             if (idx == 0) return -1;
-            const uint8_t* tab = g_wsBase + 0xb1165f8 + (idx < 0 ? 0x20090 : 0);
+            const uint8_t* tab = g_wsBase + 0xb0fc578 + (idx < 0 ? 0x20090 : 0);
             int32_t u = (idx >> 31) ^ idx;
             int32_t cnt = *reinterpret_cast<const int32_t*>(tab + 0x20008);
             if (u <= 0 || u >= cnt) return -1;
@@ -121,7 +121,7 @@
         uintptr_t pf0 = s2n_pf::save();
         __try
         {
-            uint32_t id = g_wsIntern(g_wsBase + 0xb1165f8, s, 1);
+            uint32_t id = g_wsIntern(g_wsBase + 0xb0fc578, s, 1);
             if ((int32_t)id <= 0) return -2;
             uint8_t r = g_wsEquip(core, type, &id);
             return r ? 1 : 0;

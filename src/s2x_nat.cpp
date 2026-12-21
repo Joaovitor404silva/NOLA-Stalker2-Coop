@@ -383,21 +383,21 @@ int g_clsbind = -1;
             {
                 g_gaitc = gc;
                 s2nat::cfg_gaitcp(gc);
-                logf("NOLA natgaitcp: natgaitcp=%d (1 = the stock locomotion gait selector exe+0x239cefc returns the host gait for adopted copies, so the copy's state tags [rec+0x250] and motion-matching tag follow the host instead of its own idle AI path)", gc);
+                logf("NOLA natgaitcp: natgaitcp=%d (1 = the stock locomotion gait selector exe+0x2438dd2 returns the host gait for adopted copies, so the copy's state tags [rec+0x250] and motion-matching tag follow the host instead of its own idle AI path)", gc);
             }
             int kv = fi("natloco", 1) == 1 ? 1 : 0;
             if (kv != g_kinv)
             {
                 g_kinv = kv;
                 s2nat::cfg_loco_host(kv);
-                logf("NOLA natloco: natloco=%d (1 = the stock locomotion updater exe+0x239b9f4 is skipped for kin copies and the motion-matching tag Locomotion.<Relax|Combat>.Default.<Stand|Crouch>.<Idle|Walk|Run|Sprint>, the state tags [rec+0x250] and the speed (PoseSearch block [agent+0xac8]+0x620: +0xb8 tag, +0xc8 speed) come from the host instead of the copy's own AI path, which never exists under natkin)", kv);
+                logf("NOLA natloco: natloco=%d (1 = the stock locomotion updater exe+0x24378dc is skipped for kin copies and the motion-matching tag Locomotion.<Relax|Combat>.Default.<Stand|Crouch>.<Idle|Walk|Run|Sprint>, the state tags [rec+0x250] and the speed (PoseSearch block [agent+0xac8]+0x620: +0xb8 tag, +0xc8 speed) come from the host instead of the copy's own AI path, which never exists under natkin)", kv);
             }
             int lp = fi("natlocoprm", 1) == 1 ? 1 : 0;
             if (lp != g_lprm)
             {
                 g_lprm = lp;
                 s2nat::cfg_loco_prm(lp);
-                logf("NOLA natlocoprm: natlocoprm=%d (1 = under natloco a kin copy still runs the stock gait speed read exe+0x8ea172 on [rec+0x668] MovementParams, which recomputes the dirty params (+0x1e8) from the class; 0 = the copy keeps the unrecomputed defaults Walk 600 Run 1200 Sprint 1800)", lp);
+                logf("NOLA natlocoprm: natlocoprm=%d (1 = under natloco a kin copy still runs the stock gait speed read exe+0x928f8e on [rec+0x668] MovementParams, which recomputes the dirty params (+0x1e8) from the class; 0 = the copy keeps the unrecomputed defaults Walk 600 Run 1200 Sprint 1800)", lp);
             }
             int lf = fi("natlocofl", 1) == 1 ? 1 : 0;
             if (lf != g_lfl)
@@ -411,7 +411,7 @@ int g_clsbind = -1;
             {
                 g_traj = tj;
                 s2nat::cfg_traj(tj);
-                logf("NOLA nattraj: nattraj=%d (1 = after the stock PoseSearch trajectory builder exe+0x237560c runs on a moving kin copy, the motion-matching query trajectory gets 30 future samples over 1.0 s from the host velocity (the copy has no AI path, so stock builds none) and bForcedIdling is cleared while the host moves; 0 = the copy keeps the stock trajectory with history only)", tj);
+                logf("NOLA nattraj: nattraj=%d (1 = after the stock PoseSearch trajectory builder exe+0x23a8826 runs on a moving kin copy, the motion-matching query trajectory gets 30 future samples over 1.0 s from the host velocity (the copy has no AI path, so stock builds none) and bForcedIdling is cleared while the host moves; 0 = the copy keeps the stock trajectory with history only)", tj);
             }
             int tjv = fi("nattrajv", 1) == 1 ? 1 : 0;
             if (tjv != g_trajv)
@@ -439,7 +439,7 @@ int g_clsbind = -1;
             {
                 g_cpvel = cpv;
                 s2nat::cfg_cp_vel(cpv);
-                logf("NOLA natcpvel: natcpvel=%d (1 = before the stock PoseSearch trajectory builder exe+0x237560c runs on a kin copy, the velocity it reads ([traj+0x150] = CharacterMovement, +0x12d0, written by FUN_14216c84e from CMC.Velocity, which is 0 on a kinematically placed copy) gets the host velocity, so the current, past and predicted samples carry the host motion for every PoseSearch class; 0 = the builder reads the copy's own zero velocity)", cpv);
+                logf("NOLA natcpvel: natcpvel=%d (1 = before the stock PoseSearch trajectory builder exe+0x23a8826 runs on a kin copy, the velocity it reads ([traj+0x150] = CharacterMovement, +0x12d0, written by FUN_14216c84e from CMC.Velocity, which is 0 on a kinematically placed copy) gets the host velocity, so the current, past and predicted samples carry the host motion for every PoseSearch class; 0 = the builder reads the copy's own zero velocity)", cpv);
             }
             double kd = fd("natkind", 100.0);
             if (kd != g_kind)
