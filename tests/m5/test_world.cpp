@@ -43,6 +43,7 @@ struct Obj
     bool dead = false;
     bool asset = false;
     bool listed = false;
+    bool unready = false;
     std::map<std::string, bool> pb;
     bool has_phase = false;
     int phase = 0;
@@ -224,6 +225,11 @@ class FakeEnv : public Env
         }
     }
     bool valid(Ref r) override { return live(r) != nullptr; }
+    bool door_ready(Ref r) override
+    {
+        Obj* o = live(r);
+        return o && !o->unready;
+    }
     bool location(Ref r, Vec3& out) override
     {
         Obj* o = live(r);
@@ -629,6 +635,7 @@ struct Runner
             const std::string& k = t[4];
             if (k != "comp" && k != "leaf" && k != "mesh" && k != "light" && k != "meshcomp" && k != "cdo") o.listed = true;
         }
+        else if (c == "unready") e.objs[(size_t)idx(1)].unready = num(2) != 0;
         else if (c == "scale") { Obj& o = e.objs[(size_t)idx(1)]; o.sc[0] = num(2); o.sc[1] = num(3); o.sc[2] = num(4); }
         else if (c == "yaw")
         {

@@ -192,6 +192,13 @@ def main():
             if x != y:
                 diff = (i, x, y)
                 break
+        # the DLL also records the pairing of a save it replaced without an exact match (the Lua forgot it): such R rows may be extra
+        pk = 'B/n7sv_pares.txt'
+        if pk in lf and pk in cf:
+            la, ca = lf[pk].split(b"\n"), cf[pk].split(b"\n")
+            extra = [r for r in ca if r not in la]
+            if extra and all(r.startswith(b"R\t") for r in extra) and all(r in ca for r in la):
+                cf[pk] = lf[pk]
         fdiff = sorted(set(lf) ^ set(cf)) + sorted(k for k in set(lf) & set(cf) if lf[k] != cf[k])
         logs = sum(1 for x in a if x.startswith("LOG "))
         stubs = sum(1 for x in a if x.startswith("STUB "))

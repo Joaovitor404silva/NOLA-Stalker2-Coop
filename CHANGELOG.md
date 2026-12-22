@@ -2,6 +2,41 @@
 
 [← Back to the overview](README.md)
 
+## v1.6.8 (2026-12-22)
+
+For STALKER 2 Steam build 27465765 (same game build as v1.6.7). Every player in the session must use the same version: update everyone to v1.6.8.
+
+Previous version: v1.6.7.
+
+### Fixed
+- **Saves made on the new game patch:** the 2026-12-21 patch writes a new save version that v1.6.7 did not know. Merging the host's world into a joiner's save, and cleaning leftover co-op bodies out of saves, silently did nothing. Both work again.
+- **NPCs disappearing when the host goes indoors:** the game keeps fewer NPCs around a player who is inside a building, and NOLA used the host's value for everyone. Joiners who stay outside now keep their NPCs. In our test a joiner outside the Zalissya bar went from 11 of 37 NPCs to 39 of 39.
+- **Extra NPCs near a joiner:** NPCs asked for while the joiner was indoors could turn up later as duplicates.
+- **Joiner crash on load or reload** when a door changed just as the joiner's world appeared.
+- **Boxes that stayed locked:** looking at a box could keep the other player out for minutes. It now frees after about 4 seconds.
+- **Lost items** when both players opened the same box, and some dropped-item errors.
+- **Doors and switches:** closed doors opening again by themselves, and a quick switch-back being ignored.
+- **Quest rewards** that arrived during a loading screen were lost.
+- **NPCs on the joiner's screen:** some stood 3 to 6 m away from their real place, and an NPC stopped following the host while the joiner aimed at it.
+- **Shots and hits:** the partner's shots could go missing in big fights, and one of two hits at the same moment could be lost.
+- **Partner seen from far away:** now lies down when downed, and wears the right armor when they join from far away.
+- **Down, sleep and session:** an old death could kill you after a load, sleep requests were ignored when the PC clocks differed, and some host settings stayed on after the host left.
+- **Grenades** thrown by the partner were sometimes not shown.
+
+### Changed
+- **Faster:** the item check that ran all the time took over 5 ms on each pass; it now takes about 0.1 ms, on host and joiner.
+- **Updating keeps your settings:** from this version on, `install.bat` keeps the settings you changed in `flags.txt` and saves the old file as `flags_previous.txt`. **When you update from v1.6.7 or older the settings go back to the defaults once:** copy your changes from `flags_previous.txt`.
+
+### Notes
+- Tested live with 2 players. Three or more players were not tested for this version.
+- A joiner whose save is from before the 2026-12-21 game patch gets no world merge on the first join. It works after that joiner has saved once.
+- If both players use the same lamp or door at the same instant, it can end up different on the two PCs. Use it again to line it up.
+- With 3 or more players, two joiners who take the same shared-stash item at the same instant can both keep it.
+- Some wandering traders cannot trade with a joiner.
+
+### Install
+Unzip `NOLA-Auto.zip` on every PC and run `install.bat`, or follow `MANUAL_INSTALL.md` in `NOLA-Manual.zip`. Installing over v1.6.7 is fine: the installer undoes the old install first, then installs the new one.
+
 ## v1.6.7 (2026-12-21)
 
 For STALKER 2 Steam build 27465765, the game patch released on 2026-12-21. Every player in the session must use the same version: update everyone to v1.6.7.

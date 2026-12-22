@@ -959,6 +959,8 @@ namespace x0::in
             Snap s;
             parse_snap(text, s);
             if (!s.ok || !s.has_pos || s.t < 0) continue;
+            // a partner that joined again (or another one in this slot) counts its time from a lower value
+            if (!w.hist.empty() && s.t < w.hist.back().t - 5) w.hist.clear();
             if (!w.hist.empty() && s.t <= w.hist.back().t) continue;
             PosRec r;
             r.n = ++w.hist_n;
@@ -1190,7 +1192,9 @@ namespace x0
         {
             w.peer.on_local_end(t);
             w.mb_last.clear();
+            w.hist.clear();
         }
+        B.mb_q.clear();
         B.ros = Roster{};
         B.sid.clear();
     }

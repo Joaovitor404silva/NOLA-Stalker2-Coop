@@ -111,6 +111,7 @@ static const bchk::Sig kBcSigs[] = {
     {R"(s2m_cgcmc_x0)", 0x23b161f, "8B 47 54 3B 05 14 5B B1 07 0F 87 4C 03 00 00 F3 0F 10 0D 0E A1 B1 07 48 89 F1 E8 D4 03 00 00 E9", false},
     {R"(s2m_cgcmc_x0)", 0x7ab17a, "48 89 7B 08 48 89 73 10 4C 89 73 18 C6 43 20 00 48 8D 5C 24 50 0F 29 3B 4C 8D 4C 24 28 48 89 D9", false},
     {R"(s2m_cgcmc_x0)", 0x7ab19d, "0F 28 D6 E8 BB 16 00 00 8B 43 08 85 C0 7E 59 31 DB BD 01 00 00 00 48 8B 54 24 50 48 63 CB 4C 8B", false},
+    {R"(s2m_cgcmc_x0)", 0x23c9f3e, "56 57 48 83 EC 28 48 89 D7 48 89 CE 0F 57 C0 0F 11 41 04 C7 41 14 00 00 80 BF C6 41 18 00 0F 57", false},
     {R"(s2m_cgcmc_x0)", 0x67fc1a7, "53 48 83 EC 40 48 8B 05 0D A9 67 03 48 31 E0 48 89 44 24 38 31 C0 4C 8D 4C 24 30 41 88 41 04 4C", false},
     {R"(s2m_cgcmc_x0)", 0x23b197a, "48 8D 4C 24 38 E8 23 A8 44 04 84 C0 0F 84 A2 FC FF FF 48 89 D9 E8 32 C5 2A 00 84 C0 0F 85 92 FC", false},
     {R"(s2m_cgcmc_x0)", 0x23b14ac, "41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC C8 00 00 00 48 89 D6 48 89 CF 48 8B 05 F4 55 AC 07", false},

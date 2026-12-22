@@ -251,7 +251,7 @@ public:
     bool writeAbs(const std::string& path, const std::string& bytes) override
     {
         std::wstring w = wide(path);
-        if (!x0::write_bin(w, bytes, false)) return false;
+        if (!x0::write_bin(w, bytes)) return false;
         WIN32_FILE_ATTRIBUTE_DATA a;
         if (!GetFileAttributesExW(w.c_str(), GetFileExInfoStandard, &a)) return false;
         unsigned long long n = ((unsigned long long)a.nFileSizeHigh << 32) | a.nFileSizeLow;
@@ -299,6 +299,18 @@ public:
         std::string o;
         s2n_save_api_list(&o);
         return o;
+    }
+    std::string machineTag() override
+    {
+        static const std::string tag = [] {
+            wchar_t b[64] = {};
+            DWORD n = sizeof b;
+            if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Cryptography", L"MachineGuid", RRF_RT_REG_SZ | RRF_SUBKEY_WOW6464KEY, nullptr, b, &n) != ERROR_SUCCESS) return std::string();
+            std::string s = "|";
+            for (const wchar_t* p = b; *p; ++p) s += *p < 0x80 ? (char)*p : '?';
+            return s;
+        }();
+        return tag;
     }
     std::string saveFolder() override
     {

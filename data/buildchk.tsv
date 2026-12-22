@@ -76,7 +76,7 @@ rel.set	6beb21c	6beb21c	manifest:relsync	41 56 56 57 53 48 83 EC 58 0F 29 74 24 
 ai.addmoveto	6bed1d0	6bed1d0	manifest:natnpc	41 57 41 56 56 57 53 48 81 EC 60 03 00 00 0F 29 B4 24 50 03 00 00 48 8B 05 ?? ?? ?? ??
 ai.feat	6bedb52	6bedb52	manifest:natnpc	48 8B 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? 56 57 53
 sid.pool	b0fc578	6b38536	manifest:rolemute,items,save,natgen,wpnsid	48 8D 0D ?? ?? ?? ?? 48 89 F2 41 B0 01 E8 ?? ?? ?? ?? 48 8D 54 24 2C 89 02 48 89 F9 45 31 C0
-sid.pool.neg	b136688	6cc330	manifest:rolemute	48 8D 0D ?? ?? ?? ?? 4C 8D 05 ?? ?? ?? ?? 4C 0F 48 C1 41 89 EA
+sid.pool.neg	b11c608	6cc330	manifest:rolemute	48 8D 0D ?? ?? ?? ?? 4C 8D 05 ?? ?? ?? ?? 4C 0F 48 C1 41 89 EA
 solo.slm	a2b56f0	49cbdd	manifest:rolesave,coopsaves	48 8B 05 ?? ?? ?? ?? 80 B8 08 02 00 00 00 75 ??
 solo.asm	a2b56f8	2f3ba4b	manifest:rolesave	48 8B 0D ?? ?? ?? ?? 0F 57 C0 48 8D 54 24 20 0F 29 02 E8 1C 01 00 00 48 8B 4C 24 50
 csave.cm	a2b56e8	3042ba	manifest:coopsaves	48 8B 0D ?? ?? ?? ?? B2 03 E8 ?? ?? ?? ?? 0F B7 88 46 01 00 00
@@ -108,6 +108,7 @@ s2m_cgcmc_x0	846b0d	846b0d	s2m_cgcmc_x0.cpp	F3 0F 10 0D 2F 4C 68 09 E8 F8 AE B6 
 s2m_cgcmc_x0	23b161f	23b161f	s2m_cgcmc_x0.cpp	8B 47 54 3B 05 14 5B B1 07 0F 87 4C 03 00 00 F3 0F 10 0D 0E A1 B1 07 48 89 F1 E8 D4 03 00 00 E9
 s2m_cgcmc_x0	7ab17a	7ab17a	s2m_cgcmc_x0.cpp	48 89 7B 08 48 89 73 10 4C 89 73 18 C6 43 20 00 48 8D 5C 24 50 0F 29 3B 4C 8D 4C 24 28 48 89 D9
 s2m_cgcmc_x0	7ab19d	7ab19d	s2m_cgcmc_x0.cpp	0F 28 D6 E8 BB 16 00 00 8B 43 08 85 C0 7E 59 31 DB BD 01 00 00 00 48 8B 54 24 50 48 63 CB 4C 8B
+s2m_cgcmc_x0	23c9f3e	23c9f3e	s2m_cgcmc_x0.cpp	56 57 48 83 EC 28 48 89 D7 48 89 CE 0F 57 C0 0F 11 41 04 C7 41 14 00 00 80 BF C6 41 18 00 0F 57
 s2m_cgcmc_x0	67fc1a7	67fc1a7	s2m_cgcmc_x0.cpp	53 48 83 EC 40 48 8B 05 0D A9 67 03 48 31 E0 48 89 44 24 38 31 C0 4C 8D 4C 24 30 41 88 41 04 4C
 s2m_cgcmc_x0	23b197a	23b197a	s2m_cgcmc_x0.cpp	48 8D 4C 24 38 E8 23 A8 44 04 84 C0 0F 84 A2 FC FF FF 48 89 D9 E8 32 C5 2A 00 84 C0 0F 85 92 FC
 s2m_cgcmc_x0	23b14ac	23b14ac	s2m_cgcmc_x0.cpp	41 57 41 56 41 55 41 54 56 57 55 53 48 81 EC C8 00 00 00 48 89 D6 48 89 CF 48 8B 05 F4 55 AC 07

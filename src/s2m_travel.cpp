@@ -1,6 +1,7 @@
 #include "s2m_travel.h"
 #include "s2m_bubble2_logic.h"
 
+#include <utility>
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
@@ -675,14 +676,14 @@ double Travel::cjBeforeStart(const std::string& sid) {
     return ok ? fl("cjdelay", 0.7) : 0;
 }
 
-bool Travel::cjOnRemoteCause(const std::string& cause) {
+bool Travel::cjOnRemoteCause(const std::string& cause, int view) {
     if (fl("cjoin", 0) != 1 || !mqSid(cause)) return false;
     cjTables();
     if (!cjLoaded_) return false;
     auto it = cj_.lead.find(cause);
     if (it == cj_.lead.end() || it->second.tpOnPath) return false;
     Remote r;
-    bool hr = env_->remoteIn("cj68", r);
+    bool hr = view <= 0 ? env_->remoteIn("cj68", r) : env_->remoteInV(view, "cj68", r);
     Vec3 p;
     bool hp = env_->pawnValid() && env_->pawnPos(p);
     if (!(hr && hp) || env_->now() - r.recv > 1) return false;
@@ -1213,7 +1214,11 @@ void Travel::ftIn(double now) {
     int nv = ftNv();
     for (int v = 0; v < nv; ++v) {
         std::string sg;
-        if (!(v == 0 ? env_->x1part("FT", sg) : env_->x1partV(v, "FT", sg))) continue;
+        if (!(v == 0 ? env_->x1part("FT", sg) : env_->x1partV(v, "FT", sg))) {
+            Remote r;
+            ft_.quiet[v] = (v == 0 ? env_->remoteIn("ft", r) : env_->remoteInV(v, "ft", r)) && now - r.recv < 5;
+            continue;
+        }
         ftInV(now, v, sg);
     }
 }
@@ -1256,7 +1261,8 @@ void Travel::ftInV(double now, int v, const std::string& sg) {
         return;
     }
     long long age = env_->unixTime() - std::strtoll(ts.c_str(), nullptr, 10);
-    if (age > fl("ftmaxage", 120)) {
+    const bool fresh = std::exchange(ft_.quiet[v & 3], false);
+    if (!fresh && age > fl("ftmaxage", 120)) {
         log("NOLA ft: #FT " + seq + " (" + sid + ") antigo (" + std::to_string(age) + " s), ignorado");
         return;
     }
@@ -1566,4 +1572,4 @@ void s2m_travel_mq_seen(const std::string& sid) { if (g_travel) g_travel->mqSeen
 bool s2m_travel_mq_sid(const std::string& sid) { return g_travel ? g_travel->mqSid(sid) : true; }
 bool s2m_travel_is_main(const std::string& sid) { return s2t::Travel::isMain(sid); }
 double s2m_travel_cj_before_start(const std::string& sid) { return g_travel ? g_travel->cjBeforeStart(sid) : 0; }
-bool s2m_travel_cj_on_remote_cause(const std::string& sid) { return g_travel && g_travel->cjOnRemoteCause(sid); }
+bool s2m_travel_cj_on_remote_cause(const std::string& sid, int view) { return g_travel && g_travel->cjOnRemoteCause(sid, view); }

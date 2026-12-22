@@ -5,6 +5,7 @@
 #include "s2m_text.h"
 #include "s2x_fr.h"
 #include "s2x_hot_logic.h"
+#include <utility>
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -467,7 +468,17 @@ namespace s2m_quest
             std::array<long long, 4> vrn{};
             std::array<std::string, 4> vrsid{"-", "-", "-", "-"};
             std::array<std::string, 4> vout;
-            std::map<std::string, std::set<int>> wonV;
+            // per step and player: when the host last won it (its clock) and how many times; a step the client ran again after
+            // that rollback is a new divergence, up to kWonMax times
+            struct Won
+            {
+                double at = 0;
+                int n = 0;
+            };
+            static constexpr int kWonMax = 3;
+            std::map<std::string, std::map<int, Won>> wonV;
+            std::array<int, 4> vsess{-1, -1, -1, -1};
+            Id hostPawn = 0;
             std::array<long long, 4> ack{};
             Id pawnAt = 0;
             int ndrop = 0;
@@ -605,6 +616,7 @@ namespace s2m_quest
             std::vector<RwPend> pend;
             std::vector<RwOut> out;
             std::map<std::string, double> seen;
+            std::vector<std::string> rx;
             double snapAt = 0;
             bool hotIn = false;
             std::string hotKept;
@@ -684,7 +696,7 @@ namespace s2m_quest
             double noteAt = -1e9;
             std::string forcing, mirror, busy;
             Id pawnAt = 0;
-            double loadAt = -1e9;
+            double loadAt = -1e9, goneAt = -1;
             int nrec = 0, nsub = 0, nok = 0, nhold = 0, nforce = 0, nrel = 0, nref = 0, nmir = 0, nerr = 0, ndefer = 0, ndup = 0;
         };
 
@@ -1120,7 +1132,7 @@ namespace s2m_quest
                 T.seen[sid] = t;
                 T.fired[sid] = t;
                 std::string e;
-                if (on("cjoin", 0) && E->mq_sid(sid)) E->cj_cause(sid);
+                if (on("cjoin", 0) && E->mq_sid(sid)) E->cj_cause(sid, v);
                 const int n0 = fl("qhact", 1) == 1 ? haCount(sid) : -1;
                 const size_t qn0 = S.qs.log.size();
                 std::string qid, guid;
@@ -1541,13 +1553,24 @@ namespace s2m_quest
             return (v == 0 ? D.rn : D.vrn[(size_t)v]) > D.ack[(size_t)v];
         }
 
-        void qdRollV(Qd& D, const std::string& sid, const std::set<int>& views, const std::string& q, const std::string& ev)
+        bool qdWon(const Qd& D, const std::string& sid, int v, double stepT)
         {
+            auto s = D.wonV.find(sid);
+            if (s == D.wonV.end()) return false;
+            auto w = s->second.find(v);
+            return w != s->second.end() && (w->second.n >= Qd::kWonMax || stepT <= w->second.at + 1);
+        }
+
+        void qdRollV(Qd& D, const std::string& sid, const std::set<int>& views, const std::string& q, const std::string& ev, double stepT)
+        {
+            const double t = now();
             std::vector<std::string> who;
             for (int v : views)
             {
-                if (v < 0 || v >= 4 || D.wonV[sid].count(v)) continue;
-                D.wonV[sid].insert(v);
+                if (v < 0 || v >= 4 || qdWon(D, sid, v, stepT)) continue;
+                auto& W = D.wonV[sid][v];
+                W.at = t;
+                W.n += 1;
                 if (qdOpen(D, v)) continue;
                 if (v == 0)
                 {
@@ -1594,7 +1617,7 @@ namespace s2m_quest
                         S.trig->seen[sid] = t;
                         S.trig->fired[sid] = t;
                     }
-                    if (on("cjoin", 0) && E->mq_sid(sid)) E->cj_cause(sid);
+                    if (on("cjoin", 0) && E->mq_sid(sid)) E->cj_cause(sid, p.views.empty() ? 0 : *p.views.begin());
                     e.clear();
                     ok = aaCall("XEndQuestNodeBySID", sid, e);
                 }
@@ -1616,7 +1639,7 @@ namespace s2m_quest
             if (nv() > 1)
             {
                 D.nroll += 1;
-                qdRollV(D, sid, p.views, p.q, ev);
+                qdRollV(D, sid, p.views, p.q, ev, p.stepT);
                 return;
             }
             D.rn += 1;
@@ -1635,6 +1658,18 @@ namespace s2m_quest
                 while (D.hist.size() >= 2 && t - D.hist[0].at > fl("qdivkeep", 600) + 60) D.hist.erase(D.hist.begin());
             }
             int NV = nv();
+            if (Id pw = E->pawn(); pw && pw != D.hostPawn)
+            {
+                if (D.hostPawn) D.wonV.clear();
+                D.hostPawn = pw;
+            }
+            for (int v = 0; v < NV && v < 4; ++v)
+            {
+                int ss = E->peer_sessions_v(v);
+                if (ss == D.vsess[(size_t)v]) continue;
+                D.vsess[(size_t)v] = ss;
+                for (auto& [sid, w] : D.wonV) w.erase(v);
+            }
             struct Cand
             {
                 std::string sid;
@@ -1723,8 +1758,7 @@ namespace s2m_quest
                 }
                 if (own || cov >= stepT - fl("trigre", 30) || (dn != D.done.end() && dn->second >= stepT - 15))
                 {
-                    auto wv = D.wonV.find(sid);
-                    if (NV > 1 && wv != D.wonV.end() && !wv->second.count(cd.v) && age >= fl("qdivm", 20)) qdRollV(D, sid, {cd.v}, qdQuest(sid), "o host ja venceu nesse passo");
+                    if (NV > 1 && D.wonV.count(sid) && !qdWon(D, sid, cd.v, stepT) && age >= fl("qdivm", 20)) qdRollV(D, sid, {cd.v}, qdQuest(sid), "o host ja venceu nesse passo", stepT);
                     D.pend.erase(sid);
                 }
                 else if (age >= fl("qdivm", 20))
@@ -2221,7 +2255,7 @@ namespace s2m_quest
             {
                 if (!last && qcItemWait(R, n, P, t)) continue;
                 std::string e;
-                if (P.rounds == 1 && host() && on("cjoin", 0) && E->mq_sid(n)) E->cj_cause(n);
+                if (P.rounds == 1 && host() && on("cjoin", 0) && E->mq_sid(n)) E->cj_cause(n, P.v);
                 if (!host() && fl("qdmir", 1) == 1) C.mir[n] = t;
                 if (aaCall("XEndQuestNodeBySID", n, e))
                 {
@@ -2709,9 +2743,30 @@ namespace s2m_quest
                 return;
             }
             Qb& B = qbSt();
-            if (!qbTab(B) || host()) return;
+            if (!qbTab(B)) return;
             double t = now();
             Id pw = E->pawn();
+            if (host())
+            {
+                // a load undoes the choices made before it: they must not reach a client that plays the node again
+                if (!pw && B.goneAt < 0) B.goneAt = t;
+                if (pw && pw != B.pawnAt)
+                {
+                    if (B.pawnAt)
+                    {
+                        const double cut = B.goneAt >= 0 ? B.goneAt : t;
+                        auto old = [&](const QbRec& r) { return r.tp < cut; };
+                        const size_t n = B.mine.size() + B.picks.size();
+                        B.mine.erase(std::remove_if(B.mine.begin(), B.mine.end(), old), B.mine.end());
+                        B.picks.erase(std::remove_if(B.picks.begin(), B.picks.end(), old), B.picks.end());
+                        const size_t cutN = n - B.mine.size() - B.picks.size();
+                        if (cutN) log(F("NOLA qbranch: the host loaded a save: %d choice(s) from before the load are no longer sent", static_cast<int>(cutN)));
+                    }
+                    B.pawnAt = pw;
+                }
+                if (pw) B.goneAt = -1;
+                return;
+            }
             if (pw && pw != B.pawnAt)
             {
                 if (B.pawnAt) log(F("NOLA qbranch: este jogo recarregou: %d saida(s) segurada(s) descartada(s); as escolhas do host valem de novo", static_cast<int>(B.held.size())));
@@ -2821,7 +2876,8 @@ namespace s2m_quest
             double t = now();
             qbTrim(B.mine, t);
             qbTrim(B.picks, t);
-            if (B.mine.empty() && B.picks.empty()) return "";
+            // an empty list still goes out once something was sent: without it the clients keep the last one
+            if (B.mine.empty() && B.picks.empty()) return B.seq > 0 ? F("#QB:%lld;;", B.epoch) : std::string();
             std::vector<std::string> a, b;
             for (auto& r : B.mine)
                 a.push_back(F("%lld:%08x:%d:%d:%d", r.seq, qcHash(r.node), r.pin, r.fin ? 1 : 0, static_cast<int>(std::floor(t - r.tp))));
@@ -4966,6 +5022,16 @@ namespace s2m_quest
             Rw& R = rwInit();
             double t = now();
             Id pw = E->pawn();
+            if (!host() || fl("rwtest", 0) == 1)
+            {
+                // taken in before the pawn check: a reward that arrives on the loading screen waits for the player
+                for (auto& ent : gm(part("W"), '|'))
+                {
+                    if (!R.seen.count(ent)) R.rx.push_back(ent);
+                    R.seen[ent] = t;
+                }
+                for (auto it = R.seen.begin(); it != R.seen.end();) it = t - it->second > 30 ? R.seen.erase(it) : std::next(it);
+            }
             if (!pw) return;
             if (host())
             {
@@ -4997,7 +5063,7 @@ namespace s2m_quest
                             {
                                 R.seq += 1;
                                 std::string e = F("%lld;%s;%lld;%s", R.seq, p.q.c_str(), dm, items.c_str());
-                                R.out.push_back({e, t + fl("resend", 6)});
+                                R.out.push_back({e, t + fl("rwkeep", 60)});
                                 log(F("NOLA reward: missao %s terminou; ganho do host desde %.0f s antes: dinheiro +%lld, itens %s -> enviado ao cliente", p.q.c_str(), p.at - base->t, dm,
                                       items.empty() ? "-" : items.c_str()));
                             }
@@ -5007,10 +5073,8 @@ namespace s2m_quest
             }
             if (!host() || fl("rwtest", 0) == 1)
             {
-                for (auto& ent : gm(part("W"), '|'))
+                for (auto& ent : std::exchange(R.rx, {}))
                 {
-                    if (R.seen.count(ent)) continue;
-                    R.seen[ent] = t;
                     auto p = split_keep(ent, ';');
                     if (p.size() < 4) continue;
                     std::string items = ent.substr(p[0].size() + p[1].size() + p[2].size() + 3);
@@ -5049,7 +5113,6 @@ namespace s2m_quest
                     }
                     log(F("NOLA reward: recompensa da missao %s recebida: dinheiro %.0f -> %.0f, itens %s", q.c_str(), m0, m1, got.empty() ? "-" : join(got, " ").c_str()));
                 }
-                for (auto it = R.seen.begin(); it != R.seen.end();) it = t - it->second > 30 ? R.seen.erase(it) : std::next(it);
             }
         }
 
@@ -5709,7 +5772,7 @@ namespace s2m_quest
             void trig_entered(const std::string& sid, double x, double y, double z) override { s2m_lock::trig_entered(sid, x, y, z); }
             void mq_seen(const std::string& sid) override { s2m_lock::mq_seen(sid); }
             bool mq_sid(const std::string& sid) override { return s2m_lock::mq_sid(sid); }
-            void cj_cause(const std::string& sid) override { s2m_travel_cj_on_remote_cause(sid); }
+            void cj_cause(const std::string& sid, int view) override { s2m_travel_cj_on_remote_cause(sid, view); }
             void cj_before(const std::string& sid) override { s2m_travel_cj_before_start(sid); }
             DeadRes qg_dead(Id pw, bool rebase) override
             {

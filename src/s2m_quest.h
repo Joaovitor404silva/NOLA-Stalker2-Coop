@@ -122,7 +122,7 @@ namespace s2m_quest
         virtual void trig_entered(const std::string& sid, double x, double y, double z) = 0;
         virtual void mq_seen(const std::string& sid) = 0;
         virtual bool mq_sid(const std::string& sid) = 0;
-        virtual void cj_cause(const std::string& sid) = 0;
+        virtual void cj_cause(const std::string& sid, int view) = 0;
         virtual void cj_before(const std::string& sid) = 0;
         virtual DeadRes qg_dead(Id pawn, bool rebase) = 0;
         virtual void qf_arm(const char* why) = 0;

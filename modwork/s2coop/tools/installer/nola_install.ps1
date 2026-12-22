@@ -404,7 +404,12 @@ function FirewallAdd([string]$gameExe, [string]$role, [string]$port) {
     [void](Netsh @('advfirewall', 'firewall', 'delete', 'rule', ('name=' + $name)))
     $r = Netsh @('advfirewall', 'firewall', 'add', 'rule', ('name=' + $name), 'dir=in', 'action=allow', 'protocol=UDP',
                  ('localport=' + $port), ('program=' + $gameExe), 'profile=private', 'enable=yes')
-    if ($r.Code -ne 0) { Fail ('firewall rule not added: ' + $r.Out) }
+    if ($r.Code -ne 0) {
+        # Everything else is installed and works; only friends joining this PC by IP need the rule.
+        Say ('WARNING: firewall rule not added: ' + $r.Out)
+        Say ('  To add it later, run in an administrator prompt: netsh ' + $show)
+        return
+    }
     Journal-Add ("W`t" + $name)
     Say ('[ok] firewall: inbound UDP ' + $port + ' allowed for ' + $ExeName + " (Private profile), rule '" + $name + "'")
 }
@@ -465,6 +470,7 @@ function PatchIni([string]$iniPath) {
     if ($changed) {
         Journal-Touch $iniPath
         [System.IO.File]::WriteAllLines($iniPath, $lines.ToArray(), $Utf8NoBom)
+        Journal-Meta 'inimd5' (Md5Bytes ([System.IO.File]::ReadAllBytes($iniPath)))
         Say '[ok] UE4SS-settings.ini: HookEngineTick = 1, ModsFolderPath empty, EngineVersionOverride 5.5 (original kept in the backup)'
     }
     else { Say '[ok] UE4SS-settings.ini already fine, left as it is' }
@@ -483,23 +489,62 @@ function MergeModsTxt([string]$path) {
     }
     if (-not $had) { $keep.Add('NolaNative : 1') }
     Journal-Touch $path
-    [System.IO.File]::WriteAllLines($path, $keep.ToArray(), [System.Text.Encoding]::ASCII)
+    [System.IO.File]::WriteAllLines($path, $keep.ToArray(), $Utf8NoBom)
 }
 
-# flags.txt: the package copy, without any net= / netpeer= line, then the
+# The settings a player may change (the list in FLAGS.md, without the connection lines and the "don't change" ones).
+$PlayerFlags = @('maxclients', 'steaminvite', 'steamjoin', 'joinport', 'joinm', 'doors', 'lockbrk', 'dobj', 'ien', 'anomsync', 'idrop',
+    'ground', 'lootshare', 'emsync', 'wxfollow', 'nopause', 'sleepsync', 'sleepmode', 'wshot', 'wvoice', 'wsfx', 'bubble2', 'alifelife',
+    'qsync', 'choice', 'lead', 'ldblk', 'qcatch', 'qshare', 'qdrop', 'cine', 'cjoin', 'ftfollow', 'coopsaves', 'csaveseed', 'csave', 'n7',
+    'sxjoin', 'friendlyfire', 'ffscale', 'dmgin', 'meleesync', 'lifeguard', 'downhp', 'downsecs', 'downdie', 'reviveitem', 'reviveradius',
+    'revivesecs', 'revivehp', 'reviveheal', 'downnoweap', 'downcam', 'bothdie', 'bothdown', 'dieload', 'lsgate', 'uitut', 'nolatitle',
+    'nolatitleimg')
+
+function FlagTable([string]$text) {
+    $h = @{}
+    foreach ($l in $text.Split("`n")) {
+        if ($l -match '^\s*([A-Za-z0-9_]+)\s*=\s*([A-Za-z0-9_.,-]+)\s*$') { $h[$Matches[1]] = $Matches[2] }
+    }
+    return $h
+}
+
+# What the player changed in the flags.txt of the install that is being replaced. That install noted the values it
+# wrote (journal note "flags"), so a value that differs from the note is the player's own. An install without the note
+# cannot tell its old defaults from the player's changes: then nothing is carried over (Carry is empty, Known is false).
+function PlayerChanges([string]$state, [string]$bridge) {
+    $res = @{ Text = $null; Known = $false; Carry = @{} }
+    $file = Join-Path $bridge 'flags.txt'
+    if (-not [System.IO.File]::Exists($file)) { return $res }
+    $res.Text = [System.IO.File]::ReadAllBytes($file)
+    if (-not [System.IO.File]::Exists($state)) { return $res }
+    $wrote = $null
+    foreach ($r in (Journal-Read $state)) { if ($r[0] -eq 'M' -and $r[1] -eq 'flags') { $wrote = FlagTable ($r[2] -replace ' ', "`n") } }
+    if ($null -eq $wrote) { return $res }
+    $res.Known = $true
+    $now = FlagTable ([System.Text.Encoding]::ASCII.GetString($res.Text))
+    foreach ($k in $PlayerFlags) {
+        if ($now.ContainsKey($k) -and $wrote.ContainsKey($k) -and $now[$k] -cne $wrote[$k]) { $res.Carry[$k] = $now[$k] }
+    }
+    return $res
+}
+
+# flags.txt: the package copy with the player's own changes, without any net= / netpeer= line, then the
 # connection lines for the choice made. CRLF line endings.
-function WriteFlags([string]$path, [string]$net, [string]$peer) {
+function WriteFlags([string]$path, [string]$net, [string]$peer, $carry) {
     $text = [System.Text.Encoding]::ASCII.GetString((Payload 'C/nola_bridge/flags.txt'))
     $sb = New-Object System.Text.StringBuilder
     foreach ($l in $text.Split("`n")) {
         $t = $l.TrimEnd("`r")
         if ($t.Length -eq 0) { continue }
         if ($t -match '^\s*(net|netpeer)\s*=') { continue }
+        if ($t -match '^\s*([A-Za-z0-9_]+)\s*=' -and $carry.ContainsKey($Matches[1])) { $t = $Matches[1] + '=' + $carry[$Matches[1]] }
         [void]$sb.Append($t).Append("`r`n")
     }
     [void]$sb.Append('net=').Append($net).Append("`r`n")
     if ($net -eq 'ip') { [void]$sb.Append('netpeer=').Append($peer).Append("`r`n") }
     Put $path ([System.Text.Encoding]::ASCII.GetBytes($sb.ToString()))
+    $def = FlagTable $text
+    Journal-Meta 'flags' ((@($PlayerFlags | Where-Object { $def.ContainsKey($_) } | ForEach-Object { $_ + '=' + $def[$_] })) -join ' ')
 }
 
 # The settings folder: -Bridge, else the S2_BRIDGE environment variable (the mod
@@ -561,6 +606,15 @@ function Install {
         return Restart-Elevated $a ($why -join '; ')
     }
 
+    # The whole package is checked before anything is touched: a file removed by an antivirus or a half unzipped
+    # package must not cost the player the install that works now.
+    foreach ($rel in @($Sums.Keys)) { [void](Payload $rel) }
+
+    if ($script:Bridge.Length -gt 0 -and $br -ine $DefaultBridge -and ([string]$env:S2_BRIDGE).TrimEnd('\') -ine $br) {
+        Say ('WARNING: the mod looks for its settings in the folder of the S2_BRIDGE environment variable, else in ' + $DefaultBridge + '. Set S2_BRIDGE to ' + $br + ' or it will not read this flags.txt.')
+    }
+    $mine = PlayerChanges (Join-Path (BackupDir $g) 'state.txt') $br
+
     # An earlier install is undone first, so its backup keeps the true originals.
     if ([System.IO.File]::Exists((Join-Path (BackupDir $g) 'state.txt'))) {
         Say 'An earlier NOLA install was found: restoring the original files first.'
@@ -577,7 +631,32 @@ function Install {
     if ($netMode -eq 'ip') { Journal-Meta 'peer' $peerIp }
     Journal-Meta 'game' $g
     Journal-Meta 'bridge' $br
+    try { InstallFiles $g $w64 $ue $mods $br $netMode $peerIp $mine }
+    catch {
+        Say 'The install did not finish: taking back what was copied so far.'
+        [void](Uninstall-From (BackupDir $g))
+        if ($null -ne $mine.Text) {
+            try {
+                [void][System.IO.Directory]::CreateDirectory($br)
+                $prev = Join-Path $br 'flags_previous.txt'
+                [System.IO.File]::WriteAllBytes($prev, $mine.Text)
+                Say ('Your old settings are kept in ' + $prev)
+            } catch { Say 'WARNING: your old flags.txt could not be saved.' }
+        }
+        Say 'NOLA is not installed now. Fix the problem below and run install.bat again.'
+        throw
+    }
 
+    Say ''
+    Say "Done. Start the game. In the main menu pick Host co-op (then load your world) or Join co-op (the host's world follows)."
+    if ($netMode -eq 'steam') {
+        Say 'Steam friends: the host presses Home in game to invite up to four friends; each friend accepts the invite or uses Join Game in the Steam friends list.'
+    }
+    Say 'To remove everything and restore your files: run uninstall.bat.'
+    return 0
+}
+
+function InstallFiles([string]$g, [string]$w64, [string]$ue, [string]$mods, [string]$br, [string]$netMode, [string]$peerIp, $mine) {
     # 1. The UE4SS mod loader: dwmapi.dll next to the game exe, and the ue4ss folder.
     #    The package copies always replace what is there (the old files go to the backup).
     PutPayload ($Win64Rel + '/dwmapi.dll') (Join-Path $w64 'dwmapi.dll')
@@ -615,7 +694,12 @@ function Install {
     # 4. The settings file flags.txt with the connection choice.
     $oldRole = Join-Path $br 'role.txt'
     if ([System.IO.File]::Exists($oldRole)) { Remove $oldRole; Say '[ok] old role.txt removed (the role is picked in the main menu now)' }
-    WriteFlags (Join-Path $br 'flags.txt') $netMode $peerIp
+    WriteFlags (Join-Path $br 'flags.txt') $netMode $peerIp $mine.Carry
+    if ($null -ne $mine.Text) {
+        Put (Join-Path $br 'flags_previous.txt') $mine.Text
+        if ($mine.Carry.Count -gt 0) { Say ('[ok] your own settings kept: ' + ((@($mine.Carry.Keys | Sort-Object | ForEach-Object { $_ + '=' + $mine.Carry[$_] })) -join ', ')) }
+        elseif (-not $mine.Known) { Say ('[--] settings are back to the defaults. If you had changed flags.txt, your old file is ' + $br + '\flags_previous.txt: copy your changes from it.') }
+    }
     $extra = ''
     if ($netMode -eq 'ip') { $extra = ', netpeer=' + $peerIp }
     Say ('[ok] settings: ' + $br + '\flags.txt net=' + $netMode + $extra)
@@ -623,29 +707,65 @@ function Install {
     # 5. The firewall rule, only for IP mode. Steam friends needs none.
     if ($netMode -eq 'ip') { FirewallAdd (Join-Path $w64 $ExeName) 'co-op' ([string]$HostPort + ',' + $ClientPort) }
     else { Say '[ok] firewall: no rule needed for Steam friends, none added' }
-
-    Say ''
-    Say "Done. Start the game. In the main menu pick Host co-op (then load your world) or Join co-op (the host's world follows)."
-    if ($netMode -eq 'steam') {
-        Say 'Steam friends: the host presses Home in game to invite up to four friends; each friend accepts the invite or uses Join Game in the Steam friends list.'
-    }
-    Say 'To remove everything and restore your files: run uninstall.bat.'
-    return 0
 }
 
 # ---------------------------------------------------------------------------
 # Uninstall: undo the journal, newest change first
 # ---------------------------------------------------------------------------
+
+# mods.txt lists every UE4SS mod. The restored original (nothing when NOLA made the file) gets back the lines other mods
+# added or changed after NOLA was installed.
+function OtherModLines([string]$path) {
+    $h = New-Object System.Collections.Specialized.OrderedDictionary ([System.StringComparer]::OrdinalIgnoreCase)
+    if ([System.IO.File]::Exists($path)) {
+        foreach ($l in [System.IO.File]::ReadAllLines($path)) {
+            if ($l -match '^\s*([^;:\s][^:]*?)\s*:\s*[01]\s*$' -and @('NolaNative', 'S2CoopAlife', 'S2CoopNative', 'NolaAlife') -notcontains $Matches[1]) { $h[$Matches[1]] = $l }
+        }
+    }
+    return , $h
+}
+
+function KeepOtherMods([string]$path, $now) {
+    if ($now.Count -eq 0) { return }
+    $lines = New-Object System.Collections.Generic.List[string]
+    if ([System.IO.File]::Exists($path)) { $lines.AddRange([System.IO.File]::ReadAllLines($path)) }
+    $seen = @{}
+    $changed = $false
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        if ($lines[$i] -match '^\s*([^;:\s][^:]*?)\s*:\s*[01]\s*$' -and $now.Contains($Matches[1])) {
+            $k = $Matches[1]
+            $seen[$k] = $true
+            if ($lines[$i] -cne $now[$k]) { $lines[$i] = $now[$k]; $changed = $true }
+        }
+    }
+    foreach ($k in $now.Keys) { if (-not $seen.ContainsKey($k)) { $lines.Add($now[$k]); $changed = $true } }
+    if (-not $changed) { return }
+    $dir = [System.IO.Path]::GetDirectoryName($path)
+    if (-not [System.IO.Directory]::Exists($dir)) { [void][System.IO.Directory]::CreateDirectory($dir) }
+    [System.IO.File]::WriteAllLines($path, $lines.ToArray(), $Utf8NoBom)
+    Say '[ok] mods.txt: the lines of your other mods were kept'
+}
+
 function Uninstall-From([string]$bdir) {
     $state = Join-Path $bdir 'state.txt'
     if (-not [System.IO.File]::Exists($state)) { return 1 }
     $rows = Journal-Read $state
     $restored = 0
     $removed = 0
+    $iniMd5 = ''
+    foreach ($r in $rows) { if ($r[0] -eq 'M' -and $r[1] -eq 'inimd5') { $iniMd5 = $r[2] } }
     for ($i = $rows.Count - 1; $i -ge 0; $i--) {
         $r = $rows[$i]
         if ($r[0] -eq 'F') {
             $target = $r[1]
+            $leaf = [System.IO.Path]::GetFileName($target)
+            $others = $null
+            if ($leaf -ieq 'mods.txt') { $others = OtherModLines $target }
+            if ($leaf -ieq 'UE4SS-settings.ini' -and $iniMd5 -and [System.IO.File]::Exists($target) -and
+                (Md5Bytes ([System.IO.File]::ReadAllBytes($target))) -ne $iniMd5) {
+                Say '[--] UE4SS-settings.ini was changed after NOLA was installed: left as it is'
+                continue
+            }
             if ([System.IO.File]::Exists($target)) {
                 [System.IO.File]::SetAttributes($target, [System.IO.FileAttributes]::Normal)
                 [System.IO.File]::Delete($target)
@@ -657,6 +777,7 @@ function Uninstall-From([string]$bdir) {
                 [System.IO.File]::Copy((Join-Path (Join-Path $bdir 'files') $r[2]), $target, $true)
                 $restored++
             }
+            if ($null -ne $others) { KeepOtherMods $target $others }
         }
         elseif ($r[0] -eq 'D') {
             if ([System.IO.Directory]::Exists($r[1]) -and [System.IO.Directory]::GetFileSystemEntries($r[1]).Length -eq 0) { [System.IO.Directory]::Delete($r[1]) }

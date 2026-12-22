@@ -421,7 +421,8 @@ namespace
         std::optional<std::string> state;
         lg::FarPos fp;
         double retryAt = 0;
-        bool hasLook = false, stale = false;
+        bool hasLook = false, stale = false, down = false;
+        std::string gear, lookGear;  // body armor (PG) of the built stand-in / of the captured look
         std::vector<LookE> look;
     };
     struct Gate
@@ -537,6 +538,7 @@ namespace
         bool pmVelLog = false;
         bool hasFarLook = false;
         std::vector<LookE> farLook;
+        std::map<std::string, std::optional<std::vector<LookE>>> farByGear;  // looks captured per body armor; no value = no file
         SelfLook self;
         std::vector<std::pair<x0::Mod, m01::OwnCheck>> own;
         m01::Ext ext;
@@ -585,10 +587,13 @@ namespace
         }
         return -1;
     }
+    // a body request in progress. Its owner looks at it every tick; one nobody looked at for 5 s (partner went far or stopped
+    // sending) must not keep the other bodies, the NPC copies and the loot bodies waiting.
+    bool asking(const Body& B) { return B.spawnAt && x0::now() - *B.spawnAt < 5; }
     bool other_spawning()
     {
         bool sp[x0::kMaxClients];
-        for (int v = 0; v < x0::kMaxClients; ++v) sp[v] = S().pl[v].pup.spawnAt.has_value() || S().pl[v].tgt.spawnAt.has_value();
+        for (int v = 0; v < x0::kMaxClients; ++v) sp[v] = asking(S().pl[v].pup) || asking(S().pl[v].tgt);
         return !lg::spawn_turn(g_cv, sp, x0::kMaxClients);
     }
 
@@ -909,13 +914,13 @@ namespace
         {
             G.lateAt = now + 1;
             // a new request may be about to adopt a new NPC near the old spot, or a loot body may be on its way: wait for it
-            bool asking = loot_pending();
-            for (const Pl& p : s.pl) asking = asking || p.pup.spawnAt || p.tgt.spawnAt;
+            bool busy = loot_pending();
+            for (const Pl& p : s.pl) busy = busy || asking(p.pup) || asking(p.tgt);
             for (size_t i = 0; i < G.late.size();)
             {
                 Gate::Late& L = G.late[i];
                 Ref found;
-                if (asking) L.until = std::min(std::max(L.until, now + 2), L.cap);  // the wait does not eat the watch window
+                if (busy) L.until = std::min(std::max(L.until, now + 2), L.cap);  // the wait does not eat the watch window
                 else
                     for (const Ref& o : x0::all_of(L"Pawn"))
                     {
@@ -1236,6 +1241,18 @@ namespace
     }
 
     std::wstring far_file() { return x0::bridge_file(L"farlook-v2.txt"); }
+    std::string far_gear();
+    std::wstring far_gear_file(const std::string& gear)
+    {
+        if (gear.size() < 2 || gear.size() > 80) return {};
+        std::wstring n;
+        for (char c : gear)
+        {
+            if (!std::isalnum((unsigned char)c) && c != '_') return {};
+            n += (wchar_t)c;
+        }
+        return x0::bridge_file((L"farlook-v2-" + n + L".txt").c_str());
+    }
     bool far_capture(const Ref& pawn)
     {
         St& s = S();
@@ -1279,15 +1296,19 @@ namespace
         Far& F = V().far;
         F.look = list;
         F.hasLook = true;
+        F.lookGear = far_gear();
+        if (FL("puplook", 1) == 1 && !far_gear_file(F.lookGear).empty())
+        {
+            s.farByGear[F.lookGear] = list;
+            x0::write_text(far_gear_file(F.lookGear), text, false);
+        }
         F.stale = false;
         return true;
     }
-    bool far_load()
+    bool far_read(const std::wstring& file, std::vector<LookE>& list)
     {
-        St& s = S();
         std::string t;
-        if (!x0::read_text(far_file(), t)) return false;
-        std::vector<LookE> list;
+        if (!x0::read_text(file, t)) return false;
         for (std::string ln : x0::split(t, '\n', true))
         {
             if (!ln.empty() && ln.back() == '\r') ln.pop_back();
@@ -1300,10 +1321,46 @@ namespace
             list.push_back(std::move(e));
         }
         if (std::none_of(list.begin(), list.end(), [](const LookE& e) { return e.visible; })) return false;
+        return true;
+    }
+    const std::vector<LookE>* far_by_gear(const std::string& gear)
+    {
+        std::wstring f = far_gear_file(gear);
+        if (f.empty()) return nullptr;
+        auto it = S().farByGear.find(gear);
+        if (it == S().farByGear.end())
+        {
+            std::vector<LookE> l;
+            it = S().farByGear.emplace(gear, std::nullopt).first;
+            if (far_read(f, l)) it->second = std::move(l);
+        }
+        return it->second ? &*it->second : nullptr;
+    }
+    bool far_load()
+    {
+        St& s = S();
+        std::vector<LookE> list;
+        if (!far_read(far_file(), list)) return false;
         s.farLook = list;
         s.hasFarLook = true;
         return true;
     }
+    // the partner went beyond pupfar while its body was still being made: nobody would adopt it. The request is dropped and the
+    // spot is watched, so the NPC it brings later is destroyed instead of standing there (same watch as after a jump).
+    void ask_cancel(Body& B, const char* what, double hp)
+    {
+        if (!B.spawnAt || has(B.pawn)) return;
+        double now = x0::now();
+        if (!B.adoptOnly && B.hasBefore && B.hasSx)
+            S().wg.late.push_back({std::move(B.before), B.sx, B.sy, hp, now + FL("pupwin", 60), now + 300, what});
+        LOG(std::string("NOLA corpos: ") + what + ": pedido cancelado, o outro jogador passou de pupfar antes da adocao");
+        B.spawnAt.reset();
+        B.hasBefore = false;
+        B.before.clear();
+        B.adoptOnly = false;
+        B.asks = 0;
+    }
+    std::string far_gear() { return rpart("PG").value_or(""); }
     bool far_build(Far& F, const Vec3& pos)
     {
         St& s = S();
@@ -1312,7 +1369,11 @@ namespace
         if (!valid(a)) return false;
         Ref main;
         bool hasVisibleMesh = false;
-        const std::vector<LookE>& look = FL("puplook", 1) == 1 && F.hasLook ? F.look : s.farLook;
+        F.gear = far_gear();
+        bool lk = FL("puplook", 1) == 1;
+        // the partner's own capture, unless its armor changed since; then any capture made in the armor it wears now
+        const std::vector<LookE>* byGear = lk && !(F.hasLook && F.lookGear == F.gear) ? far_by_gear(F.gear) : nullptr;
+        const std::vector<LookE>& look = byGear ? *byGear : lk && F.hasLook ? F.look : s.farLook;
         for (const LookE& e : look)
         {
             Ref sk = asset(e.path);
@@ -1343,7 +1404,7 @@ namespace
         F.main = main;
         F.state.reset();
         F.fp.has = false;
-        LOG(fmt("NOLA farbody: corpo distante criado (%d malhas)", (int)look.size()));
+        LOG(fmt("NOLA farbody: corpo distante criado (%d malhas; look: %s, armor %s)", (int)look.size(), byGear ? "kept for this armor" : lk && F.hasLook ? "this player's" : "last one captured", F.gear.empty() ? "-" : F.gear.c_str()));
         return true;
     }
     void far_tick(Far& F, const lg::RSnap& r, const Vec3& lp, double now)
@@ -1393,9 +1454,18 @@ namespace
             }
             return;
         }
+        ask_cancel(P, "boneco", 100000);
         double age = now - r.recv;
         auto life = remote_life();
         bool away = age > 5 || FL("avatar", 1) != 1 || (life && *life == "d") || remote_cine();
+        if (valid(F.actor) && FL("puplook", 1) == 1 && F.gear != far_gear() && far_by_gear(far_gear()))
+        {
+            LOG("NOLA farbody: the partner's armor is now " + far_gear() + ": stand-in rebuilt");
+            destroy_actor(F.actor);
+            F.actor.reset();
+            F.hidden.reset();
+            F.retryAt = 0;
+        }
         if (!valid(F.actor))
         {
             F.actor.reset();
@@ -1408,9 +1478,13 @@ namespace
         if (away) return;
         auto v = lg::r_vel(C, s.rvel, r, now);
         lg::FarOut o = lg::far_step(C, F.fp, now, r.recv, r.x, r.y, r.z, r.yaw, v.first, v.second);
-        if (!set_loc(F.actor, Vec3{o.x, o.y, o.z})) return;
-        set_yaw(F.actor, o.yaw - 90);
-        std::string st = lg::speed_state(o.speed);
+        // downed: no clip lies down on this bare mesh, so the whole stand-in is laid on its back
+        bool dn = life && *life == "w";
+        if (!set_loc(F.actor, Vec3{o.x, o.y, o.z + (dn ? 15 : 0)})) return;
+        if (dn) Call(F.actor, L"K2_SetActorRotation").r(L"NewRotation", Rot{0, o.yaw - 90, -90}).b(L"bTeleportPhysics", true).run();
+        else set_yaw(F.actor, o.yaw - 90);
+        if (dn != F.down) { F.down = dn; LOG(std::string("NOLA farbody: stand-in ") + (dn ? "laid down (partner downed)" : "back on its feet")); }
+        std::string st = dn ? std::string("idle") : lg::speed_state(o.speed);
         if (!F.state || *F.state != st)
         {
             Ref q = seq_asset(st, lg::pup_anim(st));
@@ -1804,11 +1878,14 @@ namespace
         std::vector<ro::Loc> cap;
         std::atomic<uint64_t> hits{0}, done{0};
     };
-    RoHook& roh()
+    // one per remote player: with a single one, two puppets took the pose away from each other
+    RoHook& roh_v(int v)
     {
-        static RoHook h;
-        return h;
+        static RoHook h[x0::kMaxClients];
+        return h[v >= 0 && v < x0::kMaxClients ? v : 0];
     }
+    RoHook& roh() { return roh_v(g_cv); }
+    void hook_unbind_others(uint64_t mesh, bool arm);
     constexpr uintptr_t kFinBone = 0xac4da;
     const uint8_t kFinBoneSig[] = {0x41, 0x56, 0x56, 0x57, 0x55, 0x53, 0x48, 0x83, 0xec, 0x20, 0x48, 0x89, 0xce, 0xe8};
     uint64_t g_finTramp = 0;
@@ -1862,7 +1939,8 @@ namespace
         ro::Skel k;
         bool bad = false;
     };
-    RoSkel g_roSk;
+    RoSkel g_roSkV[x0::kMaxClients];
+    RoSkel& ro_sk() { return g_roSkV[g_cv]; }
     std::map<std::string, std::map<int, ro::Loc>> g_roCap;
     int g_roCapGen = 0;
 
@@ -1902,8 +1980,10 @@ namespace
     }
     void ro_post(uint8_t* m)
     {
-        RoHook& h = roh();
-        if ((uint64_t)m != h.mesh) return;
+        int v = 0;
+        while (v < x0::kMaxClients && roh_v(v).mesh != (uint64_t)m) ++v;
+        if (v == x0::kMaxClients) return;
+        RoHook& h = roh_v(v);
         std::unique_lock<std::mutex> g(h.mu, std::try_to_lock);
         if (!g.owns_lock() || (uint64_t)m != h.mesh || GetTickCount64() - h.at > 500) return;
         if (h.capReq && !h.capDone && ro_cap_seh(m, h)) h.capDone = true;
@@ -1914,10 +1994,11 @@ namespace
     const ro::Skel* ro_skel(const Ref& mesh)
     {
         uint64_t a = mesh.address();
-        if (g_roSk.mesh == a) return g_roSk.bad ? nullptr : &g_roSk.k;
-        g_roSk = RoSkel{};
-        g_roSk.mesh = a;
-        g_roSk.bad = true;
+        RoSkel& SK = ro_sk();
+        if (SK.mesh == a) return SK.bad ? nullptr : &SK.k;
+        SK = RoSkel{};
+        SK.mesh = a;
+        SK.bad = true;
         Call cn(mesh, L"GetNumBones");
         int n = cn.run() ? (int)cn.ri() : 0;
         if (n <= 0 || n > 1024) return nullptr;
@@ -1947,9 +2028,9 @@ namespace
         if (FL("parobones", 0) == 1)
             for (int i = 0; i < n; i++) LOG(fmt("NOLA pupanim: osso %d %s pai %d", i, k.names[i].c_str(), k.par[i]));
         if (hr < 0 || cr < 0) return nullptr;
-        g_roSk.k = std::move(k);
-        g_roSk.bad = false;
-        return &g_roSk.k;
+        SK.k = std::move(k);
+        SK.bad = false;
+        return &SK.k;
     }
     void ro_tick(Body& P, const std::string& rh, bool detBase, const std::string& use, bool isAc)
     {
@@ -1993,6 +2074,7 @@ namespace
         std::lock_guard<std::mutex> g(h.mu);
         if (h.mesh != mesh.address()) { h.capReq = false; h.capDone = false; }
         h.mesh = mesh.address();
+        hook_unbind_others(h.mesh, true);
         h.n = (int)sk->names.size();
         h.par = sk->par;
         h.tg = std::move(tg);
@@ -2294,12 +2376,13 @@ namespace
         std::vector<lg::LnStage> st;
         std::atomic<uint64_t> hits{0}, done{0};
     };
-    LnHook& lnh()
+    LnHook& lnh_v(int v)
     {
-        static LnHook h;
-        return h;
+        static LnHook h[x0::kMaxClients];
+        return h[v >= 0 && v < x0::kMaxClients ? v : 0];
     }
-    uint64_t g_lnBad = 0;
+    LnHook& lnh() { return lnh_v(g_cv); }
+    uint64_t g_lnBadV[x0::kMaxClients] = {};
 
     bool ln_apply_seh(uint8_t* m, const std::vector<lg::LnStage>& st, const double* ax, double deg, int n)
     {
@@ -2314,10 +2397,22 @@ namespace
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
+    // The game may give the mesh of a player who left to another puppet: the old slot, found first, then hid the live one.
+    void hook_unbind_others(uint64_t mesh, bool arm)
+    {
+        for (int v = 0; v < x0::kMaxClients; ++v)
+        {
+            if (v == g_cv) continue;
+            if (arm) { RoHook& o = roh_v(v); std::lock_guard<std::mutex> g(o.mu); if (o.mesh == mesh) o.mesh = 0; }
+            else { LnHook& o = lnh_v(v); std::lock_guard<std::mutex> g(o.mu); if (o.mesh == mesh) o.mesh = 0; }
+        }
+    }
     void ln_post(uint8_t* m)
     {
-        LnHook& h = lnh();
-        if ((uint64_t)m != h.mesh) return;
+        int v = 0;
+        while (v < x0::kMaxClients && lnh_v(v).mesh != (uint64_t)m) ++v;
+        if (v == x0::kMaxClients) return;
+        LnHook& h = lnh_v(v);
         std::unique_lock<std::mutex> g(h.mu, std::try_to_lock);
         if (!g.owns_lock() || (uint64_t)m != h.mesh || std::fabs(h.deg) < 0.05 || GetTickCount64() - h.at > 500) return;
         h.hits++;
@@ -2337,8 +2432,9 @@ namespace
             std::lock_guard<std::mutex> g(h.mu);
             if (h.mesh == a && !h.st.empty()) return true;
         }
-        if (g_lnBad == a) return false;
-        g_lnBad = a;
+        uint64_t& bad = g_lnBadV[g_cv];
+        if (bad == a) return false;
+        bad = a;
         Call cn(mesh, L"GetNumBones");
         int n = cn.run() ? (int)cn.ri() : 0;
         if (n <= 0 || n > 1024) return false;
@@ -2365,11 +2461,12 @@ namespace
         size_t nb = st.empty() ? 0 : st[0].bones.size();
         LOG(fmt("NOLA pupanim: tronco do boneco %d ossos, %d etapas, %d ossos na etapa 1", n, (int)st.size(), (int)nb));
         if (st.empty()) return false;
-        g_lnBad = 0;
+        bad = 0;
         double ax[3];
         lg::ln_axis(*P.lnBase, ax);
         std::lock_guard<std::mutex> g(h.mu);
         h.mesh = a;
+        hook_unbind_others(a, false);
         h.n = n;
         h.st = std::move(st);
         h.deg = 0;
@@ -3005,9 +3102,9 @@ namespace
             ro::Loc it;
             bool got = false;
             auto ci = g_roCap.find("bo");
-            if (ci != g_roCap.end() && !g_roSk.bad)
+            if (ci != g_roCap.end() && !ro_sk().bad)
             {
-                auto f = ci->second.find(g_roSk.k.idx("jnt_item"));
+                auto f = ci->second.find(ro_sk().k.idx("jnt_item"));
                 if (f != ci->second.end()) { it = f->second; got = true; src = "captura"; }
             }
             if (!got)
@@ -4527,7 +4624,7 @@ namespace
             if (farT) LOG("NOLA target: partner beyond pupfar: the hidden target follows it, host NPCs near it fight it (tgtfar; the host keeps that area online, alifemc)");
             else if (s.far.on) LOG("NOLA target: partner beyond pupfar and the host no longer keeps its area online: target parked (tgtfar)");
         }
-        if (s.far.on && !farT) { tg_park("longe"); return; }
+        if (s.far.on && !farT) { ask_cancel(T, "alvo", 5000); tg_park("longe"); return; }
         tg_back();
         if (!body_ok(T))
         {
@@ -5766,13 +5863,13 @@ namespace m01
     bool spawn_pending()
     {
         for (const Pl& p : S().pl)
-            if (p.pup.spawnAt.has_value() || p.tgt.spawnAt.has_value()) return true;
+            if (asking(p.pup) || asking(p.tgt)) return true;
         return false;
     }
     bool adopt_pending()
     {
         for (const Pl& p : S().pl)
-            if (p.pup.hasBefore || p.tgt.hasBefore) return true;
+            if ((p.pup.hasBefore && asking(p.pup)) || (p.tgt.hasBefore && asking(p.tgt))) return true;
         return false;
     }
     // a uid only while its body is alive: A-Life reuses uids within seconds, a stale one would name another entity

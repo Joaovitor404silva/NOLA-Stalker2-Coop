@@ -47,7 +47,7 @@ def check_case(case):
 
         shutil.copyfile(INSTALLER / "uninstall.bat", base / "uninstall.bat")
         result = subprocess.run(
-            ["cmd.exe", "/d", "/c", "uninstall.bat", "-Game", str(game), "-NoFw", "-Yes"],
+            ["cmd.exe", "/d", "/c", ".\\uninstall.bat", "-Game", str(game), "-NoFw", "-Yes"],
             cwd=base, stdin=subprocess.DEVNULL, text=True, capture_output=True, timeout=30,
         )
         output = result.stdout + result.stderr

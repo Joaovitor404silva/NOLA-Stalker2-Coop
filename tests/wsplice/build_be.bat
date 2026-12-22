@@ -5,4 +5,6 @@ cd /d "%~dp0"
 if not exist out_be mkdir out_be
 cl /nologo /std:c++20 /EHsc /W4 /O2 /I..\..\src /Foout_be\ /Feout_be\test_wsplice_be.exe test_wsplice_be.cpp ..\..\src\s2m_wsplice.cpp ..\..\src\s2m_strip.cpp ..\..\src\s2m_savefile.cpp || exit /b 1
 out_be\test_wsplice_be.exe D:\modding\tools\repak\oo2core_9_win64.dll D:\modding\offline\testsave\be_sav_26123434 c_33E3AF57.sav h_323723C1.sav h_BD2F5F99.sav
+if errorlevel 1 exit /b 1
+if exist D:\modding\offline\testsave\bf_27465765 out_be\test_wsplice_be.exe D:\modding\tools\repak\oo2core_9_win64.dll D:\modding\offline\testsave\bf_27465765 c_7D486175.sav h_8C010A30.sav
 exit /b %errorlevel%

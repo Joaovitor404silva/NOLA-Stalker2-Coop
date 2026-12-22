@@ -61,6 +61,8 @@ class Env
     virtual bool read_data(const char* name, std::string& out) = 0;
     virtual void list_class(const char* cls, std::vector<Ref>& out) = 0;
     virtual bool valid(Ref r) = 0;
+    // false while the game is still building the door (just loaded): its functions crash the game then
+    virtual bool door_ready(Ref) { return true; }
     virtual bool location(Ref r, Vec3& out) = 0;
     virtual std::string full_name(Ref r) = 0;
     virtual std::string class_name(Ref r) = 0;
@@ -215,6 +217,7 @@ class World
         std::map<std::string, DoorSeen> seen;
         std::vector<OutEnt> out;
         std::unordered_map<std::string, std::string> applied;
+        std::unordered_map<std::string, std::string> rx;  // last remote state handled, while the other side keeps sending it
         std::map<std::string, DoorPend> pend;
         std::map<std::string, LockSeen> lseen;
         std::vector<OutEnt> lout;

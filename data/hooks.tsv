@@ -76,7 +76,7 @@ rel.set	call	6beb21c		41 56 56 57 53 48 83 EC 58 0F 29 74 24 40 44 89 CE 44 89 C
 ai.addmoveto	call	6bed1d0		41 57 41 56 56 57 53 48 81 EC 60 03 00 00 0F 29 B4 24 50 03 00 00 48 8B 05 ?? ?? ?? ??	41 57 41 56 56 57 53 48 81 EC 60 03 00 00			CustomConsoleManagerAM::XAddMoveTo	s2n_ai.cpp:115	27465765	natnpc
 ai.feat	call	6bedb52		48 8B 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? 48 8B 0D ?? ?? ?? ?? E9 ?? ?? ?? ?? 56 57 53	48 8B 0D ?? ?? ?? ?? E9 ?? ?? ?? ??			CustomConsoleManagerAM::XActivateAIFeature	s2n_ai.cpp:105	27465765	natnpc
 sid.pool	read	b0fc578	6b38536	48 8D 0D ?? ?? ?? ?? 48 89 F2 41 B0 01 E8 ?? ?? ?? ?? 48 8D 54 24 2C 89 02 48 89 F9 45 31 C0		rip:3:7		CppMediator::GetItemsCountInInventory+0x3a global	s2m_items_x0.cpp:73,s2m_items_x0.cpp:79,s2m_save_x0.cpp:117	27465765	rolemute,items,save,natgen,wpnsid
-sid.pool.neg	read	b136688	6cc330	48 8D 0D ?? ?? ?? ?? 4C 8D 05 ?? ?? ?? ?? 4C 0F 48 C1 41 89 EA		rip:3:7		FUN_1406cc184	s2m_solo.cpp:192,s2m_solo.cpp:289,s2n_wpn.inc:38	27465765	rolemute
+sid.pool.neg	read	b11c608	6cc330	48 8D 0D ?? ?? ?? ?? 4C 8D 05 ?? ?? ?? ?? 4C 0F 48 C1 41 89 EA		rip:3:7		FUN_1406cc184	s2m_solo.cpp:192,s2m_solo.cpp:289,s2n_wpn.inc:38	27465765	rolemute
 solo.slm	read	a2b56f0	49cbdd	48 8B 05 ?? ?? ?? ?? 80 B8 08 02 00 00 00 75 ??		rip:3:7		Stalker2HUD::vf_255+0x9 global	s2m_csave.cpp:25,s2m_csave.cpp:137,s2m_solo.cpp:31	27465765	rolesave,coopsaves
 solo.asm	read	a2b56f8	2f3ba4b	48 8B 0D ?? ?? ?? ?? 0F 57 C0 48 8D 54 24 20 0F 29 02 E8 1C 01 00 00 48 8B 4C 24 50		rip:3:7		FUN_14a2c86a0	s2m_solo.cpp:32	27465765	rolesave
 csave.cm	read	a2b56e8	3042ba	48 8B 0D ?? ?? ?? ?? B2 03 E8 ?? ?? ?? ?? 0F B7 88 46 01 00 00		rip:3:7		FUN_14a2c8690	s2m_csave.cpp:24,s2m_csave.cpp:137	27465765	coopsaves

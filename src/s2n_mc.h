@@ -305,6 +305,27 @@ namespace s2nmc
         bool has(int g, int32_t id) const { return gen == g && u.count(id) > 0; }
     };
 
+    // Looks a client already received, by the hash the NPC rows carry: a new pawn (death, save load) drops every entry, and the
+    // host only repeats one look every natlookp seconds, so without this the copies wore a generic outfit for up to a minute.
+    struct LookMem
+    {
+        std::unordered_map<uint32_t, std::string> m;
+        std::vector<uint32_t> ring;
+        size_t at = 0, cap = 512;
+        void put(uint32_t h, const std::string& l)
+        {
+            if (!h || l.empty() || !m.emplace(h, l).second) return;
+            if (ring.size() < cap) { ring.push_back(h); return; }
+            m.erase(ring[at]);
+            ring[at] = h;
+            at = (at + 1) % cap;
+        }
+        const std::string* get(uint32_t h) const { auto it = m.find(h); return it == m.end() ? nullptr : &it->second; }
+    };
+
+    // The host sends the look of an NPC again when it enters a player's list, or when the slot has a new player.
+    inline bool look_resend(bool samePlayer, bool wasListed) { return !samePlayer || !wasListed; }
+
     inline std::string lost_tok(const std::string& lost) { return lost.empty() ? std::string() : "l" + lost; }
 
     inline std::string join_tok(const std::string& a, const std::string& b)
@@ -748,6 +769,22 @@ namespace s2nmc
     {
         if (!hs.empty() && !ls.empty()) return hs == ls;
         return pid_same(hp, lp) && lp > 0;
+    }
+    // Inside a building the local game keeps NPCs only up to 15 m (95 m outside). A body asked beyond that never comes: the request waits
+    // in the offline world and turns into an extra NPC when the player walks there (live: 131 lost requests, 139 bodies for 34 on the host).
+    inline bool out_of_reach(double d, double reach) { return reach > 0 && d > reach - 100; }
+    // Is this body the late answer to a lost request? It has the class and SID that were asked (the plain copy has no SID), stands near
+    // the spot, and is not an NPC the host knows (a plain copy gets any free local uid, so the same number on the host means nothing).
+    inline bool late_match(double dist, bool sameClass, const std::string& askedSid, bool askedPlain, const std::string& bodySid, bool hostKnows)
+    {
+        return dist < 800 && sameClass && (askedPlain ? bodySid.empty() : !hostKnows && bodySid == askedSid);
+    }
+    // GeneralNPC_* is a template name many different NPCs share: it can deny a pair (id_other) but does not name one person, so a
+    // search for "the same NPC under another uid" may not use it (live: the body of uid 2591 was given to the vendor row 3054, 13 m away)
+    inline bool sid_generic(const std::string& s) { return s.rfind("GeneralNPC_", 0) == 0; }
+    inline bool id_search(const std::string& hs, const std::string& ls, int hp, int lp)
+    {
+        return id_same(hs, ls, hp, lp) && (!sid_generic(hs) || pid_same(hp, lp));
     }
     // a local body's quest guid keeps it off the same-NPC search only when another host row sends that guid (live 13:49: Sidorovich 861
     // carried the guid of host row 863 itself and was skipped)

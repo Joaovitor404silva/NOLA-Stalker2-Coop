@@ -3,7 +3,7 @@
     auto obj_at(double a) -> UObject*
     {
         auto p = static_cast<uintptr_t>(a);
-        if (!p || !UObject::IsReal(reinterpret_cast<void*>(p))) return nullptr;
+        if (!p || !real_obj(reinterpret_cast<void*>(p))) return nullptr;
         return reinterpret_cast<UObject*>(p);
     }
     auto interaction_set(UObject* a, bool on) -> int

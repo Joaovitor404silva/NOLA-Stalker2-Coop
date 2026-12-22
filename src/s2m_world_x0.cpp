@@ -155,6 +155,13 @@ class XEnv : public Env
         }
     }
     bool valid(Ref r) override { return to_x(r).valid(); }
+    bool door_ready(Ref r) override
+    {
+        // ForceOpenDoor/ForceCloseDoor read the leaf component at DoorView+0x2b8 with no null check
+        // (crash 2026-12-22: a quest door change arrived 0.35 s after the client's load)
+        const auto o = reinterpret_cast<const uint8_t*>(to_x(r).get());
+        return o && *reinterpret_cast<void* const*>(o + 0x2b8) != nullptr;
+    }
     bool location(Ref r, Vec3& out) override
     {
         x0::Vec3 v;

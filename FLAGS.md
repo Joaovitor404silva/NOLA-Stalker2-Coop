@@ -18,7 +18,7 @@ You never have to touch this file to play. The defaults are the ones NOLA was te
 - **Values:** most settings are **1 = on** and **0 = off**. Some are numbers (seconds, a scale, a distance) or a word (like `steam` or `ip`).
 - **Make a backup first.** Copy `flags.txt` to something like `flags_backup.txt` before you change anything. If something goes wrong you can copy it back.
 - **Only change the lines on this page.** The file has many more lines. They are tuning values that the mod needs exactly as they are, so please leave them alone.
-- **The installer rewrites the file.** If you run `NOLA-Setup.exe` again (reinstall or update), your changes are replaced by the defaults, and the connection lines (`net` and `netpeer`) are written again from your answers. Keep your backup and copy your changes back afterwards.
+- **The installer keeps your changes (since v1.6.8).** If you run the installer again (reinstall or update), it writes the file new, keeps the settings of this page that you changed, writes the connection lines (`net` and `netpeer`) again from your answers, and saves the old file as `flags_previous.txt` in the same folder. Updating from v1.6.7 or older puts the settings back to the defaults once: copy your changes from `flags_previous.txt`.
 
 ## Do all players need the same settings?
 
@@ -133,7 +133,7 @@ For this to work, `hostcfg` must stay on (see "Don't change" below).
 ## If something goes wrong
 
 - **Put your backup back.** Close the game and copy your `flags_backup.txt` over `flags.txt`.
-- **Or reinstall.** Run `NOLA-Setup.exe` again. It writes a fresh `flags.txt` with the defaults. Your saves are not touched.
+- **Or go back to the defaults.** Delete `flags.txt` and run the installer again. It writes a fresh `flags.txt` with the defaults. Your saves are not touched.
 - **Still stuck?** [Open an issue](https://github.com/Joaovitor404silva/NOLA-Stalker2-Coop/issues/new) and tell us which line you changed. Please see the [README](README.md) for what to include.
 
 ---

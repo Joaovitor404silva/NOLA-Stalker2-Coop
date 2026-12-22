@@ -47,6 +47,33 @@ def py_mismatch(pe, rows):
     return bad
 
 
+MIN_REFS = 3
+
+
+def data_literals(pe):
+    out = {}
+    for fn in sorted(os.listdir(G.SRC)):
+        if not fn.endswith((".cpp", ".h", ".inc")) or fn == G.SELF_INC:
+            continue
+        with open(os.path.join(G.SRC, fn), encoding="utf-8", errors="replace") as f:
+            for ln, line in enumerate(f, 1):
+                code = line.split("//")[0]
+                for m in G.LIT.finditer(code):
+                    v = int(m.group(1), 16)
+                    s = pe.section(v) if v >= G.MIN_RVA else None
+                    if s and s[0] == ".data":
+                        out.setdefault(v, "%s:%d" % (fn, ln))
+    return out
+
+
+def check_data_refs(pe):
+    lits = data_literals(pe)
+    r = subprocess.run([EXE, "refs", RETAIL] + ["%x" % v for v in lits], capture_output=True, text=True, errors="replace")
+    refs = {int(a, 16): int(b) for _, a, b in (l.split() for l in r.stdout.splitlines() if l.startswith("ref "))}
+    stale = ["0x%x at %s (%d refs)" % (v, w, refs.get(v, -1)) for v, w in sorted(lits.items()) if refs.get(v, -1) < MIN_REFS]
+    check(len(lits) > 20 and not stale, "every game data address in src is used by the game's own code (%d addresses) %s" % (len(lits), "; ".join(stale)))
+
+
 def main():
     if not os.path.isfile(EXE):
         check(False, "test_buildchk.exe not built")
@@ -67,6 +94,7 @@ def main():
     pe = G.Pe(data)
     check(py_mismatch(pe, rows) == [], "python matcher: all %d rows match the retail exe" % len(rows))
     run_cpp(RETAIL, "ok")
+    check_data_refs(pe)
     if os.path.isfile(DEV):
         run_cpp(DEV, "ok")
     else:

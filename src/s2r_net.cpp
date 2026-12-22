@@ -414,6 +414,8 @@ namespace s2r
                         ws();
                         V item;
                         if (!value(item, depth + 1)) return false;
+                        // the key lookup is linear: without a limit one packet full of keys holds the net thread for seconds
+                        if (v.o.size() >= 4096) return fail("too many keys");
                         if (V* ex = v.get(k)) *ex = std::move(item);
                         else v.o.emplace_back(std::move(k), std::move(item));
                         ws();
@@ -2564,7 +2566,7 @@ namespace s2r
 
         void SaveXfer::finish()
         {
-            std::fclose((std::FILE*)part_);
+            if (part_) std::fclose((std::FILE*)part_);
             part_ = nullptr;
             std::string b;
             if (!fs::read(p(L"sx_in.part"), b)) throw SxError("OSError('sx_in.part read')");
@@ -2607,9 +2609,20 @@ namespace s2r
             for (int s = 0; s < 8; ++s) wid |= (uint64_t)(uint8_t)data[4 + s] << (8 * s);
             for (int s = 0; s < 4; ++s) i |= (uint32_t)(uint8_t)data[12 + s] << (8 * s);
             if (std::to_string(wid) != want_id_ || i >= n_ || got_[i]) return;
+            if (!part_)
+            {
+                std::FILE* r = nullptr;
+                _wfopen_s(&r, p(L"sx_in.part").c_str(), L"r+b");
+                if (!r) return;
+                part_ = r;
+            }
             std::FILE* f = (std::FILE*)part_;
-            _fseeki64(f, (int64_t)i * (int64_t)ch_, SEEK_SET);
-            std::fwrite(data.data() + 16, 1, data.size() - 16, f);
+            // a chunk that did not reach the file (disk full) is asked again
+            if (_fseeki64(f, (int64_t)i * (int64_t)ch_, SEEK_SET) != 0 || std::fwrite(data.data() + 16, 1, data.size() - 16, f) != data.size() - 16)
+            {
+                std::clearerr(f);
+                return;
+            }
             got_[i] = 1;
             stats.recv++;
             asked_.erase(i);
@@ -2659,6 +2672,13 @@ namespace s2r
             }
             if (!has_want_ || done() || now < next_want_) return;
             next_want_ = now + SX_GAP;
+            // every chunk is here but the last step failed (a file was held by another program): try it again
+            if (has_info_ && std::all_of(got_.begin(), got_.end(), [](uint8_t g) { return g != 0; }))
+            {
+                next_want_ = now + 0.5;
+                finish();
+                return;
+            }
             if (!has_info_)
             {
                 if (now - last_info_ask_ >= 0.5)
@@ -3667,6 +3687,7 @@ namespace s2r
         std::string vbye_sid[proto::MAXV];
         Roster ros;
         std::string ver_bad;
+        double ver_bad_at = 0;
         mutable std::mutex ms;
         Stats pub;
         void run();
@@ -3703,6 +3724,11 @@ namespace s2r
         }
         {
             std::lock_guard<std::mutex> g(p_->mi);
+            // nothing of the last session is handed to this one; the counters keep growing, the readers compare them
+            p_->in_text.clear();
+            for (auto& t : p_->vin_text) t.clear();
+            for (auto& r : p_->ring) r.clear();
+            p_->ver_bad.clear();
             p_->ros = Roster{};
             if (p_->hubm)
             {
@@ -3743,8 +3769,9 @@ namespace s2r
     {
         std::lock_guard<std::mutex> g(p_->mi);
         if (p_->in_seq == seq) return false;
-        text = p_->in_text;
         seq = p_->in_seq;
+        if (p_->in_text.empty()) return false;
+        text = p_->in_text;
         return true;
     }
 
@@ -3754,8 +3781,9 @@ namespace s2r
         if (view < 0 || view >= proto::MAXV) return false;
         std::lock_guard<std::mutex> g(p_->mi);
         if (p_->vin_seq[view] == seq) return false;
-        text = p_->vin_text[view];
         seq = p_->vin_seq[view];
+        if (p_->vin_text[view].empty()) return false;
+        text = p_->vin_text[view];
         return true;
     }
 
@@ -3819,6 +3847,8 @@ namespace s2r
     std::string Net::ver_bad() const
     {
         std::lock_guard<std::mutex> g(p_->mi);
+        // on a hub the refused player may have updated or gone: the notice ends when it stops trying
+        if (p_->hubm.load() && clock_s() - p_->ver_bad_at > 30) return std::string();
         return p_->ver_bad;
     }
 
@@ -3919,6 +3949,7 @@ namespace s2r
                 {
                     std::lock_guard<std::mutex> g(mi);
                     ver_bad = theirs.empty() ? std::string("old") : theirs;
+                    ver_bad_at = clock_s();
                 }
                 if (hub_on || ver_block) return;
                 ver_block = true;

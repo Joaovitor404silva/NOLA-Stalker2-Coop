@@ -351,13 +351,34 @@ namespace x0
         UObject* o = r.get();
         return o ? w2u(o->GetName()) : std::string();
     }
+    namespace
+    {
+        // What a cache holds for one class or struct. A world load can free a class and another one can get its address:
+        // the slot is emptied then, so no property or function of the freed class is used.
+        template <class M> struct ClsSlot
+        {
+            Ref owner;
+            M m;
+        };
+        template <class M> M& cls_slot(std::unordered_map<const void*, ClsSlot<M>>& cache, UObject* c)
+        {
+            auto& s = cache[c];
+            if (s.owner.get() != c)
+            {
+                s.m.clear();
+                s.owner = Ref::of(c);
+            }
+            return s.m;
+        }
+    }
     bool is_a(const Ref& r, const wchar_t* cls)
     {
         UObject* o = r.get();
         if (!o) return false;
-        static std::unordered_map<const void*, std::unordered_map<std::wstring, bool>> cache;
+        static std::unordered_map<const void*, ClsSlot<std::unordered_map<std::wstring, bool>>> cache;
         UClass* c = o->GetClassPrivate();
-        auto& m = cache[c];
+        if (!c) return false;
+        auto& m = cls_slot(cache, c);
         auto it = m.find(cls);
         if (it != m.end()) return it->second;
         bool hit = false;
@@ -369,15 +390,15 @@ namespace x0
 
     namespace
     {
-        std::unordered_map<const void*, std::unordered_map<std::wstring, UFunction*>>& fn_cache()
+        std::unordered_map<const void*, ClsSlot<std::unordered_map<std::wstring, UFunction*>>>& fn_cache()
         {
-            static std::unordered_map<const void*, std::unordered_map<std::wstring, UFunction*>> m;
+            static std::unordered_map<const void*, ClsSlot<std::unordered_map<std::wstring, UFunction*>>> m;
             return m;
         }
         UFunction* fn_of(UObject* o, const wchar_t* name)
         {
             UClass* c = o->GetClassPrivate();
-            auto& m = fn_cache()[c];
+            auto& m = cls_slot(fn_cache(), c);
             auto it = m.find(name);
             if (it != m.end()) return it->second;
             UFunction* f = o->GetFunctionByNameInChain(name);
@@ -387,8 +408,8 @@ namespace x0
         int g_noFn = 0, g_peFail = 0;
         FProperty* sub_in(UStruct* st, std::wstring_view seg)
         {
-            static std::unordered_map<const void*, std::unordered_map<std::wstring, FProperty*>> cache;
-            auto& m = cache[st];
+            static std::unordered_map<const void*, ClsSlot<std::unordered_map<std::wstring, FProperty*>>> cache;
+            auto& m = cls_slot(cache, st);
             std::wstring k(seg);
             auto it = m.find(k);
             if (it != m.end()) return it->second;
@@ -716,8 +737,8 @@ namespace x0
         };
         FProperty* find_in(UStruct* st, const std::string& seg)
         {
-            static std::unordered_map<const void*, std::unordered_map<std::string, FProperty*>> cache;
-            auto& m = cache[st];
+            static std::unordered_map<const void*, ClsSlot<std::unordered_map<std::string, FProperty*>>> cache;
+            auto& m = cls_slot(cache, st);
             auto it = m.find(seg);
             if (it != m.end()) return it->second;
             FProperty* found = nullptr;

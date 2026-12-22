@@ -1219,6 +1219,17 @@ static void t_vendsync()
     CHECK(s2nmc::id_other("Sidorovic", "kit_0", 0, 0) && !s2nmc::id_other("Sidorovic", "Sidorovic", 0, 0), "pidchk: the SID tells Sidorovich from Baleia");
     CHECK(s2nmc::id_same("Sidorovic", "Sidorovic", 0, 0) && !s2nmc::id_same("Sidorovic", "kit_0", 7, 7), "pidchk: a SID match decides over the prototype id");
     CHECK(!s2nmc::id_known("", "kit_0", 0, 0) && s2nmc::id_known("", "", 4, 4) && !s2nmc::id_other("", "kit_0", 0, 0), "pidchk: nothing to compare never blocks");
+    {
+        CHECK(s2nmc::out_of_reach(2400, 1590) && !s2nmc::out_of_reach(1400, 1590) && !s2nmc::out_of_reach(6000, 10094), "reach: inside a building only rows within 15 m are asked, outside all");
+        CHECK(!s2nmc::out_of_reach(9000, 0), "reach: an unreadable radius blocks nothing");
+        CHECK(s2nmc::late_match(300, true, "Nola_NpcCopy", true, "", false), "late: the plain copy (no SID) near its spot is ours");
+        CHECK(!s2nmc::late_match(300, true, "Nola_NpcCopy", true, "vita_busel", false) && !s2nmc::late_match(300, true, "Homak", false, "Homak", true), "late: a named NPC or one the host knows is not");
+        CHECK(s2nmc::late_match(300, true, "Nola_NpcCopy", true, "", true), "late: a plain copy whose local uid equals some host uid is still ours");
+        CHECK(s2nmc::late_match(300, true, "Homak", false, "Homak", false) && !s2nmc::late_match(900, true, "Homak", false, "Homak", false), "late: a trader copy by its SID, near the spot only");
+    }
+    CHECK(!s2nmc::id_search("GeneralNPC_Neutral", "GeneralNPC_Neutral", 0, 0) && !s2nmc::id_search("GeneralNPC_Neutral", "GeneralNPC_Neutral", 4, 5), "pidchk: a shared template SID does not find 'the same NPC' (uid 2591's body given to vendor 3054)");
+    CHECK(s2nmc::id_search("GeneralNPC_Neutral", "GeneralNPC_Neutral", 5, 5) && s2nmc::id_search("Sidorovic", "Sidorovic", 0, 0) && s2nmc::id_search("", "x", 4, 4), "pidchk: a checked prototype or a personal SID still finds him");
+    CHECK(s2nmc::id_same("GeneralNPC_Neutral", "GeneralNPC_Neutral", 0, 0), "pidchk: a pair already made by uid keeps its generic SID check");
     CHECK(s2nmc::id_other("", "kit_0", 4, 5) && s2nmc::id_same("", "x", 4, 4), "pidchk: without a SID on one side the prototype id decides");
     const std::string row = "863,0,2147450871,443581,654400,-3109,90,0,0,512,100,0000abcd,0,0,0,0,0,0,0,0,GeneralNPC";
     CHECK(s2nmc::nsid_field(row + ",NSidorovic") == "Sidorovic", "pidchk: the N field after the 21 fixed fields");
@@ -1771,8 +1782,26 @@ static void t_clock()
     CHECK(s2nmc::stamp_step(true, 2.55, 0.51) && !s2nmc::stamp_step(true, 0.55, 0.51) && !s2nmc::stamp_step(false, 2.55, 0.51) && s2nmc::stamp_step(true, 0.51, 1e9), "stamp_step: a change over 0.5 s is logged once, small drift is not");
 }
 
+static void t_lookmem()
+{
+    s2nmc::LookMem L;
+    L.cap = 3;
+    L.put(0, "x");
+    L.put(5, "");
+    CHECK(L.m.empty(), "LookMem: no hash or no look is not kept");
+    for (uint32_t h = 1; h <= 3; ++h) L.put(h, "look" + std::to_string(h));
+    L.put(2, "other");
+    CHECK(L.get(2) && *L.get(2) == "look2" && !L.get(9), "LookMem: found by hash, the first one stays");
+    L.put(4, "look4");
+    CHECK(!L.get(1) && L.get(2) && L.get(3) && L.get(4) && L.m.size() == 3, "LookMem: the oldest leaves when full");
+    for (uint32_t h = 5; h < 100; ++h) L.put(h, "l");
+    CHECK(L.m.size() == 3 && L.ring.size() == 3, "LookMem: size stays at the cap");
+    CHECK(s2nmc::look_resend(true, false) && s2nmc::look_resend(false, true) && !s2nmc::look_resend(true, true), "look_resend: entering the list or a new player sends it again");
+}
+
 int main()
 {
+    t_lookmem();
     t_clock();
     t_idxlive();
     t_playout();

@@ -1,0 +1,23 @@
+# the other player turns a switch on; turning it off here 4 s later is this player's own use and is sent
+role client
+flag ien 1
+flag iensec 0
+flag ienhold 6
+flag ienr 2500
+pawn 0 0 0
+obj SC BP_TopazScanner_Prologue_C InteractableObject inter 1500 100 0
+prop SC bEnabled 0
+time 1
+tick
+remote P 150,10,0;1
+time 2
+tick
+time 3
+tick
+expect_none 150,10,0;1
+time 6
+prop SC bEnabled 0
+tick
+time 6.5
+tick
+expect_new 150,10,0;0

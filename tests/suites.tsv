@@ -36,7 +36,7 @@ slog	par	15		bat slog/build_test.bat	src/s2x_slog*;tests/slog/*
 net_udp	excl	130	{out}\_deps\polyhook2-src	bat net/build_test.bat ;; py net/udp_test.py ;; py net/hub_world.py ;; py net/hub_frag.py	
 strip_full	full	600	D:\modding\offline\s1\port\oracle	bat strip/build_test.bat	
 natlayer	par	120	{repo}\cppbuild\Output\NolaNative\NolaNative.vcxproj	bat natlayer/build_test.bat	tools/patch_nat_api.py
-paknodes	par	15	D:\SteamLibrary\steamapps\common\S.T.A.L.K.E.R. 2 Heart of Chornobyl\ModWork\s2coop\tools\check_pak_nodes.py,{repo}\modwork\s2coop\paksrc	py paknodes/check.py ;; py paknodes/journal_cov.py	
+paknodes	par	15	{repo}\modwork\s2coop\tools\check_pak_nodes.py,{repo}\modwork\s2coop\paksrc	py paknodes/check.py ;; py paknodes/journal_cov.py	
 flight	par	20		bat flight/build_test.bat ;; exe flight/out/test_fr.exe wrap.frd ;; py flight/check_fr.py	
 frrel	par	300	{repo}\cppbuild\Output\ue4ss_cache_key.txt	py flight/release_check.py	
 census	par	15		bat census/build_test.bat ;; py census/release_check.py ;; py census/worlddiff_test.py	
@@ -47,6 +47,7 @@ hot	par	10		bat hot/build_test.bat ;; py hot/coverage.py	src/*.cpp;src/*.h;src/*
 worn	par	10		bat worn/build_test.bat	
 lockbehind	par	5		py lockbehind/test_gen_lockbehind.py	tools/gen_lockbehind.py;data/s2u_lockbehind.tsv;src/s2m_lockbehind*
 net_crx	par	10		bat net/build_crx.bat	src/s2r_net.cpp;src/s2r_net.h;tests/net/test_crx.cpp;tests/net/build_crx.bat
-installer	par	10		py installer/test_uninstall.py	modwork/s2coop/tools/installer/*
+installer	par	10		py installer/test_uninstall.py ;; py installer/test_update.py	modwork/s2coop/tools/installer/*
 dlgsub	par	10		bat dlgsub/build_test.bat	src/s2m_dlgsub*;tests/dlgsub/*
 crashlog	par	5		bat crashlog/build_test.bat	src/s2x_crashlog*;tests/crashlog/*
+world	par	10		bat m5/build.bat ;; py m5/fixes_check.py	src/s2m_world*

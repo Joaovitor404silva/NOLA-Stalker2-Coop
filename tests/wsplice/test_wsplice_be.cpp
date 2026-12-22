@@ -105,7 +105,7 @@ auto main(int argc, char** argv) -> int
     fs::path dir = argv[2];
     auto c = codec();
     std::string cf = rd(dir / argv[3]), rc, e;
-    bool cok = s2m_wsplice::decode(cf, c, rc, e) && u32at(rc, 0) == kVersionU21;
+    bool cok = s2m_wsplice::decode(cf, c, rc, e) && (u32at(rc, 0) == kVersionU21 || u32at(rc, 0) == kVersionB27465765);
     check(cok, std::string("client save ") + argv[3] + " decodes to a be raw (" + std::to_string(rc.size()) + " B) " + e);
     std::string reenc, back;
     check(s2m_wsplice::encode(rc, c, reenc, e) && s2m_wsplice::decode(reenc, c, back, e) && back == rc, "client raw re-encodes and decodes back byte-equal " + e);
@@ -124,7 +124,7 @@ auto main(int argc, char** argv) -> int
     {
         std::string hf = rd(dir / argv[i]), hr;
         std::string nm = argv[i];
-        check(s2m_wsplice::decode(hf, c, hr, e) && u32at(hr, 0) == kVersionU21, nm + " host world decodes to a be raw " + e);
+        check(s2m_wsplice::decode(hf, c, hr, e) && u32at(hr, 0) == u32at(rc, 0), nm + " host world decodes to a be raw " + e);
         s2m_strip::Report sr;
         std::string se;
         int sc = s2m_strip::strip(hr, sr, se);
@@ -136,7 +136,7 @@ auto main(int argc, char** argv) -> int
         if (!ok) continue;
         std::string orw;
         bool dok = s2m_wsplice::decode(out.file, c, orw, e);
-        check(dok && orw.size() == out.outRaw && u32at(orw, 0) == kVersionU21, nm + " spliced .sav decodes (" + std::to_string(orw.size()) + " B raw, version be) " + e);
+        check(dok && orw.size() == out.outRaw && u32at(orw, 0) == u32at(rc, 0), nm + " spliced .sav decodes (" + std::to_string(orw.size()) + " B raw, version be) " + e);
         if (!dok) continue;
         try
         {

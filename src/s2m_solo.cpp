@@ -748,6 +748,17 @@ namespace
         double now = x0::now();
         if (host)
         {
+            // a load undoes the nodes that ended before it
+            static uint64_t lastPawn = 0;
+            x0::Ref pw = x0::first_of(L"BP_Stalker2Character_C");
+            const uint64_t pa = pw.valid() ? pw.address() : 0;
+            if (pa != lastPawn && lastPawn)
+            {
+                AcquireSRWLockExclusive(&g_mlk);
+                g_bnDone.clear();
+                ReleaseSRWLockExclusive(&g_mlk);
+            }
+            lastPawn = pa;
             const bool shown = !g_scn.empty() && s2m_lock_dialog_shown();
             const unsigned long long view = shown ? s2m_lock_dialog_view() : 0ull;
             for (auto& e : ev)

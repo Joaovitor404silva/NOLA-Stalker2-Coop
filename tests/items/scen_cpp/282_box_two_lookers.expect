@@ -1,0 +1,24 @@
+h LOG NOLA TAKEN: 0 chaves lidas de taken.txt
+c1 LOG NOLA cbusy: class BP_Box_C is a container
+h LOG NOLA mc bau: BP_Box_C@520,30,1 dado ao pid 1 (primeiro a pedir)
+h LOG NOLA cbusy: class BP_Box_C is a container
+h STUB inter BP_Box_C_1 0
+h LOG NOLA cbusy: BP_Box_C@520,30,1 in use by pid 1: BP_Box_C_1 interaction off here (1 components)
+h LOG NOLA mc bau: BP_Box_C@520,30,1 solto pelo pid 1 (4.1 s)
+h LOG NOLA mc bau: BP_Box_C@520,30,1 dado ao pid 0 (primeiro a pedir)
+h STUB inter BP_Box_C_1 1
+h LOG NOLA cbusy: BP_Box_C@520,30,1 free again (released by the host): interaction back on 1 components
+c1 STUB inter BP_Box_C_1 0
+c1 LOG NOLA cbusy: BP_Box_C@520,30,1 in use by pid 0: BP_Box_C_1 interaction off here (1 components)
+h LOG NOLA mc bau: BP_Box_C@520,30,1 solto pelo pid 0 (0.9 s)
+c1 STUB inter BP_Box_C_1 1
+c1 LOG NOLA cbusy: BP_Box_C@520,30,1 free again (released by the host): interaction back on 1 components
+MARK t=both-pointed-20s
+h STUB window open BP_Box_C_1
+h LOG NOLA LOCK_REQ BP_Box_C@520,30,1
+h LOG NOLA LOCK_GRANT BP_Box_C@520,30,1
+h LOG NOLA itake: 0 recipientes em s2u_cont.tsv
+h LOG NOLA mc bau: BP_Box_C@520,30,1 dado ao pid 0 (primeiro a pedir)
+c1 STUB inter BP_Box_C_1 0
+c1 LOG NOLA cbusy: BP_Box_C@520,30,1 in use by pid 0: BP_Box_C_1 interaction off here (1 components)
+MARK t=host-opens

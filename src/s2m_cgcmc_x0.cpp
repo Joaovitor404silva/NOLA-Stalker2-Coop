@@ -37,12 +37,14 @@ namespace
     using GridFn = void(__fastcall*)(int64_t, float*, float, int64_t);
     using FarFn = uint64_t(__fastcall*)(int64_t, float);
     using EvFn = uint64_t(__fastcall*)(double*);
+    using PerFn = uint8_t*(__fastcall*)(uint8_t*, int64_t);
 
     uint64_t g_tramp = 0;
     PLH::x64Detour* g_det = nullptr;
     bool g_tried = false;
     SRWLOCK g_lk = SRWLOCK_INIT;
     cgcmc::P g_cs[kMax];
+    bool g_cin[kMax] = {};
     int g_n = 0;
     volatile LONG g_on = 0;
     volatile LONG64 g_tests = 0, g_kept = 0;
@@ -58,6 +60,10 @@ namespace
     PLH::x64Detour* g_fdet = nullptr;
     bool g_atried = false;
     volatile LONG g_aon = 0;
+    uint64_t g_ptramp = 0;
+    PLH::x64Detour* g_pdet = nullptr;
+    thread_local float t_perR = 0;  // > 0 only inside the online query of a player who is outside while the host is inside
+    volatile LONG64 g_outPass = 0;
     volatile LONG64 g_held = 0, g_heldSet = 0, g_passes = 0, g_brought = 0;
     volatile LONG64 g_ring = 0;
     long long g_logHeld = -1;
@@ -98,9 +104,9 @@ namespace
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
-    float rad_seh()
+    float rad_seh(bool outside)
     {
-        __try { return cgcmc::radius(*reinterpret_cast<volatile float*>(exe() + 0xb0fbac8), *reinterpret_cast<volatile float*>(exe() + 0x9ecb744)); }
+        __try { return cgcmc::radius(cgcmc::centre_r(!outside, *reinterpret_cast<volatile float*>(exe() + 0xb0fbac8)), *reinterpret_cast<volatile float*>(exe() + 0x9ecb744)); }
         __except (EXCEPTION_EXECUTE_HANDLER) { return cgcmc::radius(0.f, 0.f); }
     }
 
@@ -127,14 +133,16 @@ namespace
         cgcmc::P u;
         if (!corpse_seh(unit, u)) return false;
         std::vector<cgcmc::P> cs;
+        bool out = false;
         AcquireSRWLockShared(&g_lk);
         cs.assign(g_cs, g_cs + g_n);
+        for (int i = 0; i < g_n; i++) out |= !g_cin[i];
         ReleaseSRWLockShared(&g_lk);
         if (!cgcmc::wants(true, true, true, cs.size())) return false;
         int cnt = 0;
         if (!count_seh(cnt)) return false;
         InterlockedIncrement64(&g_tests);
-        float rad = rad_seh();
+        float rad = rad_seh(out);
         int k = cgcmc::keeper(u, cs, rad, [&](const cgcmc::P& c) {
             float ref[3] = {c.x, c.y, c.z};
             return ring_seh(unit, ref, cnt);
@@ -179,11 +187,15 @@ namespace
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
-    int centres(cgcmc::P* cs)
+    int centres(cgcmc::P* cs, bool* in = nullptr)
     {
         AcquireSRWLockShared(&g_lk);
         int n = g_n;
-        for (int i = 0; i < n; i++) cs[i] = g_cs[i];
+        for (int i = 0; i < n; i++)
+        {
+            cs[i] = g_cs[i];
+            if (in) in[i] = g_cin[i];
+        }
         ReleaseSRWLockShared(&g_lk);
         return n;
     }
@@ -211,6 +223,44 @@ namespace
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
     }
 
+    float out_r_seh()
+    {
+        __try
+        {
+            bool dyn = *reinterpret_cast<volatile uint8_t*>(exe() + 0xadaf617) != 0;
+            return cgcmc::setting_radius(cgcmc::kOutdoorR, *reinterpret_cast<volatile float*>(exe() + (dyn ? 0x9ec7c4c : 0x9ec7c48)), *reinterpret_cast<volatile float*>(exe() + 0x9ecb5ec));
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return cgcmc::kOutdoorR; }
+    }
+
+    // the unit's own radius (camp and trader units, 20-30 m), < 0 = it follows the global one
+    float own_r_seh(int64_t unit)
+    {
+        __try { return *reinterpret_cast<volatile float*>(unit + 0x1c0); }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return 0.f; }
+    }
+
+    bool per_put_seh(uint8_t* o, float r)
+    {
+        __try
+        {
+            if (!o || o[0] == 0) return false;  // 0 = the unit's own radius
+            float* f = reinterpret_cast<float*>(o);
+            float a = *reinterpret_cast<volatile float*>(exe() + 0x9ecb5ec), b = *reinterpret_cast<volatile float*>(exe() + 0x9ecb744);
+            f[1] = r; f[2] = r * a; f[3] = r; f[4] = r * b;
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    }
+
+    // Fills the online radius of one unit; it reads the global radius, which is the host's.
+    uint8_t* __fastcall per_detour(uint8_t* out, int64_t unit)
+    {
+        uint8_t* o = reinterpret_cast<PerFn>(g_ptramp)(out, unit);
+        if (t_perR > 0) per_put_seh(o, t_perR);
+        return o;
+    }
+
     uint64_t __fastcall far_detour(int64_t unit, float k)
     {
         uint64_t r = reinterpret_cast<FarFn>(g_ftramp)(unit, k);
@@ -218,8 +268,18 @@ namespace
         cgcmc::P u;
         if (!pos_seh(unit, u)) return r;
         cgcmc::P cs[kMax];
-        int n = centres(cs);
-        if (cgcmc::far_all(true, u, cs, (size_t)n, cgcmc::radius(r_seh(), k)))
+        bool in[kMax] = {};
+        int n = centres(cs, in);
+        const float hr = r_seh();
+        bool away = true, wide = false;
+        for (int i = 0; i < n && away; i++)
+        {
+            away = !cgcmc::inside(u, cs[i], cgcmc::radius(g_cl ? hr : cgcmc::centre_r(in[i], hr), k));
+            // the game's own test below answers with the host's indoor radius: past 100 m the distance setting is applied here
+            if (away && !g_cl && !in[i] && cgcmc::indoor_r(hr) && own_r_seh(unit) < 0) wide |= cgcmc::inside(u, cs[i], cgcmc::radius(out_r_seh(), k));
+        }
+        if (away && wide) InterlockedIncrement64(&g_heldSet);
+        else if (away)
         {
             cgcmc::P host;
             if (g_cl || n <= 0 || !ref_pos_seh(host) || !game_near_seh(unit, k, u, cs, n, host)) return r;
@@ -256,12 +316,18 @@ namespace
         reinterpret_cast<GridFn>(g_gtramp)(out, c, r, ctx);
         if (!g_aon || g_cl || !out || !ctx) return;
         cgcmc::P cs[kMax];
-        int n = centres(cs);
+        bool in[kMax] = {};
+        int n = centres(cs, in);
+        const bool hostIn = cgcmc::indoor_r(r_seh());
         int passes = cgcmc::online_passes(true, (size_t)n);
         for (int i = 1; i < passes; i++)
         {
             int added = 0;
-            if (!grid_seh(out, cs[i - 1], r, ctx, added)) break;
+            const bool wide = hostIn && !in[i - 1] && g_pdet;
+            if (wide) { t_perR = out_r_seh(); InterlockedIncrement64(&g_outPass); }
+            const bool ok = grid_seh(out, cs[i - 1], wide ? cgcmc::radius(t_perR, 0.f) : r, ctx, added);
+            t_perR = 0;
+            if (!ok) break;
             InterlockedIncrement64(&g_passes);
             InterlockedAdd64(&g_brought, added);
         }
@@ -319,6 +385,9 @@ namespace
         }
         if (!eq_seh(pg, g, sizeof g) || !eq_seh(exe() + 0x7ab17a, gc, sizeof gc) || !eq_seh(exe() + 0x7ab19d, gs, sizeof gs) || !hook_one(pg, (uint64_t)&grid_detour, &g_gtramp, g_gdet))
             x0::log("NOLA alifemc: consulta do conjunto online nao encontrada: so o teste offline cobre os clientes");
+        static const uint8_t pr[] = {0x56, 0x57, 0x48, 0x83, 0xec, 0x28, 0x48, 0x89, 0xd7, 0x48, 0x89, 0xce, 0x0f, 0x57, 0xc0, 0x0f, 0x11, 0x41, 0x04};
+        if (!eq_seh(exe() + 0x23c9f3e, pr, sizeof pr) || !hook_one(exe() + 0x23c9f3e, (uint64_t)&per_detour, &g_ptramp, g_pdet))
+            x0::log("NOLA alifemc: per-unit online radius (exe+0x23c9f3e) not found: with the host inside a building a player outside sees only the NPCs near the host");
         static const uint8_t ev[] = {0x53, 0x48, 0x83, 0xec, 0x40, 0x48, 0x8b, 0x05, 0x0d, 0xa9, 0x67, 0x03, 0x48, 0x31, 0xe0, 0x48, 0x89, 0x44, 0x24, 0x38, 0x31, 0xc0, 0x4c, 0x8d, 0x4c, 0x24, 0x30};
         static const uint8_t ec[] = {0x48, 0x8d, 0x4c, 0x24, 0x38, 0xe8, 0x23, 0xa8, 0x44, 0x04, 0x84, 0xc0};
         if (!eq_seh(exe() + 0x67fc1a7, ev, sizeof ev) || !eq_seh(exe() + 0x23b197a, ec, sizeof ec) || !hook_one(exe() + 0x67fc1a7, (uint64_t)&evict_detour, &g_etramp, g_edet))
@@ -361,12 +430,15 @@ namespace
         bool on = host && F_mc.on();
         bool al = host && F_al.on();
         std::vector<cgcmc::P> cs;
+        std::vector<char> ci;
         if (on || al)
         {
             double now = x0::now();
             std::vector<cgcmc::View> vs;
-            x0::each_view([&](int, const x0::Snap& s, const x0::Peer& p) {
+            x0::each_view([&](int v, const x0::Snap& s, const x0::Peer& p) {
                 cgcmc::View w;
+                std::string ir;
+                w.indoors = x0::rpart("IR", ir, v) && ir == "1";
                 w.ok = s.ok;
                 w.has_pos = s.has_pos;
                 w.up = p.state == x0::Peer::up;
@@ -375,7 +447,7 @@ namespace
                 w.p = {(float)s.x, (float)s.y, (float)s.z};
                 vs.push_back(w);
             });
-            cs = cgcmc::extra_centres(vs, kAge);
+            cs = cgcmc::extra_centres(vs, kAge, &ci);
         }
         InterlockedExchange(&g_limit, x0::fi("alifecap", 130));
         bool cl = false;
@@ -391,7 +463,11 @@ namespace
         if (cl && !install_alife()) cl = false;
         if (!on && !al && !cl) n = 0;
         AcquireSRWLockExclusive(&g_lk);
-        for (int i = 0; i < n; i++) g_cs[i] = cs[i];
+        for (int i = 0; i < n; i++)
+        {
+            g_cs[i] = cs[i];
+            g_cin[i] = i < (int)ci.size() && ci[i] != 0;
+        }
         g_n = n;
         ReleaseSRWLockExclusive(&g_lk);
         InterlockedExchange(&g_on, on && n > 0 ? 1 : 0);
@@ -440,6 +516,8 @@ namespace
     void init()
     {
         x0::every(x0::Mod::bodies, "corpsemc", x0::Rate::t100, [] { feed(); });
+        // IR: this player is inside a building (his game keeps NPCs only up to 15 m)
+        x0::own_tag(x0::Mod::bodies, "IR", [] { return std::string(cgcmc::indoor_r(r_seh()) ? "1" : "0"); });
         x0::every(x0::Mod::bodies, "corpsemcLog", x0::Rate::t1000, [] { report(); });
     }
     ::x0::ModReg g_reg(::x0::Mod::bodies, "corpsemc", &init);
@@ -451,7 +529,7 @@ namespace
             r = *reinterpret_cast<volatile float*>(exe() + 0xb0fbac8);
             k = *reinterpret_cast<volatile float*>(exe() + 0x9ecb744);
             bool dyn = *reinterpret_cast<volatile uint8_t*>(exe() + 0xadaf617) != 0;
-            r = cgcmc::setting_radius(r, *reinterpret_cast<volatile float*>(exe() + (dyn ? 0x9ee1c4c : 0x9ee1c48)), *reinterpret_cast<volatile float*>(exe() + 0x9ecb5ec));
+            r = cgcmc::setting_radius(r, *reinterpret_cast<volatile float*>(exe() + (dyn ? 0x9ec7c4c : 0x9ec7c48)), *reinterpret_cast<volatile float*>(exe() + 0x9ecb5ec));
             return true;
         }
         __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
@@ -459,5 +537,12 @@ namespace
 }
 
 bool cgcmc::online_radius(float& r, float& k) { return raw_seh(r, k) && cgcmc::live_ok(r, k); }
+
+float cgcmc::local_reach_now()
+{
+    float r = r_seh(), k = 0, all = 0;
+    if (!raw_seh(all, k) || !live_ok(all, k) || r < 1000.f) return 0;
+    return radius(indoor_r(r) ? r : all, k);
+}
 
 bool cgcmc::holds_remote() { return g_fdet != nullptr && g_aon != 0 && g_cl == 0; }

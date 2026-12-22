@@ -55,7 +55,7 @@
         g_wsRec = reinterpret_cast<WsRecFn>(base + 0x2654ef6);
         g_wsInit = 1;
         g_wsState = "on";
-        logl("NOLA wpnsid: on (intern 0x25db0e4, equip 0x3740bb1, item 0x25f9944)");
+        logl("NOLA wpnsid: on");
         return true;
     }
     auto ws_ch(wchar_t c) -> bool
@@ -242,6 +242,12 @@
                  huid, why, hostEq, r.eqt, cur.empty() ? "-" : cur.c_str(), ci != g_wsCli.end() && !ci->second.want.empty() ? ci->second.want.c_str() : "-",
                  r.comp, r.cache, (void*)gate, r.wmesh, r.has, (int)hid, (int)vis, r.osd, m ? w2u(m->GetName()).c_str() : "-");
         logl(b);
+    }
+    // an NPC just entered some player's list: that player has no weapon record of it yet (the next regular one is up to 5 s away)
+    auto wpn_again(int32_t uid) -> void
+    {
+        auto it = g_wsHost.find(uid);
+        if (it != g_wsHost.end() && it->second.left < 2) it->second.left = 2;
     }
     auto wpn_host(UObject* o, int32_t uid, double now, std::string& mm) -> void
     {

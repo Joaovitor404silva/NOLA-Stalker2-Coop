@@ -280,6 +280,7 @@ private:
         std::optional<Ans> ans;
         std::string rkey;
         std::string rkeyV[4];
+        bool quiet[4] = {};
         double coolUntil = -1000;
         std::optional<double> park;
         std::string busyTx;
@@ -293,6 +294,7 @@ private:
         std::string sumKey, mdKey, noLog, verBad;
         double verAt = -1e9;
         std::optional<double> noAt;
+        bool gone = false;
         std::string outS;
         double outAt = 0;
         bool hasOut = false;
@@ -348,6 +350,7 @@ private:
     void slInV(double now, int v, const std::string& sg);
     int slNv();
     void slMineAns(int v, char ans, double now);
+    void slMineCount(double now);
     void hcGiveBack(const std::string& why, const std::string* only);
     void hcAdopt(const std::string& rest);
 

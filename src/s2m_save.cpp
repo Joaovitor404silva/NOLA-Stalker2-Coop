@@ -468,6 +468,7 @@ namespace s2m_save
                 c = (char)std::tolower((unsigned char)c);
                 if (c == '/') c = '\\';
             }
+            s += E->machineTag();
             long long h = 5381;
             for (unsigned char c : s) h = (h * 33 + c) % 2147483647LL;
             return F("%llx", (unsigned long long)h);
@@ -934,7 +935,13 @@ namespace s2m_save
                 svSave(v);
                 return std::nullopt;
             }
-            E->writeBin("n7sv_backup.sav", old);
+            if (!E->writeBin("n7sv_backup.sav", old))
+            {
+                L("NOLA n7sv: the backup of the newest save " + sub8(newest->guid) + " could not be written: save not replaced, plain XLoadLastSave");
+                if (exact) *exact = false;
+                svSave(v);
+                return std::nullopt;
+            }
             E->writeBin("n7sv_backup.txt", F("%s.sav, %d passos do host, copiado por cima em %s pelo save %s (%d passos)\n", newest->guid.c_str(), newest->tot, E->dateText().c_str(), pick->guid.c_str(), pick->tot));
             if (!E->writeAbs(*dir + newest->guid + ".sav", data) || svSig(*dir + newest->guid + ".sav") != std::optional<std::string>(pick->sig))
             {
@@ -955,7 +962,7 @@ namespace s2m_save
                     if (ex) r.wp = "-";
                     kept = true;
                 }
-            if (!kept && ex)
+            if (!kept)
             {
                 Row r = *pick;
                 v.seq += 1;

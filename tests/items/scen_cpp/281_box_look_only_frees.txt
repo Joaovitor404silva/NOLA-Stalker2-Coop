@@ -1,0 +1,25 @@
+# the client only points at a box: the hold is for the F press, after cbusylook s the others can use it; closing it while still looking also frees it
+nodes 2
+@all flag locks 1
+@all flag contall 1
+@all flag ptake 1
+@all flag loot 1
+@all flag taken 1
+@all flag lockfirst 1
+@all flag cbusy 1
+@all flag cbusylook 4
+@all flag ground 0
+@all me 5000 100 0
+@all cont BP_Box_C 1 5200 300 10
+run 0.3
+@c1 open BP_Box_C_1
+run 1
+mark pointing
+run 5
+mark pointed-too-long
+@c1 vis 1
+run 1
+mark window-open
+@c1 vis 0
+run 1
+mark closed-still-pointing

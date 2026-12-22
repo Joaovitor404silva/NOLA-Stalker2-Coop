@@ -75,6 +75,11 @@ int main()
     std::vector<View> vs = {{true, true, true, false, 1.0, {1000, 0, 0}}, {true, true, true, false, 9.0, {5000, 0, 0}}, {true, true, true, true, 1.0, {9000, 0, 0}}};
     auto ecs = cgcmc::extra_centres(vs, 5.0);
     check(ecs.size() == 1 && ecs[0].x == 1000, "alifemc: a stale (>5 s) or left view is no centre");
+    check(cgcmc::centre_r(false, 1500) == 9500 && cgcmc::centre_r(true, 1500) == 1500, "host inside a building: a player outside keeps the outdoor radius, one inside does not");
+    check(cgcmc::centre_r(false, 9500) == 9500 && cgcmc::centre_r(true, 9500) == 9500, "host outside: nothing changes for anybody");
+    std::vector<char> inn;
+    std::vector<View> vin = {{true, true, true, false, 1.0, {1000, 0, 0}, true}, {true, true, true, false, 9.0, {5000, 0, 0}, true}, {true, true, true, false, 1.0, {7000, 0, 0}, false}};
+    check(cgcmc::extra_centres(vin, 5.0, &inn).size() == 2 && inn.size() == 2 && inn[0] == 1 && inn[1] == 0, "the indoor mark stays with its own centre when a stale view is skipped");
     std::vector<View> many(12, View{true, true, true, false, 1.0, {1, 2, 3}});
     check(cgcmc::extra_centres(many, 5.0).size() == 8, "alifemc: at most 8 centres");
     check(cgcmc::online_passes(true, 2) == 3 && cgcmc::online_passes(false, 2) == 1 && cgcmc::online_passes(true, 0) == 1, "alifemc: one online pass per extra centre");
