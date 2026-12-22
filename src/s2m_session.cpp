@@ -1,6 +1,7 @@
 #include "s2m_session.h"
 #include "s2m_text.h"
 
+#include <utility>
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
@@ -103,7 +104,7 @@ std::string Val::str() const { return t == 2 ? s : ns(n); }
 
 const char* Session::kHcKeys =
     "qsync qrollback qrelay lead ldtrig ldkill ldhold ldclose ldblk ldblkr mqpull mqwin qpick choice n3kill n3trig n3use qitem qimirror n7 dmir dmirpick cjoin "
-    "locks taken takenown ground loot ptake qreward itake tsync lootshare lscont sstash artsync idrop qshare "
+    "locks taken takenown ground loot ptake contall cbusy cbutch cbutchkeep cdeposit cown istate qreward itake tsync lootshare lscont sstash artsync idrop qshare "
     "emsync cine doors dobj dobjgen dobjfx ien ientab ienprompt ienanim ienlamp ienhatch ientoggle lockbrk anomsync iamir vendmir vendone npsmove "
     "lifeguard downhp downsecs revivehp reviveheal reviveradius revivesecs revwait downgod downdie reviveitem bothdie lifegod bothdown dieload nopause ftfollow sleepsync sleepmode difficulty friendlyfire ffscale";
 
@@ -1008,6 +1009,11 @@ void Session::slMineAns(int v, char ans, double now) {
         return;
     }
     log(fmt("NOLA dormir: o jogador pid %d %s (#SL %d) %.1f s depois do pedido", pid, ans == 'D' ? "acordou" : "ACEITOU", Mi.seq, now - Mi.t0));
+    slMineCount(now);
+}
+
+void Session::slMineCount(double now) {
+    Mine& Mi = *sl_.mine;
     int up = 0, yes = 0, dn = 0;
     for (int u = 0; u < Mi.nv; ++u) {
         if (env_.viewState(u) != 1) continue;
@@ -1025,7 +1031,7 @@ void Session::slIn(double now) {
     int nv = slNv();
     for (int v = 0; v < nv; ++v) {
         std::string sg;
-        if (!(v == 0 ? env_.x1part("SL", sg) : env_.x1partView(v, "SL", sg))) continue;
+        if (!(v == 0 ? env_.x1part("SL", sg) : env_.x1partView(v, "SL", sg))) { sl_.quiet[v & 3] = env_.viewState(v) == 1; continue; }
         slInV(now, v, sg);
     }
 }
@@ -1058,7 +1064,7 @@ void Session::slInV(double now, int v, const std::string& sg) {
             log(fmt("NOLA dormir: o outro RECUSOU (#SL %d): %s", Mi.seq, Mi.no.c_str()));
         }
     }
-    if (rseq == "0" || rst == '-') return;
+    if (rseq == "0" || rst == '-') { S.quiet[v & 3] = env_.viewState(v) == 1; return; }
     std::string key = (nv > 1 ? std::to_string(env_.viewPid(v)) + "/" : std::string()) + rseq + "@" + rts;
     if (S.fol && S.fol->key == key) {
         Fol& Fo = *S.fol;
@@ -1074,7 +1080,9 @@ void Session::slInV(double now, int v, const std::string& sg) {
     rk = key;
     if (rst != 'S' && rst != 'W') return;
     long long age = env_.unixTime() - atoll(rts.c_str());
-    if (age > F("sleepmaxage", 120)) { log("NOLA dormir: #SL " + rseq + " antigo (" + std::to_string(age) + " s), ignorado"); return; }
+    // seen live with no request before this one: it is new, whatever the two PC clocks say
+    const bool fresh = std::exchange(S.quiet[v & 3], false);
+    if (!fresh && age > F("sleepmaxage", 120)) { log("NOLA dormir: #SL " + rseq + " antigo (" + std::to_string(age) + " s), ignorado"); return; }
     double hv = 0;
     std::optional<double> hh;
     if (rst == 'W' && toNum(rh, hv)) hh = hv;
@@ -1166,6 +1174,8 @@ void Session::sleepStep() {
         }
     }
     slIn(now);
+    // a player that left can be the one the others were waiting for
+    if (S.mine && !S.mine->endAt && S.mine->nv > 1 && S.mine->no.empty()) slMineCount(now);
     if (S.fol) {
         Fol& Fo = *S.fol;
         if (Fo.phase != "done" && S.ans && S.ans->seq == Fo.seq) S.ans->untilT = now + keep;
@@ -1402,6 +1412,16 @@ void Session::hcTick() {
         return;
     }
     double now = env_.clock();
+    if (env_.host() && !H.ad.empty()) hcGiveBack("this game is the host now", nullptr);
+    if (!H.ad.empty() && (peer_.state == "left" || peer_.state == "none" || !env_.coop())) {
+        hcGiveBack("the host left", nullptr);
+        H.sumKey.clear();
+        H.gone = true;
+    }
+    if (H.gone) {
+        if (peer_.state != "up" || !env_.coop()) return;
+        H.gone = false;
+    }
     std::string sg;
     if (!env_.x1part("HC", sg)) {
         if (peer_.state == "up" && peer_.live != -1 && !peer_.loopback) {

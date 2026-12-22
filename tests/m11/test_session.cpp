@@ -657,6 +657,43 @@ static void tHostcfg() {
     CHECK(c.has("nao manda #HC ha 10 s"));
 }
 
+static void tSleepOneLeaves() {
+    // 2 clients, one accepts, the other quits: the request must not wait for the one that is gone
+    Fake f; defaults(f);
+    f.isHost = true;
+    f.nviews = 2;
+    f.vstate[1] = 1;
+    Session s(f);
+    run(f, s, 3);
+    f.clk.gs = 150 * 10;
+    run(f, s, 2);
+    f.sleeping = true;
+    run(f, s, 1);
+    long long ts = mineTs(s);
+    f.x1["SL"] = peerSl(0, '-', 0, 0, 1, ts, 'Y') + ",0";
+    run(f, s, 1);
+    CHECK(f.has("o jogador pid 1 ACEITOU (#SL 1)"));
+    CHECK(!f.has("TODOS aceitaram"));
+    f.vstate[1] = 0;
+    run(f, s, 1);
+    CHECK(f.has("TODOS aceitaram (#SL 1, 1 jogadores)"));
+}
+
+static void tHostcfgBack() {
+    // the host leaves: the player's own settings come back, and a late text of the old host does not take them again
+    Fake c; defaults(c);
+    c.setNum("lead", 0);
+    c.setNum("qsync", 1);
+    Session sc(c);
+    run(c, sc, 2);
+    c.x1["HC"] = "deadbeef;lead=1;qsync=1";
+    run(c, sc, 1);
+    CHECK(c.flags["lead"].n == 1);
+    c.ri.left = true;
+    run(c, sc, 2);
+    CHECK(c.flags["lead"].n == 0);
+}
+
 static void tPeer() {
     Fake f; defaults(f);
     f.mver = "v37-b53";
@@ -989,6 +1026,8 @@ int main() {
     tSleepTie();
     tBeds();
     tHostcfg();
+    tHostcfgBack();
+    tSleepOneLeaves();
     tClockFields();
     printf(fails ? "FAILED %d\n" : "ALL PASS\n", fails);
     return fails ? 1 : 0;

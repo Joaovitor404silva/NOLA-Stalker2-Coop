@@ -43,8 +43,8 @@ namespace s2m_wsplice
         {
             s2m_strip::Report sr;
             int sc = s2m_strip::strip(rw, sr, e);
-            if (sc == s2m_strip::kParse && u32at(rw, 0) == kVersionU21)
-                out.strip = "not stripped (save version be, " + e + ")";
+            if (sc == s2m_strip::kParse && u32at(rw, 0) >= kVersionU21)
+                out.strip = "not stripped (save version " + std::string(u32at(rw, 0) == kVersionU21 ? "be" : "bf") + ", " + e + ")";
             else if (sc != s2m_strip::kOk)
             {
                 err = "puppet strip refused the host world (" + std::to_string(sc) + "): " + e;

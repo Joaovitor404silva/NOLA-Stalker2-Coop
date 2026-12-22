@@ -6,6 +6,7 @@
 #endif
 #include <Windows.h>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -136,13 +137,50 @@ static int run_file(const char* path, const char* want, const char* first, const
     return 0;
 }
 
+// Data addresses have no bytes to compare, so a stale one passes the signature table. The game itself reads every global we read:
+// an address that no RIP-relative operand of .text points at is stale. An immediate after the operand moves its base by 1, 2 or 4.
+static void run_refs(const char* path, int n, char** rvas)
+{
+    bchk::FileImage img;
+    std::wstring w(path, path + std::strlen(path));
+    if (!img.load(w.c_str())) { check(false, "refs: exe not readable"); return; }
+    std::vector<uint32_t> want;
+    for (int i = 0; i < n; ++i) want.push_back((uint32_t)std::strtoul(rvas[i], nullptr, 16));
+    uint32_t lo = 0xffffffffu, hi = 0;
+    for (uint32_t v : want) { lo = v < lo ? v : lo; hi = v > hi ? v : hi; }
+    std::vector<int> cnt(want.size());
+    uint32_t pe = 0;
+    uint16_t opt = 0;
+    uint32_t vs = 0, va = 0;
+    img.read(0x3C, &pe, 4);
+    img.read(pe + 20, &opt, 2);
+    img.read(pe + 24 + opt + 8, &vs, 4);
+    img.read(pe + 24 + opt + 12, &va, 4);
+    std::vector<uint8_t> t(vs);
+    if (vs < 8 || !img.read(va, t.data(), t.size())) { check(false, "refs: .text not readable"); return; }
+    for (size_t i = 0; i + 4 <= t.size(); ++i)
+    {
+        int32_t d;
+        std::memcpy(&d, t.data() + i, 4);
+        int64_t x = (int64_t)va + (int64_t)i + 4 + d;
+        if (x + 4 < lo || x > hi) continue;
+        for (size_t k = 0; k < want.size(); ++k)
+        {
+            int64_t e = (int64_t)want[k] - x;
+            if (e == 0 || e == 1 || e == 2 || e == 4) ++cnt[k];
+        }
+    }
+    for (size_t k = 0; k < want.size(); ++k) std::printf("ref %x %d\n", want[k], cnt[k]);
+}
+
 int main(int argc, char** argv)
 {
     if (argc >= 2 && std::strcmp(argv[1], "self") == 0) run_self();
     else if (argc >= 4 && std::strcmp(argv[1], "file") == 0) run_file(argv[2], argv[3], argc > 4 ? argv[4] : nullptr, argc > 5 ? argv[5] : nullptr);
+    else if (argc >= 4 && std::strcmp(argv[1], "refs") == 0) run_refs(argv[2], argc - 3, argv + 3);
     else
     {
-        std::printf("usage: test_buildchk self | file <exe> ok|fail [first] [substring]\n");
+        std::printf("usage: test_buildchk self | refs <exe> <rva>... | file <exe> ok|fail [first] [substring]\n");
         return 2;
     }
     std::printf("buildchk: %d pass, %d fail\n", g_pass, g_fail);

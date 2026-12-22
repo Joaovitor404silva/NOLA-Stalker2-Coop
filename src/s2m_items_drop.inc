@@ -325,6 +325,13 @@ void dropScan(Obj pw, double now)
         if (!D.wasOpen)
         {
             D.wasOpen = true;
+            // the drop scan stopped since the last close: what was used, sold or stashed after it is not part of a new drop
+            if (now - D.lastOpen >= F("idropwin", 6))
+            {
+                D.base.clear();
+                D.lowAt.clear();
+                D.baseAt = -1e9;
+            }
             if (now - D.lastOpen >= F("idropidle", 60))
             {
                 D.armed = false;
@@ -347,6 +354,16 @@ void dropScan(Obj pw, double now)
             {
                 long long& b = D.base[kv.first];
                 if (kv.second > b) b = kv.second;
+            }
+            // a count that stays lower with no new item on the ground was a use, not a drop
+            for (auto& kv : D.base)
+            {
+                const long long c = g0(hold, kv.first);
+                if (c >= kv.second) { D.lowAt.erase(kv.first); continue; }
+                auto lo = D.lowAt.emplace(kv.first, now).first;
+                if (now - lo->second < F("idroplow", 4)) continue;
+                kv.second = c;
+                D.lowAt.erase(lo);
             }
             if (isOn())
             {

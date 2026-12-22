@@ -1,0 +1,26 @@
+# just after a load the game is still building the door: calling it crashes the game, so the change waits and is applied later
+role client
+flag doors 1
+flag doorfix 1
+flag doorsec 0
+flag doorang 8
+flag doorhold 6
+pawn 0 0 0
+pawnid 7
+obj D1 DoorView - door 500 0 0
+yaw D1 0
+unready D1 1
+time 1
+tick
+remote O 50,0,0;1
+time 2
+tick
+expect_none ForceOpenDoor
+# the other side stopped sending meanwhile
+remote O -
+time 3
+unready D1 0
+tick
+time 5
+tick
+expect_new CALL D1.ForceOpenDoor

@@ -18,6 +18,7 @@ namespace cgcmc
         bool left = false;
         double age = 1e9;
         P p;
+        bool indoors = false;
     };
 
     inline bool fresh(const View& v, double max_age) { return v.ok && v.has_pos && v.up && !v.left && v.age >= 0 && v.age <= max_age; }
@@ -54,11 +55,15 @@ namespace cgcmc
 
     constexpr size_t kMaxCentres = 8;
 
-    inline std::vector<P> extra_centres(const std::vector<View>& views, double max_age)
+    inline std::vector<P> extra_centres(const std::vector<View>& views, double max_age, std::vector<char>* in = nullptr)
     {
         std::vector<P> cs;
         for (const View& v : views)
-            if (cs.size() < kMaxCentres && fresh(v, max_age)) cs.push_back(v.p);
+            if (cs.size() < kMaxCentres && fresh(v, max_age))
+            {
+                cs.push_back(v.p);
+                if (in) in->push_back(v.indoors ? 1 : 0);
+            }
         return cs;
     }
 
@@ -119,9 +124,18 @@ namespace cgcmc
         return s > r ? s : r;
     }
 
+    // The game has ONE online radius (exe+0xb0fbac8) and shrinks it from 95 m to 15 m while the local player is inside a building.
+    // On the host that is the host's building: a player still outside must keep the outdoor radius, or the whole camp around him goes.
+    constexpr float kOutdoorR = 9500.f;
+    inline bool indoor_r(float r) { return r >= 1000.f && r < 9000.f; }
+    inline float centre_r(bool remote_indoors, float host_r) { return indoor_r(host_r) && !remote_indoors ? kOutdoorR : host_r; }
+
     inline bool live_ok(float r, float k) { return r >= 1000.f && r <= 100000.f && k >= 1.f && k <= 2.f; }
 
     bool online_radius(float& r, float& k);
+
+    // 0 = not readable
+    float local_reach_now();
 
     bool holds_remote();
 

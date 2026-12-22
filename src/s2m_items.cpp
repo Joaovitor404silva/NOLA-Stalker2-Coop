@@ -350,7 +350,7 @@ namespace s2m_items
         struct Lock
         {
             Obj widget = 0, winAlt = 0;
-            std::optional<std::string> mine, denied, psid;
+            std::optional<std::string> mine, denied, psid, lost;
             std::optional<Counts> psnap;
             bool psnapInf = false;
             long long denies = 0, grants = 0;
@@ -606,6 +606,9 @@ namespace s2m_items
             std::optional<std::string> kclaim;
             std::string kstick;
             double kstickAt = -1e9;
+            std::string klook;
+            double klookAt = -1e9;
+            double klookSeen = -1e9;
             std::map<std::string, int> kcls;
             std::set<std::string> kexp;
             std::string kbRaw;
@@ -691,6 +694,7 @@ namespace s2m_items
             double lastOpen = -1e9, scanAt = 0, baseAt = -1e9;
             int wState = -1;
             Counts base, tb;
+            std::map<std::string, double> lowAt;
             bool gOk = false;
             std::string gHand, gSup;
             std::vector<std::string> gWorn;
@@ -1890,6 +1894,20 @@ namespace s2m_items
                     L.xi = (L.xi % n) + 1;
                     if (now - L.xAt >= 0.3) { L.xAt = now; L.xi = L.xi % n + 1; }
                     for (long long i = 0; i <= std::min<long long>(3, n - 1); ++i) part.push_back(TL[(size_t)((L.xi + i - 1) % n)]);
+                    // the rotation over a long campaign list takes minutes: what was taken in the last seconds also goes out at
+                    // once, so the other player does not find a stash full that was just emptied
+                    std::vector<const std::string*> fresh;
+                    for (auto it = TL.rbegin(); it != TL.rend() && fresh.size() < 32; ++it)
+                    {
+                        auto a = st.tk.addAt.find(*it);
+                        if (a == st.tk.addAt.end() || now - a->second > F("takenfresh", 10)) break;
+                        fresh.push_back(&*it);
+                    }
+                    for (size_t i = 0; i < std::min<size_t>(4, fresh.size()); ++i)
+                    {
+                        const std::string& k = *fresh[((size_t)L.xi * 4 + i) % fresh.size()];
+                        if (std::find(part.begin(), part.end(), k) == part.end()) part.push_back(k);
+                    }
                 }
                 if (!part.empty()) s += "#X:" + join(part, "|");
                 if (!L.corpses.empty()) s += "#C:" + L.corpses;
@@ -3865,6 +3883,9 @@ namespace s2m_items
             if (S().lock.mine)
             {
                 M.kclaim = S().lock.mine;
+                M.klook = *S().lock.mine;
+                M.klookAt = -1e9;
+                M.klookSeen = NOW();
                 return;
             }
             // cbutch: the cut-parts action clears the player's interaction target while it plays (3.25 s live), so
@@ -3875,14 +3896,24 @@ namespace s2m_items
                 if (!M.kstick.empty() && butchOn() && now - M.kstickAt < F("cbutchkeep", 4)) M.kclaim = M.kstick;
                 else M.kstick.clear();
             };
+            // the box switched off here (another player has it) drops out of the target: that is not a new look, or two
+            // players in front of one box would hand the hold to each other every cbusylook s
+            for (auto& f : M.koff) if (keyClose(f.key, M.klook, FON("keyfix"), FI("keytol", 1))) M.klookSeen = now;
+            auto lookOff = [&] { if (now - M.klookSeen > 1) M.klook.clear(); };
             Obj a = interacted(pw);
             V3 q;
-            if (!a || !E().loc(a, q) || std::fabs(q.x) + std::fabs(q.y) < 1000) return keep();
+            if (!a || !E().loc(a, q) || std::fabs(q.x) + std::fabs(q.y) < 1000) { lookOff(); return keep(); }
             std::string cls = firstTok(E().full(a));
             std::string id = busyKey(a, cls, q);
-            if (!busyIs(a, cls, id)) return keep();
+            if (!busyIs(a, cls, id)) { lookOff(); return keep(); }
+            const bool cut = butchOn() && (busyKind(a, cls) & 4);
+            // pointing at a box claims it only for the moment of the F press: a player who just stood in front of it, or had
+            // closed it and still looked at it, kept everyone else out for up to cbusymax (live 2026-12-22: 154 s)
+            if (M.klook != id) { M.klook = id; M.klookAt = now; }
+            M.klookSeen = now;
+            if (!cut && now - M.klookAt > F("cbusylook", 4)) return keep();
             M.kclaim = id;
-            if (butchOn() && (busyKind(a, cls) & 4)) { M.kstick = id; M.kstickAt = now; }
+            if (cut) { M.kstick = id; M.kstickAt = now; }
             else M.kstick.clear();
         }
         void busyRestore(McOff& f, const char* why)
@@ -4176,6 +4207,7 @@ namespace s2m_items
                 else
                 {
                     K.mine = id;
+                    K.lost.reset();
                     K.grants += 1;
                     LOG("NOLA LOCK_REQ " + *id);
                     LOG("NOLA LOCK_GRANT " + *id + (held ? " (conflito: host fica)" : ""));
@@ -4204,6 +4236,9 @@ namespace s2m_items
             {
                 E().closeLoot(pw);
                 NOLA_CEN_EV("lootclose", "lock_conflict", *K.mine);
+                // the claim ends here, but what was taken or put in before the host answered is still published when the window
+                // is gone (it was dropped, and the items existed twice)
+                if (K.psid && K.psnap) K.lost = K.mine;
                 if (MC())
                 {
                     LOG("NOLA LOCK_DENY " + *K.mine + " (aberto ao mesmo tempo; o host deu a outro jogador) janela fechada");
@@ -4213,13 +4248,13 @@ namespace s2m_items
                 else LOG("NOLA LOCK_DENY " + *K.mine + " (conflito: o host fica) janela fechada");
                 K.mine.reset();
             }
-            if (open && id && K.mine && *id == *K.mine) depSample();
+            if (open && id && ((K.mine && *id == *K.mine) || (K.lost && *id == *K.lost))) depSample();
             if (!open)
             {
-                if (K.mine)
+                if (K.mine || K.lost)
                 {
-                    std::string mine = *K.mine;
-                    LOG("NOLA LOCK_REL " + mine);
+                    std::string mine = K.mine ? *K.mine : *K.lost;
+                    if (K.mine) LOG("NOLA LOCK_REL " + mine);
                     if (K.psid && K.psnap)
                     {
                         if (lsThrowOn())
@@ -4295,6 +4330,7 @@ namespace s2m_items
                         else { st.tOut = TOut{mine, NOW() + 3}; takenAdd(mine); }
                     }
                     K.mine.reset();
+                    K.lost.reset();
                 }
                 K.denied.reset();
             }
@@ -4707,6 +4743,9 @@ namespace s2m_items
                     long long d = g0(after, sid) - g0(Sx.open->snap, sid);
                     if (real)
                     {
+                        // a gun taken off a slot or ammo unloaded while the box is open also raises the count: only what left
+                        // the box was taken from it
+                        if (d > 0 && haveBox) d = std::min(d, std::max<long long>(0, g0(*Sx.open->box, sid) - g0(nowBox, sid)));
                         if (d > 0)
                         {
                             long long have = g0(Sx.led, sid);

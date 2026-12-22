@@ -38,4 +38,5 @@ t 105.5
 x1 5 55.5 #WS:2,Bandit_3,s,SK_AK74,2
 step ws
 t 111
+x1 6 61 #WS:3,Ghost_9,s,SK_AK74,1
 step ws

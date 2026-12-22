@@ -9,9 +9,10 @@ namespace s2m_savefile
 {
     constexpr uint32_t kVersion = 0xBB;
     constexpr uint32_t kVersionU21 = 0xBE;
+    constexpr uint32_t kVersionB27465765 = 0xBF; // newest version build 27465765 loads
     constexpr uint32_t kVersion6b8Arr = 0xBC;
     inline bool g_acceptU21 = true;
-    inline bool known_version(uint32_t v) { return v == kVersion || (g_acceptU21 && v == kVersionU21); }
+    inline bool known_version(uint32_t v) { return v == kVersion || (g_acceptU21 && (v == kVersionU21 || v == kVersionB27465765)); }
     constexpr int kNeeds = 14;
     constexpr int kNeedDose = 1;
     constexpr int kNeedEnv = 2;

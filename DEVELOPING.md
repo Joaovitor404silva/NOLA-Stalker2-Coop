@@ -4,7 +4,7 @@
 
 ## Requirements
 
-- Windows 10/11 x64 and your own copy of S.T.A.L.K.E.R. 2 on Steam (game build 26123434 for v1.3.x).
+- Windows 10/11 x64 and your own copy of S.T.A.L.K.E.R. 2 on Steam (game build 27465765 for v1.6.8).
 - Visual Studio 2022 Build Tools (MSVC, CMake, Ninja) and Rust stable (MSVC toolchain), both needed by RE-UE4SS.
 - A [RE-UE4SS](https://github.com/UE4SS-RE/RE-UE4SS) checkout (tested at `5e62799`).
 - [uv](https://docs.astral.sh/uv/) for the Python tools and tests, Node.js 20+ for the RE helper scripts.

@@ -40,6 +40,7 @@ namespace csx
         uint8_t writing = 0, write_again = 0;
         bool pawn = false;
         bool pending = false;
+        bool switched = false;
     };
 
     inline Block safe(const Probe& p)
@@ -47,7 +48,8 @@ namespace csx
         if (p.pending) return Block::pending;
         if (!p.objs) return Block::noobj;
         if (!p.paths_match) return Block::mismatch;
-        if (p.campaigns <= 0) return Block::nologin;
+        // after a switch the index was read: 0 campaigns is then an empty store, and the way back must stay open
+        if (p.campaigns <= 0 && !p.switched) return Block::nologin;
         if (p.writing || p.write_again) return Block::writing;
         if (p.pawn) return Block::world;
         return Block::ok;

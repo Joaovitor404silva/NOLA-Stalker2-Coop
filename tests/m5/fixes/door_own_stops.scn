@@ -1,0 +1,24 @@
+# my open door was closed by the other player: my own older "open" is no longer sent
+role host
+flag doors 1
+flag doorfix 1
+flag doorsec 0
+flag doorang 8
+flag doorhold 6
+pawn 0 0 0
+pawnid 7
+obj D1 DoorView - door 500 0 0
+yaw D1 0
+time 1
+tick
+setyaw D1 90
+time 2
+tick
+expect_new 50,0,0;1
+remote O 50,0,0;0
+time 3
+tick
+expect_new CALL D1.ForceCloseDoor
+time 3.5
+tick
+expect_none 50,0,0;1

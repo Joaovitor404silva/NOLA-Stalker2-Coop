@@ -177,7 +177,7 @@ namespace s2x_is
         for (auto& s : v)
         {
             std::string e = encSid(s);
-            if (r.size() + e.size() + 1 > kMaxText) break;
+            if (r.size() + e.size() + 1 > kMaxText) continue; // a shorter one further on can still fit
             if (!r.empty()) r += ',';
             r += e;
         }

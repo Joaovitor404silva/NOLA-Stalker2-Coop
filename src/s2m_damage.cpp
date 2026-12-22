@@ -1111,7 +1111,7 @@ namespace s2m::damage
             bool cfg = false;
         } SC;
 
-        const double kScShot = 1.5, kScWait = 1.0;
+        const double kScShot = 1.5, kScWait = 1.0, kScRay = 0.2;
 
         bool sc_host() { return F_shotclaim.i() == 1 && x0::is_host() && g_sv >= 0 && g_sv < x0::kMaxClients; }
 
@@ -2819,7 +2819,21 @@ namespace s2m::damage
         void death_watch(const Ref& pw)
         {
             if (!pw) return;
-            if (!pw.same(RV.dwPawn)) { RV.dwPawn = pw; RV.dwAlive = false; GO.dying = false; }
+            if (!pw.same(RV.dwPawn))
+            {
+                if (RV.dwPawn.raw)
+                {
+                    // a new body after a load: a death still pending for the old one must not kill it, and it can lose again
+                    if (RV.pd) x0::log("NOLA LIFE: new player body: the death that was pending for the old one is dropped");
+                    RV.pd = RV.pdWait = false;
+                    RV.pdTries = 0;
+                    LF.dying = LF.both = false;
+                    if (x0::is_host() && GO.latched && x0::now() - GO.at > 5) GO.latched = false;
+                }
+                RV.dwPawn = pw;
+                RV.dwAlive = false;
+                GO.dying = false;
+            }
             Call c(pw, L"IsAlive");
             if (!c.run()) return;
             if (c.rb()) { RV.dwAlive = true; return; }
@@ -3912,6 +3926,8 @@ namespace s2m::damage
                 sc_refuse("no missed shot left for it", v, c.uid);
                 return 1;
             }
+            // its own ray can still be on the way: taking an older miss now would apply this bullet twice
+            if (now - c.t < kScRay) return 0;
             ScView::Miss m = std::move(S.miss.front());
             S.miss.pop_front();
             Vec3 q;

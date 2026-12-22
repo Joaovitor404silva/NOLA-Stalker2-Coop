@@ -1831,7 +1831,7 @@ namespace s2m_strip
                     r.ref(K("hid_p668"));
                     r.u8();
                     r.u32();
-                    r.skip(10);
+                    r.skip(r.ver() >= 0xBF ? 26 : 10); // 0x1a flags instead of 10 from version bf on
                     r.arr([&] {
                         r.skip(16); r.u64();
                         r.u16a_u8(); r.u8(); r.u8(); r.u8(); r.u32(); r.u8(); r.sidref();

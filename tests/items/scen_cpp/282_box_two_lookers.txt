@@ -1,0 +1,22 @@
+# both players keep pointing at one box: each gets the hold at most once, it does not go back and forth every cbusylook s
+nodes 2
+@all flag locks 1
+@all flag contall 1
+@all flag ptake 1
+@all flag loot 1
+@all flag taken 1
+@all flag lockfirst 1
+@all flag cbusy 1
+@all flag cbusylook 4
+@all flag ground 0
+@all me 5000 100 0
+@all cont BP_Box_C 1 5200 300 10
+run 0.3
+@c1 open BP_Box_C_1
+run 1
+@h open BP_Box_C_1
+run 20
+mark both-pointed-20s
+@h use BP_Box_C_1
+run 1
+mark host-opens

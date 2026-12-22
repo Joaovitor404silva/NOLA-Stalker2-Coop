@@ -208,6 +208,7 @@ namespace
         St& s = S();
         csx::Probe p;
         p.pending = s.pending;
+        p.switched = s.switches > 0;
         p.objs = cm != 0 && slm != 0;
         if (!p.objs) return p;
         std::wstring a, b;

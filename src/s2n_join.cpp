@@ -22,6 +22,7 @@ extern "C" bool s2n_save_api_folder(std::wstring* out);
 #include <mutex>
 #include <thread>
 #include "s2m_oodle.h"
+#include "s2n_real.h"
 #include "s2m_wsplice.h"
 #ifndef RC_UNREAL_DISABLE_PROPERTY_DEPRECATION_WARNINGS
 #define RC_UNREAL_DISABLE_PROPERTY_DEPRECATION_WARNINGS
@@ -530,7 +531,7 @@ namespace s2n_join
     static auto live_pawn(double a) -> UObject*
     {
         auto p = static_cast<uintptr_t>(a);
-        if (!p || !UObject::IsReal(reinterpret_cast<void*>(p))) return nullptr;
+        if (!p || !s2nreal::real_fast(reinterpret_cast<void*>(p))) return nullptr;  // asked twice every 100 ms by the drop tick
         auto* o = reinterpret_cast<UObject*>(p);
         FUObjectItem* it = FUObjectArray::IndexToObject(o->GetInternalIndex());
         if (!it || it->GetUObject() != o) return nullptr;

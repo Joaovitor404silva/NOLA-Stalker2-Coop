@@ -79,6 +79,7 @@ namespace x0::in
             bool has = false;
             std::wstring e = env(L"S2_BRIDGE", has);
             r.dir = has ? e : std::wstring(L"C:\\nola_bridge\\");
+            if (r.dir.back() != L'\\' && r.dir.back() != L'/') r.dir += L'\\';  // file names are added straight after it
             std::wstring er = env(L"S2_ROLE", has);
             if (has) r.role = w2u(er);
             else
@@ -137,9 +138,14 @@ namespace x0::in
     {
         std::wstring tmp = path + L".tmp";
         if (!write_raw(tmp, bytes, CREATE_ALWAYS, false)) return false;
-        if (MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) return true;
-        DeleteFileW(path.c_str());
-        return MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+        // the old file stays when the move keeps failing (another program has it open): never delete it first
+        for (int i = 0; i < 3; ++i)
+        {
+            if (i) Sleep(5);
+            if (MoveFileExW(tmp.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) return true;
+        }
+        DeleteFileW(tmp.c_str());
+        return false;
     }
 
     static std::string to_crlf(std::string_view t)

@@ -105,7 +105,7 @@ auto main(int argc, char** argv) -> int
         for (auto& e : fs::directory_iterator(argv[i]))
             if (e.path().extension() == ".raw" || e.path().extension() == ".sav") files.push_back(e.path());
     std::sort(files.begin(), files.end());
-    int be = 0, bb = 0;
+    int be = 0, bb = 0, bf = 0;
     for (auto& p : files)
     {
         std::string nm = p.filename().string(), raw, err;
@@ -120,6 +120,7 @@ auto main(int argc, char** argv) -> int
         else raw = rd(p);
         uint32_t ver = raw.size() >= 4 ? u32at(raw, 0) : 0;
         be += ver == kVersionU21;
+        bf += ver == kVersionB27465765;
         bb += ver == kVersion;
         s2m_strip::Report rep;
         int rc = s2m_strip::strip(raw, rep, err);
@@ -140,7 +141,7 @@ auto main(int argc, char** argv) -> int
         check(a && b && m0 == m1 && i0 == i1, nm + " character kept: money " + std::to_string(m0) + " -> " + std::to_string(m1) + ", items " +
                                                  std::to_string(i0) + " -> " + std::to_string(i1) + " " + ce0 + ce1);
     }
-    check(be >= 7, "data: " + std::to_string(be) + " be saves, " + std::to_string(bb) + " bb saves");
+    check(be >= 7 || bf >= 2, "data: " + std::to_string(bf) + " bf saves, " + std::to_string(be) + " be saves, " + std::to_string(bb) + " bb saves");
     std::printf("%s %d/%d\n", g_ok == g_n ? "PASS" : "FAIL", g_ok, g_n);
     return g_ok == g_n ? 0 : 1;
 }

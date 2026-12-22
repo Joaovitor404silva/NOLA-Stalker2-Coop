@@ -251,6 +251,8 @@ struct Ft {
     double evUntil = 0;
     std::string rkey;
     std::string rkeyV[4];
+    // the view was live with no trip in its snapshot: the next trip is new, whatever the two PC clocks say
+    bool quiet[4] = {};
     std::optional<FtPend> pend;
     std::optional<FtFol> fol;
     std::optional<FtTp> tp;
@@ -289,7 +291,7 @@ public:
     static bool isMain(const std::string& sid);
 
     double cjBeforeStart(const std::string& sid);
-    bool cjOnRemoteCause(const std::string& sid);
+    bool cjOnRemoteCause(const std::string& sid, int view = 0);
 
     const Cine& cine() const { return cv_; }
     const Leash& leash() const { return lr_; }
@@ -410,4 +412,4 @@ void s2m_travel_mq_seen(const std::string& sid);
 bool s2m_travel_mq_sid(const std::string& sid);
 bool s2m_travel_is_main(const std::string& sid);
 double s2m_travel_cj_before_start(const std::string& sid);
-bool s2m_travel_cj_on_remote_cause(const std::string& sid);
+bool s2m_travel_cj_on_remote_cause(const std::string& sid, int view = 0);

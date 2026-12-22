@@ -131,11 +131,23 @@ int g_clsbind = -1;
             s2nat::bodies(my_pid(), o);
         }
 
+        // the NPC list, aggro and damage targets of a partner gone for 30 s (or natnpc turned off) are dropped once
+        double g_hostAt = -1;
+        void host_idle()
+        {
+            if (g_hostAt < 0 || now() - g_hostAt < 30) return;
+            g_hostAt = -1;
+            try { s2nat::host(0, 0, 0, 0, 0, 0, 0); }
+            catch (...) { err("host idle"); }
+        }
+
         std::string host_out()
         {
-            if (fi("natnpc", 0) != 1 || !is_host() || mc_mode()) return std::string();
+            if (mc_mode()) return std::string();
+            if (fi("natnpc", 0) != 1 || !is_host()) { host_idle(); return std::string(); }
             const Snap& r = remote();
-            if (!r.ok || !r.has_pos) return std::string();
+            if (!r.ok || !r.has_pos) { host_idle(); return std::string(); }
+            g_hostAt = now();
             try { return s2nat::host(1, local_pawn(), r.x, r.y, r.z, addr(m01::puppet()), addr(m01::target())); }
             catch (...) { err("host"); return std::string(); }
         }

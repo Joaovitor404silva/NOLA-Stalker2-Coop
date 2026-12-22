@@ -49,7 +49,7 @@ The settings file is `{{BRIDGE}}\flags.txt`. It is a plain text file with one `k
 | `qdrop` | 0 or 1 | 1 | 1 lets you drop a quest item by holding D in the inventory. 0 turns it off. |
 | `bubble2` | 0 or 1 | 1 | **Experimental, 2 players only.** 1 = the host keeps the world and the A-Life running around each player, so the two players can play far apart (no distance leash). It turns itself off while a third player is in the session. 0 turns it off. |
 
-Every other line in `flags.txt` is a tuning value that the mod needs in this exact form; leave those alone. Running `install.bat` again rewrites `net` and `netpeer` from your answers.
+Every other line in `flags.txt` is a tuning value that the mod needs in this exact form; leave those alone. Running `install.bat` again (an update or a reinstall) writes the file new, with `net` and `netpeer` from your answers. It keeps the settings of this table and of `FLAGS.md` that you changed, and saves your old file as `flags_previous.txt` in the same folder. When you update from v1.6.7 or older, the settings go back to the defaults once: copy your changes from `flags_previous.txt`.
 
 ## 5. Uninstall
 Close the game and double-click `uninstall.bat` (in the same unzipped folder as `install.bat`). It restores every file it replaced from its backup, removes the NOLA files and the firewall rule. Your saves are not touched.

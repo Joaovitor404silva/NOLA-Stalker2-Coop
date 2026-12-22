@@ -812,6 +812,8 @@ static void t_csave()
     q = p;
     q.campaigns = 0;
     check(safe(q) == Block::nologin, "csave before login read");
+    q.switched = true;
+    check(safe(q) == Block::ok, "csave an empty store after a switch can be left");
     q = p;
     q.write_again = 1;
     check(safe(q) == Block::writing, "csave write again");

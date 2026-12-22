@@ -3,10 +3,10 @@ LOG SHOT(core) seq=1 hit=BP_AI_Human_C_zr dist=15.0m altura=0 osso=None dano=25.
 LOG SHOT seq=2 hit=nenhum (testados=1) de PLAYER 1
 LOG SHOT seq=3 hit=nenhum (testados=1) de PLAYER 1
 LOG SHOT seq=4 hit=nenhum (testados=1) de PLAYER 1
+LOG NOLA shotclaim: bullet of PLAYER 1 on uid=4002 not applied (npc dead)
 LOG NOLA natzfinal host: tiro na cabeca do guest em zumbi BP_AI_Human_C_z -> dano fonte Knife (morte final, nao derrubada) #1
 CALL z RDS dmg=144.20 ap=0.50 uid=- bone=jnt_head type=6 src=11
 LOG SHOT(core) seq=2 hit=BP_AI_Human_C_z dist=21.9m altura=61 osso=jnt_head dano=144.2 hp 0.0 -> 0.0 ok=true  de PLAYER 1 (shotclaim: the host ray missed, the guest's own bullet hit this NPC's copy)
-LOG NOLA shotclaim: bullet of PLAYER 1 on uid=4002 not applied (npc dead)
 CALL h RDS dmg=116.04 ap=0.50 uid=- bone=jnt_head type=6 src=2
 LOG SHOT(core) seq=3 hit=BP_AI_Human_C_h dist=31.3m altura=61 osso=jnt_head dano=116.0 hp 100.0 -> 0.0 ok=true  de PLAYER 1 (shotclaim: the host ray missed, the guest's own bullet hit this NPC's copy)
 OUT zr hp=0.0 alive=false

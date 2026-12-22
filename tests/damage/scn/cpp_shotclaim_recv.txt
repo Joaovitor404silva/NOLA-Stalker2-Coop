@@ -25,9 +25,13 @@ hp dog
 vx1 0 SC 1,3001,None
 do shotClaim
 hp dog
+t 0.05
 do shotClaim
 hp dog
-t 0.2
+t 0.25
+do shotClaim
+hp dog
+t 0.3
 vx1 0 SC 1,3001,None;2,3001,None
 do shotClaim
 hp dog
@@ -48,6 +52,8 @@ vshot 0 3;0;0;0;1;0;0;25.00;0.50;2000;3000;0.400;1.00
 vshot 0 4;0;0;0;1;0;0;25.00;0.50;2000;3000;0.400;1.00
 vx1 0 SC 4,3002,jnt_head;5,3004,None;6,3999,None;bad;7,3003,jnt_l_up_leg
 do shotClaim
+t 3.25
+do shotClaim
 hp h
 hp far
 t 4
@@ -55,6 +61,9 @@ vx1 1 SC 1,3001,None
 do shotClaim
 hp dog
 vshot 1 1;0;0;0;1;0;0;25.00;0.50;2000;3000;0.400;1.00
+do shotClaim
+hp dog
+t 4.25
 do shotClaim
 hp dog
 t 5

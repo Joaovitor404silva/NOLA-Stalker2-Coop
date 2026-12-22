@@ -296,7 +296,7 @@ struct FakeEnv final : Env
     void trig_entered(const std::string& sid, double, double, double) override { stub("ldTrig " + sid); }
     void mq_seen(const std::string&) override {}
     bool mq_sid(const std::string&) override { return false; }
-    void cj_cause(const std::string&) override {}
+    void cj_cause(const std::string&, int) override {}
     void cj_before(const std::string&) override {}
     DeadRes qg_dead(Id, bool) override
     {

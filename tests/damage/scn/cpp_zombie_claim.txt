@@ -28,6 +28,8 @@ vshot 0 3;0;0;0;-1;0;0;25.00;0.50;2000;3000;0.400;1.00
 vshot 0 4;0;0;0;-1;0;0;25.00;0.50;2000;3000;0.400;1.00
 vx1 0 SC 1,4001,jnt_neck;2,4002,jnt_head;3,4003,jnt_neck
 do shotClaim
+t 0.25
+do shotClaim
 hp zr
 hp z
 hp d

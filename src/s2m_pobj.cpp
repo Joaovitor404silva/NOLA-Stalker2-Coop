@@ -710,7 +710,7 @@ namespace s2m_pobj
                     if (w == view) continue;
                     for (auto& [sq, d] : m)
                     {
-                        if (!d.ok) continue;
+                        if (!d.rseq) continue;
                         bool ended = d.endAt >= 0;
                         lg::Smp s = d.last;
                         s.seq = d.rseq;
@@ -989,7 +989,8 @@ namespace s2m_pobj
                 }
                 if (t.code == lg::kBusy) g.nBusy++;
                 if (d.ok) (reused ? g.nReuse : d.spawned ? g.nBody : g.nTwin)++;
-                if (d.ok && host)
+                // also when the object is not here (the host is far away): the other clients still need the movement
+                if (host && t.code != lg::kBusy && ab != lg::Arb::ignore)
                 {
                     g.seq = g.seq % 9999 + 1;
                     d.rseq = g.seq;
@@ -1024,6 +1025,25 @@ namespace s2m_pobj
             for (const lg::Rec& r : P.recs) apply_rec(r, host, now);
         }
 
+        // the rest place of an object this host does not have loaded, for the clients that were not near either
+        void rec_far(const lg::Smp& e)
+        {
+            Vec3 h{e.hx, e.hy, e.hz};
+            lg::Rec* r = nullptr;
+            for (auto& x : g.tab)
+                if (x.mesh == e.mesh && x.cls == e.cls && dist2(rhome(x), h) < near() * near()) r = &x;
+            if (!r)
+            {
+                g.tab.push_back(lg::Rec{});
+                r = &g.tab.back();
+            }
+            if (!lg::newer(e.ver, e.own, r->ver, r->own)) return;
+            r->hx = e.hx, r->hy = e.hy, r->hz = e.hz;
+            r->x = e.x, r->y = e.y, r->z = e.z;
+            r->rp = e.rp, r->ry = e.ry, r->rr = e.rr;
+            r->ver = e.ver, r->own = e.own, r->mesh = e.mesh, r->cls = e.cls, r->dead = false;
+        }
+
         void rx_ends(lg::RxV& V, std::map<int, Drv>& drv, const lg::RxOut& o, double now)
         {
             for (int s : o.rest)
@@ -1035,7 +1055,11 @@ namespace s2m_pobj
                 d.last = e;
                 if (lg::smp_fell(e, fall_cm())) d.last.x = e.px, d.last.y = e.py, d.last.z = e.pz;
                 d.endAt = now;
-                if (!d.ok) continue;
+                if (!d.ok)
+                {
+                    if (d.rseq && !lg::smp_fell(e, fall_cm())) rec_far(e);
+                    continue;
+                }
                 release(d);
                 if (lg::smp_fell(e, fall_cm()))
                 {

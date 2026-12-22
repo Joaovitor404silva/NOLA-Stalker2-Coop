@@ -121,9 +121,12 @@ namespace s2m_throw
             Ref pawn = local_pawn();
             Vec3 pp;
             bool hasP = loc(pawn, pp);
+            // only what is there now counts as seen: a later throw can get the address of one that is gone
+            std::set<uint64_t> now_seen;
             for (auto& [r, k] : found)
             {
-                if (!g.seen.insert(r.address()).second) continue;
+                if (!now_seen.insert(r.address()).second) continue; // listed under both class names
+                if (g.seen.count(r.address())) continue;
                 if (!g.primed || !hasP) continue;
                 Vec3 v;
                 if (!loc(r, v)) continue;
@@ -158,12 +161,7 @@ namespace s2m_throw
                                          om, o.e.path.c_str()));
             }
             g.primed = true;
-            if (g.seen.size() > 4000)
-            {
-                std::set<uint64_t> keep;
-                for (auto& [r, k] : found) keep.insert(r.address());
-                g.seen.swap(keep);
-            }
+            g.seen.swap(now_seen);
         }
 
         void track(double now)
@@ -360,11 +358,12 @@ namespace s2m_throw
             }
             double now = x0::now();
             bool host = x0::is_host();
-            int nv = host ? std::min(x0::views(), (int)x0::kMaxClients) : 1;
+            // a client has the other clients in views 1 and up (the hub relays #TH)
+            int nv = std::clamp(x0::views(), 1, (int)x0::kMaxClients);
             for (int v = 0; v < nv; ++v)
             {
                 std::string part;
-                bool got = host ? x0::rpart("TH", part, v) : x0::rpart("TH", part);
+                bool got = host || v > 0 ? x0::rpart("TH", part, v) : x0::rpart("TH", part);
                 if (!got) part.clear();
                 try { rx_view(v, part, now); }
                 catch (const std::exception& ex) { err("rx", ex.what()); }

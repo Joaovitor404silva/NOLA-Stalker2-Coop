@@ -501,6 +501,7 @@ void World::lock_receive(const std::string& k, char st, double now)
     std::vector<Ref> doors;
     env_.list_class("DoorView", doors);
     Ref hit = key_find(doors, k);
+    if (hit && !env_.door_ready(hit)) hit = Ref();
     bool cur = false;
     if (!hit || !env_.call_bool(hit, "IsLocked", cur))
     {
@@ -618,6 +619,7 @@ void World::door_tick()
             if (D.pw)
             {
                 D.applied.clear();
+                D.rx.clear();
                 D.seen.clear();
                 D.pend.clear();
                 D.lseen.clear();
@@ -693,16 +695,22 @@ void World::door_tick()
     if (dfix)
         for (auto& [k, p] : D.pend)
             if (!have.count(k)) ents.push_back({k, p.st});
+    for (auto it = D.rx.begin(); it != D.rx.end();) it = have.count(it->first) ? std::next(it) : D.rx.erase(it);
     for (auto& e2 : ents)
     {
         const std::string& k = e2.first;
         const std::string& st = e2.second;
+        // each change is sent for doorhold s. The repeats of one already handled must not undo what happened here since:
+        // a door closed again within that time was forced back open
+        auto rx = D.rx.find(k);
+        if (rx != D.rx.end() && rx->second == st) continue;
         auto pit = D.pend.find(k);
         bool has_pn = pit != D.pend.end();
         DoorPend pn = has_pn ? pit->second : DoorPend();
         auto ap = D.applied.find(k);
         if (ap != D.applied.end() && ap->second == st)
         {
+            if (have.count(k)) D.rx[k] = st;
             if (has_pn) D.pend.erase(k);
             continue;
         }
@@ -712,12 +720,20 @@ void World::door_tick()
         std::vector<Ref> doors;
         env_.list_class("DoorView", doors);
         Ref hit = key_find(doors, k);
+        if (hit && !env_.door_ready(hit))
+        {
+            if (!dfix) D.applied.erase(k);
+            hit = Ref();
+        }
         if (hit)
         {
             D.applied[k] = st;
             D.pend.erase(k);
+            if (have.count(k)) D.rx[k] = st;
             std::string lk = k;
             door_key(hit, lk);
+            // my own older change of this door is over: stop sending it
+            D.out.erase(std::remove_if(D.out.begin(), D.out.end(), [&](const OutEnt& o) { return o.key == k || o.key == lk; }), D.out.end());
             if (lk != k)
             {
                 D.applied[lk] = st;
@@ -1222,6 +1238,13 @@ void World::dobj_evaluate(std::map<std::string, DSeen>& cur, double now, const V
                 DSig s;
                 s.p = v.p;
                 s.m = v.m;
+                if (v.p < old.p)
+                {
+                    // back to an earlier step: the object was streamed in whole again, nothing broke
+                    s.n = old.n;
+                    B.sigs[name] = s;
+                    continue;
+                }
                 s.n = step;
                 B.sigs[name] = s;
                 if (!B.broken.count(ent))
@@ -1842,7 +1865,8 @@ void World::ien_scan(double now, const Vec3& lpos)
                         }
             }
         }
-        if (s != en && ap && now - ap->at < echo) { I.seen[k] = en; continue; }
+        // only the state that was applied is an echo; the opposite one is this player's own use
+        if (s != en && ap && now - ap->at < echo && ap->w == (en ? "1" : "0")) { I.seen[k] = en; continue; }
         if (s != en)
         {
             I.seen[k] = en;

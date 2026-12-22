@@ -300,7 +300,7 @@ namespace s2m_wshot
         struct WsS
         {
             double at = 0;
-            int hook = 0, npc = 0, mine = 0, noself = 0, far = 0, sent = 0, voice = 0, vnpc = 0, rx = 0, play = 0, vplay = 0, notgt = 0, noev = 0, cap = 0, err = 0, ply = 0, pplay = 0, pnotgt = 0, psnd = 0, pmz = 0, ptr = 0, pw = 0, pdir = 0;
+            int hook = 0, npc = 0, mine = 0, noself = 0, far = 0, sent = 0, voice = 0, vnpc = 0, rx = 0, play = 0, vplay = 0, notgt = 0, noev = 0, cap = 0, err = 0, ply = 0, pplay = 0, pnotgt = 0, psnd = 0, pmz = 0, ptr = 0, pw = 0, pdir = 0, pcap = 0;
             int vok = 0, vfind = 0, vmiss = 0, vnorule = 0, vdup = 0, vlong = 0, vface = 0, vspk = 0, vsw = 0, vswf = 0;
             int vcut = 0, vnolen = 0, vxrx = 0, vxstop = 0, vnew = 0, vown = 0, vownstop = 0, vheld = 0, vcomp = 0;
         };
@@ -330,6 +330,7 @@ namespace s2m_wshot
             int vlN = 0;
             std::vector<VEnt> vlist;
             double vAt = -100, vPoll = -100, flushAt = 0, budAt = 0;
+            int budP = 0;
             std::array<double, x0::kMaxClients> last{-1, -1, -1, -1}, rxAt{-100, -100, -100, -100};
             std::array<std::string, x0::kMaxClients> wsLast{};
             int bud = 0;
@@ -572,7 +573,7 @@ namespace s2m_wshot
             }
             double R2 = std::pow(x0::fd("wsr", 6000), 2);
             size_t mx = (size_t)x0::fi("wvmaxn", 12);
-            for (const Ref& o : x0::all_of(L"Pawn", 0))
+            for (const Ref& o : x0::all_of(L"Pawn"))
             {
                 if (hum.size() >= mx || hum.size() + oth.size() >= 40) break;
                 if (!valid(o) || skip.count(o.address())) continue;
@@ -611,7 +612,7 @@ namespace s2m_wshot
                 std::map<uint64_t, size_t> byAd;
                 for (size_t i = 0; i < hum.size(); ++i) byAd[hum[i].ad] = i;
                 int ns = 0;
-                for (const Ref& vc : x0::all_of(L"VoiceoverSpeechComponent", 0))
+                for (const Ref& vc : x0::all_of(L"VoiceoverSpeechComponent", 3))
                 {
                     ns++;
                     if (ns > 64) break;
@@ -937,9 +938,12 @@ namespace s2m_wshot
             bool ply = is_ply(nm);
             if (!target_i(nm, a, w, body)) { (ply ? W.s.pnotgt : W.s.notgt)++; return; }
             double now = x0::now();
-            if (now - W.budAt >= 1) { W.budAt = now; W.bud = 0; }
-            if (W.bud >= x0::fi("wsmax", 30)) { W.s.cap++; return; }
-            W.bud++;
+            if (now - W.budAt >= 1) { W.budAt = now; W.bud = W.budP = 0; }
+            // the other players' shots have their own budget: a few NPCs on automatic fire used it all and muted the partner's gun
+            if (ply) ::m01::note_partner_shot(ply_view(nm));
+            int& bud = ply ? W.budP : W.bud;
+            if (bud >= x0::fi("wsmax", 30)) { (ply ? W.s.pcap : W.s.cap)++; return; }
+            bud++;
             const WsRow& row = shot_row(sk);
             auto fam = fam_of(row.fam);
             Vec3 L;
@@ -984,7 +988,6 @@ namespace s2m_wshot
             }
             if (!ply) { W.s.play++; return; }
             W.s.pplay++;
-            ::m01::note_partner_shot(ply_view(nm));
             if (valid(ev)) W.s.psnd++;
             if (valid(ns)) W.s.pmz++;
             if (valid(w)) W.s.pw++;
@@ -1244,9 +1247,17 @@ namespace s2m_wshot
                 // keeps the old behaviour (after 2 s of the same text it replays it as a sender restart).
                 if (skipSame && part == W.wsLast[v]) continue;
                 W.wsLast[v] = part;
-                for (auto& e : ws_parse(part))
+                const auto evs = ws_parse(part);
+                // a sender that started again counts from a lower number; a stalled one repeats the same shots and must not
+                // be played again
+                if (!evs.empty() && now - W.rxAt[v] > 2)
                 {
-                    if (e.sq <= W.last[v] && now - W.rxAt[v] > 2) W.last[v] = e.sq - 1;
+                    auto lo = evs.front().sq, hi = lo;
+                    for (auto& e : evs) lo = std::min(lo, e.sq), hi = std::max(hi, e.sq);
+                    if (hi < W.last[v]) W.last[v] = lo - 1;
+                }
+                for (auto e : evs)
+                {
                     if (e.sq <= W.last[v]) continue;
                     W.last[v] = e.sq;
                     W.rxAt[v] = now;
@@ -1304,7 +1315,7 @@ namespace s2m_wshot
                 }
                 else if (s.rx + s.err > 0)
                     LOG(sf("NOLA wshot 10 s (cliente): recebidos=%d tiros=%d vozes=%d (troca=%d falhou=%d) sem_alvo=%d sem_evento=%d corte=%d erros=%d", s.rx, s.play, s.vplay, s.vsw, s.vswf, s.notgt, s.noev, s.cap,
-                           s.err) +
+                           s.err) + (s.pcap > 0 ? sf(" | player shots cut=%d", s.pcap) : std::string()) +
                         (s.vxrx + s.vxstop + s.vnew + s.vown + s.vownstop + s.vheld + s.vcomp > 0
                              ? sf(" | wvstop: cortes_recebidos=%d paradas=%d nova_fala_parou_antiga=%d em_componente=%d | wvown: caladas_fala_local=%d paradas_fala_local=%d seguradas=%d", s.vxrx, s.vxstop, s.vnew,
                                   s.vcomp, s.vown, s.vownstop, s.vheld)

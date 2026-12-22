@@ -658,7 +658,7 @@ int main()
     check("hosting game ignores a join request (333)", wait_for([&] { return la.has("ignored: this game is hosting a co-op session"); }, 2) && LA.lobby() == lobby);
     A.init(&w.be, A_ID, 1, 1, 0);
     LA.invite();
-    check("overlay off -> invite still called, user told about Join Game", wait_for([&] { return la.has("Steam overlay is off"); }, 2) && w.invites.size() == 2);
+    check("overlay off -> invite still called, user told about Join Game", wait_for([&] { return la.has("Steam overlay is off") && w.invites.size() == 2; }, 2));
 
     LB.leave();
     bool left = wait_for([&] { return LB.state() == st::State::ready && !w.member_of(lobby, B_ID) && LA.peer() == 0; }, 3);

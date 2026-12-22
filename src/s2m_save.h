@@ -133,6 +133,8 @@ namespace s2m_save
         virtual bool saveInfo(std::string& dir, std::string& stamp, std::string& plat, std::string& newest) = 0;
         virtual std::string saveList() = 0;
         virtual std::string saveFolder() { return "SaveGames"; }
+        // differs between PCs: two players with the same Windows user name have the same save path
+        virtual std::string machineTag() { return std::string(); }
         virtual std::string dateText() = 0;
 
         virtual std::string sxHost(int kh) = 0;
