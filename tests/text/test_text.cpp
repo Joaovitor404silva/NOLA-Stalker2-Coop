@@ -55,32 +55,38 @@ int main()
     {
         const Row& r = kRows[i];
         bool dup = !ids.insert(r.id).second;
-        bool empty = !r.t[0][0] || !r.t[1][0] || !r.t[2][0];
-        bool pe = holes(r.t[0]) != holes(r.t[1]) || holes(r.t[0]) != holes(r.t[2]);
-        bool copy = !same.count(r.id) && (std::string(r.t[0]) == r.t[1] || std::string(r.t[0]) == r.t[2]);
-        bool utf = false;
-        for (int l = 0; l < 3; ++l)
+        bool empty = false, pe = false, copy = false, utf = false;
+        for (size_t l = 0; l < kLangCount; ++l)
+        {
+            empty = empty || !r.t[l] || !*r.t[l];
+            if (!r.t[l]) continue;
+            pe = pe || holes(r.t[0]) != holes(r.t[l]);
+            copy = copy || (l > 0 && l < 4 && !same.count(r.id) && std::string(r.t[0]) == r.t[l]);
             for (const unsigned char* c = reinterpret_cast<const unsigned char*>(r.t[l]); *c; ++c)
             {
                 if (*c >= 0xc0)
                 {
                     int n = *c >= 0xf0 ? 3 : *c >= 0xe0 ? 2 : 1;
-                    for (int k = 1; k <= n; ++k)
-                        if ((c[k] & 0xc0) != 0x80) utf = true;
-                    c += n;
+                    for (int k = 0; k < n; ++k)
+                    {
+                        if (!c[1] || (c[1] & 0xc0) != 0x80) { utf = true; break; }
+                        ++c;
+                    }
                 }
                 else if (*c >= 0x80) utf = true;
             }
+        }
         if (dup || empty || pe || copy || utf)
         {
             ++bad;
-            check(false, std::string("id ") + r.id + (dup ? " duplicate" : "") + (empty ? " missing a language" : "") + (pe ? " placeholders differ between en/pt/es" : "") +
-                             (copy ? " pt or es is a copy of en" : "") + (utf ? " bad UTF-8" : ""));
+            check(false, std::string("id ") + r.id + (dup ? " duplicate" : "") + (empty ? " missing a language" : "") + (pe ? " placeholders differ between en/pt/es/uk" : "") +
+                             (copy ? " pt, es or uk is a copy of en" : "") + (utf ? " bad UTF-8" : ""));
         }
     }
-    check(bad == 0, "every id has en, pt and es, with the same placeholders, translated, valid UTF-8");
-    check(std::string(get(T::menu_host, Lang::en)) == "Host co-op" && std::string(get(T::menu_host, Lang::pt)) == "Hospedar co-op" && std::string(get(T::menu_host, Lang::es)) == "Crear co-op",
-          "get: menu_host in the three languages");
+    check(bad == 0, "every id has en, pt, es and uk, with the same placeholders, translated, valid UTF-8");
+    check(std::string(get(T::menu_host, Lang::en)) == "Host co-op" && std::string(get(T::menu_host, Lang::pt)) == "Hospedar co-op" && std::string(get(T::menu_host, Lang::es)) == "Crear co-op" &&
+          std::string(get(T::menu_host, Lang::uk)) == "\320\241\321\202\320\262\320\276\321\200\320\270\321\202\320\270 \320\272\320\276\320\276\320\277",
+          "get: menu_host in the four languages");
     check(std::string(kRows[static_cast<size_t>(T::qb_host_only)].id) == "qb_host_only", "enum value indexes its own row");
 
     {
@@ -92,14 +98,14 @@ int main()
         {
             const Row& r = kRows[static_cast<size_t>(v.id)];
             bool ok = std::string(r.id) == v.name;
-            for (int l = 0; l < 3; ++l) ok = ok && r.t[l][0] && (int)holes(r.t[l]).size() == v.holes;
-            check(ok, std::string("revive text ") + v.name + " in en/pt/es with " + std::to_string(v.holes) + " placeholder(s)");
+            for (size_t l = 0; l < kLangCount; ++l) ok = ok && r.t[l][0] && (int)holes(r.t[l]).size() == v.holes;
+            check(ok, std::string("revive text ") + v.name + " in en/pt/es/uk with " + std::to_string(v.holes) + " placeholder(s)");
         }
     }
 
     struct C { const char* l; Lang want; };
-    const C cases[] = {{"pt-BR", Lang::pt}, {"pt-PT", Lang::pt}, {"pt", Lang::pt}, {"PT-br", Lang::pt}, {"en", Lang::en}, {"en-US", Lang::en}, {"en-GB", Lang::en}, {"ru", Lang::en},
-                       {"de", Lang::en}, {"fr", Lang::en}, {"uk", Lang::en}, {"zh-Hans", Lang::en}, {"", Lang::en}, {"p", Lang::en}, {"e", Lang::en}, {"es", Lang::es}, {"es-ES", Lang::es},
+    const C cases[] = {{"pt-BR", Lang::pt}, {"pt-PT", Lang::pt}, {"pt", Lang::pt}, {"PT-br", Lang::pt}, {"en", Lang::en}, {"en-US", Lang::en}, {"en-GB", Lang::en}, {"qv", Lang::en},
+                       {"qz", Lang::en}, {"qx", Lang::en}, {"uk", Lang::uk}, {"uk-UA", Lang::uk}, {"UK_ua", Lang::uk}, {"ukr", Lang::en}, {"qq-Hans", Lang::en}, {"", Lang::en}, {"p", Lang::en}, {"e", Lang::en}, {"es", Lang::es}, {"es-ES", Lang::es},
                        {"es-419", Lang::es}, {"es-MX", Lang::es}, {"ES-ar", Lang::es}};
     for (const C& c : cases)
     {
@@ -108,6 +114,17 @@ int main()
         check(lang_of(n) == c.want && lang_of(w) == c.want, std::string("lang_of(\"") + c.l + "\") = " + lang_name(c.want));
     }
 
+    for (size_t index = 0; index < kLangCount; ++index)
+    {
+        const auto lang = static_cast<Lang>(index);
+        const std::string code = kLanguages[index].code;
+        check(lang_of(code + "-ZZ") == lang, "registered locale: " + code);
+        check(lang_of(code + "x") == Lang::en, "reject partial locale: " + code);
+    }
+    check(std::string(get(T::menu_host, static_cast<Lang>(255))) == "Host co-op", "invalid enum falls back to English");
+
+    force(Lang::uk);
+    check(tx(T::menu_join) == "\320\237\321\200\320\270\321\224\320\264\320\275\320\260\321\202\320\270\321\201\321\217 \320\264\320\276 \320\272\320\276\320\276\320\277\321\203", "tx: forced Ukrainian");
     force(Lang::en);
     check(tx(T::menu_join) == "Join co-op", "tx: forced English");
     force(Lang::pt);
@@ -128,9 +145,9 @@ int main()
     g_probeLang = L"";
     g_last_ms.store(steady_ms() - 5000);
     check(cur() == Lang::es, "probe: a failed read keeps the last language");
-    g_probeLang = L"ru";
+    g_probeLang = L"qv";
     g_last_ms.store(steady_ms() - 5000);
-    check(cur() == Lang::en, "probe: ru falls back to English");
+    check(cur() == Lang::en, "probe: unsupported locale falls back to English");
     g_known.store(false);
     g_lang.store(static_cast<uint8_t>(Lang::pt));
     g_probeLang = L"";

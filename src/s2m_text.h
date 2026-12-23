@@ -8,10 +8,24 @@
 
 namespace nola_text
 {
-    enum class Lang : uint8_t { en = 0, pt = 1, es = 2 };
+    enum class Lang : uint8_t {
+#define L(code, name) code,
+#include "s2m_text_lang.inc"
+#undef L
+        count_
+    };
+    inline constexpr size_t kLangCount = static_cast<size_t>(Lang::count_);
+    struct Language { const char* code; const char* name; };
+    inline constexpr Language kLanguages[] = {
+#define L(code, name) {#code, name},
+#include "s2m_text_lang.inc"
+#undef L
+    };
+    static_assert(kLangCount == sizeof(kLanguages) / sizeof(kLanguages[0]));
+    static_assert(static_cast<size_t>(Lang::en) == 0, "English must be first");
 
     enum class T : uint16_t {
-#define X(id, en, pt, es) id,
+#define X(id, ...) id,
 #include "s2m_text_tab.inc"
 #undef X
         count_
@@ -20,11 +34,11 @@ namespace nola_text
     struct Row
     {
         const char* id;
-        const char* t[3];
+        const char* t[kLangCount];
     };
 
     inline constexpr Row kRows[] = {
-#define X(id, en, pt, es) {#id, {en, pt, es}},
+#define X(id, ...) {#id, {__VA_ARGS__}},
 #include "s2m_text_tab.inc"
 #undef X
     };
@@ -35,15 +49,21 @@ namespace nola_text
     template <class S>
     inline Lang lang_of(const S& l)
     {
-        auto c = [&](size_t i) { return i < l.size() ? static_cast<int>(l[i]) | 0x20 : 0; };
-        if (c(0) == 'p' && c(1) == 't') return Lang::pt;
-        if (c(0) == 'e' && c(1) == 's') return Lang::es;
+        if (l.size() < 2 || (l.size() > 2 && l[2] != '-' && l[2] != '_')) return Lang::en;
+        auto fold = [](auto c) { return c >= 'A' && c <= 'Z' ? c + ('a' - 'A') : c; };
+        for (size_t i = 0; i < kLangCount; ++i)
+            if (fold(l[0]) == kLanguages[i].code[0] && fold(l[1]) == kLanguages[i].code[1])
+                return static_cast<Lang>(i);
         return Lang::en;
     }
 
-    inline const char* lang_name(Lang l) { return l == Lang::pt ? "Portuguese" : l == Lang::es ? "Spanish" : "English"; }
-
-    inline const char* get(T id, Lang l) { return kRows[static_cast<size_t>(id)].t[static_cast<size_t>(l)]; }
+    inline size_t lang_index(Lang l)
+    {
+        const auto i = static_cast<size_t>(l);
+        return i < kLangCount ? i : static_cast<size_t>(Lang::en);
+    }
+    inline const char* lang_name(Lang l) { return kLanguages[lang_index(l)].name; }
+    inline const char* get(T id, Lang l) { return kRows[static_cast<size_t>(id)].t[lang_index(l)]; }
 
     using Probe = std::wstring (*)();
 

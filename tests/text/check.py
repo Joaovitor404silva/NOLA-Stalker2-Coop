@@ -1,5 +1,8 @@
 import os
 import re
+from pathlib import Path
+import shutil
+import tempfile
 import subprocess
 import sys
 
@@ -18,6 +21,38 @@ def check(ok, what):
 
 r = subprocess.run([sys.executable, "-I", os.path.join(REPO, "tools", "gen_texts.py"), "--check"], capture_output=True, text=True)
 check(r.returncode == 0, (r.stdout + r.stderr).strip().splitlines()[-1] if (r.stdout + r.stderr).strip() else "gen_texts --check")
+
+# A fifth column must generate both a language entry and the extra text slot.
+# Use synthetic text here; no test translation is shipped.
+with tempfile.TemporaryDirectory(prefix="nola-languages-") as tmp:
+    root = Path(tmp)
+    for name in ("tools", "src", "data"):
+        (root / name).mkdir()
+    gen = root / "tools" / "gen_texts.py"
+    shutil.copyfile(os.path.join(REPO, "tools", "gen_texts.py"), gen)
+    tsv = root / "data" / "nola_texts.tsv"
+    header = "id\ten\tpt\tes\tuk\tpl\n"
+    row = "test_key\tHi {name}\tOi {name}\tHola {name}\tHi UK {name}\tHi PL {name}\n"
+
+    def generate(text):
+        tsv.write_bytes(text.encode("utf-8"))
+        return subprocess.run([sys.executable, "-I", str(gen)], capture_output=True, text=True)
+
+    result = generate(header + row)
+    langs = root / "src" / "s2m_text_lang.inc"
+    table = root / "src" / "s2m_text_tab.inc"
+    check(result.returncode == 0 and langs.exists() and 'L(pl, "Polish")' in langs.read_text()
+          and '"Hi PL {name}"' in table.read_text(), "new language column generates locale and text")
+    result = generate(header + row.replace("Hi PL {name}", "Hi PL"))
+    check(result.returncode != 0 and "placeholders differ" in result.stderr, "new language rejects mismatched placeholders")
+    result = generate(header.replace("\tpl\n", "\tuk\n") + row)
+    check(result.returncode != 0 and "unique two-letter" in result.stderr, "duplicate language column rejected")
+
+    result = generate("\ufeff" + header + row)
+    check(result.returncode != 0 and "no BOM and LF line endings only" in result.stderr, "UTF-8 BOM rejected with correct diagnostic")
+    result = generate(header.replace("\tpl\n", "\tru\n") + row.replace("Hi PL", "Hi RU"))
+    check(result.returncode == 0 and 'L(ru, "Russian")' in langs.read_text()
+          and '"Hi RU {name}"' in table.read_text(), "Russian column generates locale name and text")
 
 LIT = re.compile(r'"(?:[^"\\n]|\.)*"')
 SINKS = [
